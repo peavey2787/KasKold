@@ -5,7 +5,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
 
 await setupHarness();
 try {
-  const { covenantState, navigationState, networkState, oracleState, scannerState, transactionState, walletSession, walletState } = await import(moduleUrl('app/state/index.js'));
+  const { covenantState, navigationState, networkState, scannerState, transactionState, walletSession, walletState } = await import(moduleUrl('app/state/index.js'));
   walletSession.replace({
     kpub: 'kpub-test', receive_addresses: ['kaspa:owner-receive'], change_addresses: ['kaspa:change', 'kaspa:change-next'],
     next_receive_index: 0, next_change_index: 0,
@@ -235,7 +235,7 @@ try {
   review.resumeQrCycleIfPossible(); assert.notEqual(scannerState.qrCycleTimer, null);
   review.stopQrCycle(); assert.equal(scannerState.qrFrames, null);
 
-  // Broadcast rendering, PSKB scan routing, progress, normal KSPT broadcast, and oracle race presentation.
+  // Broadcast rendering, PSKB scan routing, progress, and normal KSPT broadcast.
   const broadcast = await import(moduleUrl('features/transactions/send/broadcast.js'));
   broadcast.hideBroadcastResult(); assert.equal(element('broadcast-result').classList.contains('hidden'), true);
   broadcast.showBroadcastSuccess('ee'.repeat(32)); assert.equal(element('broadcast-result-msg').textContent, 'Transaction broadcast!');
@@ -247,8 +247,6 @@ try {
   assert.equal(walletState.standardChangeReservations.has(0), false);
   walletState.fundedChangeIndices = [];
   broadcast.showBroadcastError('ordinary failure'); assert.equal(element('broadcast-result-msg').textContent, 'Broadcast failed');
-  oracleState._oracleMbRollActive = true;
-  broadcast.showBroadcastError('input already spent'); assert.equal(element('broadcast-result-msg').textContent, 'Someone rolled it first');
   qrMode = 'progress'; assert.equal(broadcast.handleSignedScan(new Uint8Array([1,2,3]), { stopCamera: false }), false);
   assert.match(rendered(element('scanner-status')), /2 \/ 3 frames/);
   qrMode = 'complete'; assert.equal(broadcast.handleSignedScan(new Uint8Array([1,2,3]), { stopCamera: false }), true);

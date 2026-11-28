@@ -1,0 +1,32 @@
+{
+ "schema": "kaskold-entropy-assessment-1",
+ "capture": "entropy-characterization/data/wdev-20261127T201952Z",
+ "source": "wdev",
+ "condition": "indoor, room temperature; CoreS3 on USB power resting on the developer's desk; radio idle",
+ "tool": {
+  "image": "kaskold-nist-90b:v1.1.8",
+  "commit": "68ed165fd7a3eeef26b87a546ba23f338e82a3f3"
+ },
+ "datasets": {
+  "wdev-spacing-0": {
+   "sha256": "3cd19b0b7ac626194ba53295d8bdc523acbe9ccebee39cd7046cab59293400de",
+   "samples": 1000000,
+   "h_assessed_bits_per_sample": 6.638405154842242
+  },
+  "wdev-spacing-16": {
+   "sha256": "f307a3cc91028d458a66194cb36feaf5d59ad81b375d91642525e2d65e6d7385",
+   "samples": 1000000,
+   "h_assessed_bits_per_sample": 7.228966082824425
+  },
+  "wdev-spacing-160": {
+   "sha256": "bb3923dade31d025633c6985797aad8901296c33fc21583a3ab16b44d62bf327",
+   "samples": 1000000,
+   "h_assessed_bits_per_sample": 7.205465254800829
+  },
+  "wdev-spacing-1024": {
+   "sha256": "f279d06f46ad5ba145eae020589545a605272a00c3a8faa8886e5d45a24e3481",
+   "samples": 1000000,
+   "h_assessed_bits_per_sample": 7.055918815270252
+  }
+ }
+}

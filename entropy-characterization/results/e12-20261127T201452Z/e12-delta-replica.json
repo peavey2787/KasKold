@@ -1,0 +1,69 @@
+{
+ "IID": false,
+ "commandline": "/opt/ea/cpp/ea_non_iid -i -a -v -o e12-delta-replica.json e12-delta-replica.bin 8",
+ "dateTimeStamp": "20261127202346",
+ "errorLevel": 0,
+ "filename": "e12-delta-replica.bin",
+ "sha256": "814c9f6492cad6a8d3fc269e5d72021ceb6736c859afc233a13d82e15ac93786",
+ "testCases": [
+  {
+   "hBitstring": 0.36496493420639264,
+   "hOriginal": 0.7270896801835146,
+   "mcvEstimateMode": 602861.0,
+   "mcvEstimatePHat": 0.602861,
+   "mcvEstimatePU": 0.6041213673973003,
+   "testCaseDesc": "Most Common Value"
+  },
+  {
+   "hBitstring": 0.04895768021220547,
+   "testCaseDesc": "Collision Test (for bit strings only)"
+  },
+  {
+   "hBitstring": 0.0738200649527667,
+   "testCaseDesc": "Markov Test (for bit strings only)"
+  },
+  {
+   "hBitstring": 0.050562169764790554,
+   "testCaseDesc": "Compression Test (for bit strings only)"
+  },
+  {
+   "binTTupleRes": 0.01563438346331758,
+   "tTupleRes": 0.12429532766286762,
+   "testCaseDesc": "T-Tuple Test"
+  },
+  {
+   "binLrsRes": 0.03319232173948985,
+   "lrsRes": 0.2576593082944965,
+   "testCaseDesc": "LRS Test"
+  },
+  {
+   "hBitstring": 0.02126178171093201,
+   "hOriginal": 0.16952751613536768,
+   "testCaseDesc": "Multi Most Common in Window Test"
+  },
+  {
+   "hBitstring": 0.021282322012754682,
+   "hOriginal": 0.17084225521226298,
+   "testCaseDesc": "Lag Prediction Test"
+  },
+  {
+   "hBitstring": 0.021139415334677,
+   "hOriginal": 0.16952819330380062,
+   "testCaseDesc": "Multi Markov Model with Counting Test (MultiMMC)"
+  },
+  {
+   "hBitstring": 0.021282319226435857,
+   "hOriginal": 0.16952802679085408,
+   "testCaseDesc": "LZ78Y Test"
+  },
+  {
+   "dataWordSize": 8.0,
+   "hAssessed": 0.12429532766286762,
+   "hBitstring": 0.01563438346331758,
+   "hOriginal": 0.12429532766286762,
+   "testCaseDesc": "Overall"
+  }
+ ],
+ "toolVersion": "1.1.7",
+ "type": ""
+}

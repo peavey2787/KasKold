@@ -35,7 +35,6 @@ _REQUIRED_CORE_PATHS = (
     "contracts/covenant/construction/private_swap.rs",
     "contracts/covenant/construction/savings.rs",
     "contracts/covenant/construction/spending_limit.rs",
-    "contracts/oracle/genesis.rs",
     "contracts/shipping_escrow/construction.rs",
     "contracts/merkle/application.rs",
     "contracts/zk/crowdfund.rs",
@@ -56,7 +55,7 @@ _FORBIDDEN_WASM_FRAGMENTS = (
     ('"covenantBinding"', "raw covenant-binding schema"),
 )
 _CHECKED_ARITHMETIC = re.compile(r"\.checked_(?:add|sub|mul)\s*\(")
-_CONTRACT_BUSINESS_ROOTS = ("contracts/covenant/", "contracts/vault/", "contracts/oracle/", "contracts/zk/")
+_CONTRACT_BUSINESS_ROOTS = ("contracts/covenant/", "contracts/vault/", "contracts/zk/")
 _CONTRACT_BOUNDARY_FRAGMENTS = (
     ("getrandom::getrandom", "covenant identity/RNG policy"),
     ("script_to_address(", "covenant address construction"),
@@ -67,9 +66,6 @@ _WASM_ADAPTER_LIMITS = {
     Path("contracts/vault/genesis.rs"): 80,
     Path("contracts/vault/spend.rs"): 80,
     Path("contracts/covenant/global_thread/planning.rs"): 40,
-    Path("contracts/oracle/publish/context.rs"): 10,
-    Path("contracts/oracle/publish/plan.rs"): 10,
-    Path("contracts/oracle/publish/request.rs"): 10,
     Path("privacy/stealth/spend.rs"): 80,
 }
 

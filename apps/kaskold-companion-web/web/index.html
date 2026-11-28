@@ -13,7 +13,7 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https: wss: ws://localhost:* ws://127.0.0.1:* ws://[::1]:*; img-src 'self' https://gateway.pinata.cloud data:; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https: wss: ws://localhost:* ws://127.0.0.1:* ws://[::1]:*; img-src 'self' data:; style-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
     <title>Companion — KasKold Companion</title>
     <link rel="icon" href="favicon.ico" type="image/x-icon">
     <link rel="stylesheet" href="css/app.css">
@@ -280,19 +280,6 @@
                                 Your kaspa-rest-server with DB indexer.<br>
                                 Public APIs do not support this feature.
                             </p>
-                        </div>
-                        <div class="toggle-row u-mt-16px-pt-14px-border-top-1px-solid-border">
-                            <div>
-                                <label class="input-label u-mb-2px">Stealth Indexer</label>
-                                <p class="subtitle u-margin-0-align-text-left-text-10px-line-1-4">
-                                    Pull stealth R's from the keeper<br>
-                                    instead of scanning in-browser.
-                                </p>
-                            </div>
-                            <label class="toggle-switch">
-                                <input type="checkbox" id="chk-stealth-indexer">
-                                <span class="toggle-slider"></span>
-                            </label>
                         </div>
                         <button class="btn btn-back" id="btn-settings-back">Back</button>
                     </div>
@@ -734,10 +721,6 @@
                                 <div class="cov-type-card" data-cov-type="commit-reveal">
                                     <div class="cov-card-name">Commit-Reveal</div>
                                     <div class="cov-card-desc">MEV-resistant inscriptions.</div>
-                                </div>
-                                <div class="cov-type-card" data-cov-panel="oracle-mb">
-                                    <div class="cov-card-name">ZK Price Oracle</div>
-                                    <div class="cov-card-desc">Live KAS/USD. Pyth + Wormhole, proven on-chain.</div>
                                 </div>
                             </div>
                         </div>
@@ -1621,35 +1604,6 @@
                     <!-- ZK proof spend sub-screen -->
 
                     <!-- RISC0 proof spend sub-screen -->
-
-                    <!-- ZK Price Oracle (Model B) — ambient read + ask-for-new -->
-                    <div id="cov-oracle-mb-panel" class="card hidden">
-                        <div class="oracle-price-header">
-                            <div class="oracle-market-label">KAS / USD</div>
-                            <div id="oracle-mb-price">—</div>
-                            <div id="oracle-mb-age">reading the chain…</div>
-                        </div>
-                        <div class="oracle-source-note">Pyth + Wormhole · proven on-chain · pull oracle</div>
-
-                        <div class="oracle-fee-panel">
-                            <div class="oracle-fee-help">Fee (higher confirms faster when the network is busy)</div>
-                            <div class="oracle-fee-options">
-                                <button type="button" class="omb-fee-btn u-grow-text-13px-padding-8px-0-bg-bg" data-omb-fee="1">1 KAS</button>
-                                <button type="button" class="omb-fee-btn u-grow-text-13px-padding-8px-0-bg-bg" data-omb-fee="2">2 KAS</button>
-                                <button type="button" class="omb-fee-btn u-grow-text-13px-padding-8px-0-bg-bg" data-omb-fee="3">3 KAS</button>
-                            </div>
-                            <input id="input-omb-fee-custom" type="number" inputmode="decimal" min="1" step="0.1" placeholder="custom KAS (min 1)">
-                        </div>
-
-                        <button class="btn btn-primary u-full-width-mt-4px" id="btn-oracle-mb-ask">Ask for new price (≈1 KAS)</button>
-                        <div id="oracle-mb-ask-status"></div>
-
-                        <div class="oracle-proof-metadata">
-                            <div>oracle: <span id="oracle-mb-addr">—</span></div>
-                            <div>roll tx: <span id="oracle-mb-rolltx">—</span></div>
-                        </div>
-                        <button class="btn btn-back" id="btn-oracle-mb-back">Back</button>
-                    </div>
 
                     <!-- RISC0 BRIDGE withdrawal sub-screen (KIP-21) -->
 

@@ -1,6 +1,4 @@
 // @ts-check
-export const STEALTH_INDEXER_URL = 'https://keeper.kaskold.com/keeper';
-
 export const KASPLEX_API = Object.freeze({
     mainnet: 'https://api.kasplex.org/v1',
     'testnet-10': 'https://tn10api.kasplex.org/v1',

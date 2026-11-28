@@ -79,7 +79,8 @@ def require_tool(name: str) -> None:
         raise RuntimeError(f"required command not found: {name}")
 
 
-def build(board: str) -> Path:
+def build(board: str, profile: str = "hardware-tests") -> Path:
+    """Build one connected development image: ``board`` plus a test/diagnostic ``profile`` feature."""
     env = os.environ.copy()
     # Hardware-test images are development images and must exercise the same
     # fail-closed software-verification path as normal development firmware.
@@ -90,11 +91,10 @@ def build(board: str) -> Path:
     if not hil_signing_key.is_file() or hil_signing_key.stat().st_size != 32:
         raise RuntimeError(f"HIL development signing key is missing or invalid: {hil_signing_key}")
     env["KASKOLD_SIGNING_KEY"] = str(hil_signing_key)
-    feature = board
     command = hash_builder_command(
         board,
-        f"{board}-hardware-tests",
-        ["--no-default-features", "--features", f"{feature},hardware-tests"],
+        f"{board}-{profile}",
+        ["--no-default-features", "--features", f"{board},{profile}"],
     )
     print("  +", " ".join(command), flush=True)
     # HIL executes the ELF holding the converged hash; the checkout keeps its committed source.

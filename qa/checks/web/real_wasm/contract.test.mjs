@@ -20,7 +20,7 @@ const NEEDS_A_NODE = new Set([
     'create_covenant_timelocked_savings_claim', 'create_crowdfund_sweep',
     'create_global_allowance_topup', 'create_global_allowance_withdraw', 'create_global_spending_limit_topup',
     'create_global_spending_limit_withdraw', 'create_merkle_whitelist_spend', 'create_multisig_pskb',
-    'create_multisig_pskb_multi_js', 'create_multisig_pskb_selected', 'create_oracle_mb_publish', 'create_send_pskb',
+    'create_multisig_pskb_multi_js', 'create_multisig_pskb_selected', 'create_send_pskb',
     'create_send_pskb_limited', 'create_send_pskb_selected', 'create_stealth_spend', 'fetch_balance', 'fetch_utxos',
     'fetch_utxos_complete', 'fetch_utxos_for_address_js', 'get_fee_estimate',
     'get_virtual_daa_score', 'inspect_crowdfund_contributions', 'pskt_finalize_and_broadcast', 'pskt_finalize_and_replace',
@@ -164,7 +164,6 @@ test('covenant builders that have no invite still produce a script at their addr
     rejected(() => real.covenant_oracle_v1(KEY_1G, KEY_2G, KEY_3G, '00'.repeat(32), 'it rained', 1000n, 'mainnet'), /key ID cannot be zero/);
     rejected(() => real.covenant_ship_escrow('{}'), /missing field `seller_pubkey_hex`/);
     rejected(() => real.ship_escrow_terms('00', 'mainnet'), /unrecognized ship-escrow redeem/);
-    rejected(() => real.covenant_oracle_mb('{}'), /missing field `genesis_price`/);
 });
 
 test('an offline spend travels PSKB to summary to KSPT to QR frames and back', async () => {
@@ -184,11 +183,6 @@ test('an offline spend travels PSKB to summary to KSPT to QR frames and back', a
     for (const frame of frames) decoded = real.decode_qr_frame(frame.frame_hex);
     assert.equal(decoded, kspt);
     assert.deepEqual(JSON.parse(real.decoder_progress()), { total: 0, count: 0, bits: [] });
-
-    const fee = `20${JSON.parse(real.decode_address(KEY_1G_ADDRESS)).payload}ac`;
-    const appended = real.pskb_append_output(pskb, 1000n, `0000${fee}`);
-    assert.equal(JSON.parse(real.pskt_summary(appended, 'mainnet')).output_count, 3);
-    rejected(() => real.pskb_append_output(pskb, 1000n, fee), /must be version 0/);
 
     const prepared = JSON.parse(real.kaskold_sdk_prepare(pskb, 'mainnet'));
     assert.equal(prepared.originalPsktHex, pskb);

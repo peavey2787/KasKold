@@ -133,12 +133,11 @@ export async function setupDeepHarness() {
     covenant_timelocked_savings: () => JSON.stringify(covenantResult('timelocked-savings')),     covenant_dms: () => JSON.stringify(covenantResult('dms')),
     covenant_payjoin: () => JSON.stringify(covenantResult('payjoin')),
     covenant_commit_reveal: () => JSON.stringify(covenantResult('commit-reveal')), covenant_merkle_whitelist: () => JSON.stringify(covenantResult('merkle-whitelist')),
-    covenant_oracle_mb: () => JSON.stringify(covenantResult('oracle-mb')),
     merkle_root_from_addresses: () => JSON.stringify({ root:PK3, depth:1 }), merkle_proof_for_address: () => JSON.stringify({siblings:[PK2],directions:[0]}),
     derive_covenant_payload_key: () => PK3, build_covenant_payload: () => 'aa'.repeat(40), parse_covenant_payload: () => JSON.stringify({type:'generic',properties:{}}),
     stealth_meta_from_kpub: () => JSON.stringify({ scan_pubkey:PK, spend_pubkey:PK2 }), stealth_generate_payment: () => JSON.stringify({ address:ADDRESS, metadata:'aa' }),
     stealth_announcement_address: () => ADDRESS, stealth_create_payment_lane: () => PSKB, create_stealth_spend: () => PSKB,
-    create_oracle_mb_publish: () => PSKB, build_vcc_subscribe_request: () => 'aa',
+    build_vcc_subscribe_request: () => 'aa',
   });
 
   setFetchHook(async url => {

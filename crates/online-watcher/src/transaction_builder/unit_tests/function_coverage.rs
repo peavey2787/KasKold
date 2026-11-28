@@ -169,23 +169,7 @@ fn global_thread_request_material_and_wire_wrappers_have_direct_coverage() {
 
 #[test]
 fn measured_domain_uncovered_entries_have_direct_native_coverage() {
-    use crate::contracts::{
-        oracle::script::{build_oracle_mb_genesis_redeem, build_oracle_mb_heartbeat_script},
-        zk::crowdfund,
-    };
-
-    let heartbeat = build_oracle_mb_heartbeat_script();
-    assert!(!heartbeat.is_empty());
-    let genesis = build_oracle_mb_genesis_redeem(
-        123,
-        456,
-        &[0x11; 32],
-        &[0x22; 32],
-        &[0x33; 32],
-        1,
-        &[0x44; 32],
-    );
-    assert!(!genesis.is_empty());
+    use crate::contracts::zk::crowdfund;
 
     assert_eq!(
         crowdfund::decode_hex("00ff", "fixture"),

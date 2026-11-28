@@ -3,6 +3,7 @@ KasKold developer commands
 WEB APPS / SDK
   make companion                   — build strictly watch-only KasKold Companion Web + WASM runtime
   make vault-web                   — build separate KasKold Vault Web signer + vault-runtime WASM
+  make website                     — assemble kaskold.com + vault./companion.kaskold.com static sites and upload zips under target/website
   make sdk                         — build standalone @kaskold/sdk WASM package into target/sdk/kaskold-sdk/pkg
 
 IOS PRODUCT FAMILY

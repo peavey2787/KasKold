@@ -116,7 +116,7 @@ try {
   settings.showSettings('send'); assert.equal(element('screen-settings').classList.contains('active'),true);
   settings.showSettings('settings'); assert.equal(element('screen-settings').classList.contains('active'),false);
   settings.showSettings('send'); settings.clearCustomNode();
-  setValue('input-node-url',' wss://custom '); element('chk-addr-history').checked=true; setValue('input-rest-url',''); element('chk-stealth-indexer').checked=true; setValue('select-network',state.networkState.network); settings.saveSettings(); assert.equal(state.walletState.addressHistoryEnabled,false);
+  setValue('input-node-url',' wss://custom '); element('chk-addr-history').checked=true; setValue('input-rest-url',''); setValue('select-network',state.networkState.network); settings.saveSettings(); assert.equal(state.walletState.addressHistoryEnabled,false);
   setValue('input-rest-url','https://history'); element('chk-addr-history').checked=true; settings.saveSettings(); assert.equal(state.walletState.addressHistoryEnabled,true);
   setValue('select-network','testnet-10'); settings.saveSettings(); assert.equal(state.networkState.network,'testnet-10');
   state.networkState.network='mainnet'; setValue('select-network','mainnet'); state.navigationState.settingsReturnScreen='settings'; settings.exitSettings();

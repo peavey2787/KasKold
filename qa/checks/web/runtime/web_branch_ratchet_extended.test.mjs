@@ -70,10 +70,6 @@ try {
   state.transactionState._standardChangeReservationIndex = 0;
   broadcast.showBroadcastSuccess('11'.repeat(32));
   assert.equal(state.transactionState._standardChangeReservationIndex, null);
-  state.oracleState._oracleMbRollActive = true;
-  broadcast.showBroadcastError('already spent by another transaction');
-  assert.equal(element('broadcast-result-msg').textContent, 'Someone rolled it first');
-  state.oracleState._oracleMbRollActive = false;
   broadcast.showBroadcastError('ordinary failure');
   assert.equal(element('broadcast-result-msg').textContent, 'Broadcast failed');
 

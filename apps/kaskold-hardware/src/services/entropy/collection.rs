@@ -19,8 +19,6 @@ pub fn collect(
 
     let mut pool = [0u8; 32];
     let initial = seed::mix_initial(&mut pool, idle_ticks)?;
-    #[cfg(feature = "e12-capture")]
-    let mut e12_capture = crate::diagnostics::e12_capture::Capture::new().ok();
     let mut imu_pre = [0u8; imu::SEED_SAMPLE_BYTES];
     let imu_pre_count = collect_imu_window(i2c, delay, imu_initialized, &mut imu_pre);
 
@@ -33,7 +31,7 @@ pub fn collect(
         idle_ticks,
         camera,
         #[cfg(feature = "e12-capture")]
-        e12_capture.as_mut(),
+        None,
     );
     log!(
         "   Camera health: frames {} live {}/{} stale-run {}",
@@ -42,12 +40,6 @@ pub fn collect(
         camera_report.deltas_observed,
         camera_report.max_consecutive_stale_deltas
     );
-    #[cfg(feature = "e12-capture")]
-    if let Some(capture) = e12_capture.take() {
-        if let Err(error) = capture.write_sd(i2c, delay) {
-            crate::log!("   [E12] capture write failed: {}", error);
-        }
-    }
     let mut imu_post = [0u8; imu::SEED_SAMPLE_BYTES];
     let imu_post_count = collect_imu_window(i2c, delay, imu_initialized, &mut imu_post);
     let pre_healthy = imu::mix_seed_sample(&mut pool, &mut imu_pre, imu_pre_count, 0x01);

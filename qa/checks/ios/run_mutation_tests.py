@@ -122,7 +122,7 @@ def discover() -> tuple[list[Mutant], list[Path]]:
     files = sorted(path for root in SCOPE_ROOTS for path in root.rglob("*.swift"))
     mutants: list[Mutant] = []
     for path in files:
-        text = path.read_text(encoding="utf-8")
+        text = path.read_bytes().decode("utf-8")
         masked = lexical_mask(text)
         candidates: list[tuple[int, int, int, Rule, re.Match[str]]] = []
         for priority, rule in enumerate(RULES):
@@ -364,12 +364,12 @@ def _mutant_survives(index: int, total: int) -> bool:
 
 
 def _check_mutant(mutant: Mutant, index: int, total: int) -> bool:
-    original = mutant.path.read_text(encoding="utf-8")
-    mutant.path.write_text(original[:mutant.start] + mutant.after + original[mutant.end:], encoding="utf-8")
+    original = mutant.path.read_bytes().decode("utf-8")
+    mutant.path.write_bytes((original[:mutant.start] + mutant.after + original[mutant.end:]).encode("utf-8"))
     try:
         return _mutant_survives(index, total)
     finally:
-        mutant.path.write_text(original, encoding="utf-8")
+        mutant.path.write_bytes(original.encode("utf-8"))
 
 
 def _run_mutants(mutants: list[Mutant]) -> tuple[int, list[Mutant]]:

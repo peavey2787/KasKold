@@ -8,8 +8,8 @@ Thanks for helping improve KasKold.
 
 ## Security vulnerabilities
 
-**Do not open a public issue for a suspected vulnerability.** Email
-`kaskold@proton.me` with subject `[SECURITY]`; see [SECURITY.md](SECURITY.md).
+**Do not open a public issue for a suspected vulnerability.** Report it through
+GitHub's [private vulnerability reporting](https://github.com/peavey2787/KasKold/security/advisories/new); see [SECURITY.md](SECURITY.md).
 
 ## Development setup
 
@@ -65,7 +65,7 @@ KasKold is a security-critical project. We are committed to providing a welcomin
 
 ### Enforcement
 
-Unacceptable behavior can be reported to `kaskold@proton.me`.
+Unacceptable behavior can be reported in [GitHub issues](https://github.com/peavey2787/KasKold/issues).
 
 ## License
 

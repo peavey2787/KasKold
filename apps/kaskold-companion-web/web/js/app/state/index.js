@@ -9,7 +9,6 @@ export { covenantRecoveryState } from './covenants/covenant_recovery_state.js';
 export { covenantState } from './covenants/covenant_state.js';
 export { covenantWatcherState } from './covenants/covenant_watcher_state.js';
 export { crowdfundState } from './covenants/crowdfund_state.js';
-export { oracleState } from './features/oracle_state.js';
 export { scannerState } from './features/scanner_state.js';
 export { stealthState } from './features/stealth_state.js';
 export { walletSession } from './core/wallet_session.js';

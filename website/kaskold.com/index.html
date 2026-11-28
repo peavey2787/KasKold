@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<!-- KasKold: kaskold.com landing page -->
+<!-- License: GPL-3.0-only -->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#080c12">
+    <meta name="description" content="KasKold: air-gapped cold storage for Kaspa. Sign offline with KasKold Vault or KasKold Hardware; watch and broadcast with the watch-only KasKold Companion.">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+    <title>KasKold — Keep your KAS, safe</title>
+    <link rel="icon" href="favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+    <header class="site-header">
+        <img src="img/kaskold-mark-128.png" alt="" width="40" height="40">
+        <span class="brand">KasKold</span>
+        <nav aria-label="Project">
+            <a href="https://github.com/peavey2787/KasKold">Source</a>
+            <a href="https://github.com/peavey2787/KasKold/releases">Releases</a>
+            <a href="https://github.com/peavey2787/KasKold/blob/main/docs/README.md">Docs</a>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero">
+            <h1>Keep your KAS, safe.</h1>
+            <p>KasKold keeps your spending keys on a signer that never touches the network. A separate, watch-only Companion shows your balances, builds transactions and broadcasts what your signer approved.</p>
+        </section>
+
+        <section class="apps" aria-label="Open an app">
+            <article class="app-card">
+                <h2>KasKold Vault</h2>
+                <p>The signer. Create or restore a wallet, review each transaction and sign it. Once loaded, Vault connects to no node or other service.</p>
+                <a class="button" href="https://vault.kaskold.com/">Open Vault</a>
+            </article>
+            <article class="app-card">
+                <h2>KasKold Companion</h2>
+                <p>The watch-only wallet. It holds no private keys. It shows balances and history, prepares signing requests for Vault or KasKold Hardware, and broadcasts the signed result.</p>
+                <a class="button" href="https://companion.kaskold.com/">Open Companion</a>
+            </article>
+        </section>
+
+        <section class="notes">
+            <h2>Before you hold real funds</h2>
+            <ul>
+                <li>Write down your recovery words and keep them offline. They are the only way back to your funds.</li>
+                <li>Run Vault on a device you keep offline, or use KasKold Hardware or the Vault Android and iOS apps.</li>
+                <li>Check each address and amount on the signer before you approve it.</li>
+            </ul>
+        </section>
+
+        <section class="notes" id="secure-boot">
+            <h2>Known limitation: Secure Boot is not enabled</h2>
+            <p>Hardware Secure Boot has never been enabled on a KasKold device, and the retail CoreS3 firmware ships without it. The firmware checks itself in software, but the chip does not authenticate it, flash is not encrypted and rollback protection is not active. Someone with physical access to your device can replace or read its firmware.</p>
+            <p>Because of this, the retail firmware never saves a wallet. Every session starts fresh, and you load your wallet from your recovery words each time. Keep your device in your control, and reflash a release you have verified if it has been out of your sight. <a href="https://github.com/peavey2787/KasKold/blob/main/SECURITY.md#accepted-exception-secure-boot-is-not-enabled">Read the security model</a>.</p>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <p>These sites set no cookies and load no analytics or tracking scripts. <a href="https://github.com/peavey2787/KasKold/blob/main/docs/legal/PRIVACY_NOTICE.md">Privacy notice</a> · <a href="https://github.com/peavey2787/KasKold/blob/main/SECURITY.md">Report a vulnerability</a> · <a href="https://github.com/peavey2787/KasKold/issues">Issues</a></p>
+        <p>KasKold is free software under the GPL-3.0, a fork of <a href="https://github.com/InKasWeRust/KasSigner">KasSigner</a>.</p>
+    </footer>
+</body>
+</html>

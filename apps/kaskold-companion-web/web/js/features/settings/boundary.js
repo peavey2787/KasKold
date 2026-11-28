@@ -3,7 +3,6 @@
 export {
     navigationState,
     networkState,
-    stealthState,
     walletSession,
     walletState,
 } from '../../app/state/index.js';

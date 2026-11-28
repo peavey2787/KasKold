@@ -1,0 +1,35 @@
+{
+  "artifacts": {
+    "uart_log": {
+      "bytes": 66604497,
+      "path": "uart.log",
+      "sha256": "a208055ae355ee54a883d694e026cb39fb0bc493ccbec557dbd5eac15de898e8"
+    }
+  },
+  "board": "m5stack",
+  "candidate": {
+    "firmware_elf": {
+      "bytes": 1037400,
+      "path": "apps/kaskold-hardware/target/xtensa-esp32s3-none-elf/release/kaskold-hardware",
+      "sha256": "8d419a4563d1916953b59cb1bac9a87e01b5714a8ab3f03c2ff102ef0b52b1e5"
+    },
+    "package_version": "2.0.0",
+    "release_policy_sha256": "5b9f7fec0a356209f1bbdfad1b4d126fa93ee086a73b9c19d90fefc7325c82d2",
+    "repository_inventory_sha256": "946866a158b2758fe96c4714e489a0c594bf19acb8cff6a996346812aa4efbc5"
+  },
+  "completed_at_utc": "2026-11-27T19:39:58.817597Z",
+  "details": {},
+  "duration_seconds": 3603.598,
+  "error": "e12 454 23: corrupt data line",
+  "exit_code": 1,
+  "firmware_profile": "m5stack,e12-capture",
+  "kind": "entropy",
+  "outcome": "FAIL",
+  "phase": "stream-verification",
+  "requested_port": "COM3",
+  "schema": "kaskold-hil-evidence",
+  "schema_version": 1,
+  "started_at_utc": "2026-11-27T18:39:55.292800Z",
+  "status": "fail",
+  "timeout_seconds": 5400
+}

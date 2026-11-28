@@ -10,6 +10,8 @@ pub(crate) mod e12_capture;
 pub(crate) mod icon_browser;
 #[cfg(feature = "sentinel-scan")]
 pub(crate) mod sentinel_scan;
+#[cfg(any(feature = "e12-capture", feature = "wdev-capture"))]
+mod serial_stream;
 #[cfg(feature = "sha-bench")]
 pub(crate) mod sha_bench;
 #[cfg(feature = "wdev-capture")]
@@ -51,11 +53,17 @@ pub(crate) fn maybe_finish_rng_probe(delay: &mut esp_hal::delay::Delay) {
 pub(crate) fn maybe_finish_rng_probe(_: &mut esp_hal::delay::Delay) {}
 
 #[cfg(feature = "wdev-capture")]
-pub(crate) fn maybe_run_wdev_capture(
+pub(crate) fn maybe_run_wdev_capture(delay: &mut esp_hal::delay::Delay) {
+    wdev_capture::run_and_halt(delay);
+}
+
+#[cfg(feature = "e12-capture")]
+pub(crate) fn maybe_run_e12_capture(
     i2c: &mut esp_hal::i2c::master::I2c<'_, esp_hal::Blocking>,
     delay: &mut esp_hal::delay::Delay,
+    camera: &mut crate::hw::shared::dvp::CameraPort<'_>,
 ) {
-    wdev_capture::run_and_halt(i2c, delay);
+    e12_capture::run_and_halt(i2c, delay, camera);
 }
 #[cfg(feature = "sentinel-scan")]
 pub(crate) fn maybe_run_sentinel_scan(ad: &mut crate::runtime::data::AppData, delay: &mut esp_hal::delay::Delay) {

@@ -6,7 +6,6 @@ import {
     covenantWatcherState,
     navigationState,
     networkState,
-    oracleState,
     scannerState,
     stealthState,
     transactionState,
@@ -16,14 +15,11 @@ import {
     reset_qr_decoder,
 } from './boundary.js';
 import { byId } from '../../core/dom.js';
-import { oracleMbAmbientStop } from '../oracle/model_b/controller.js';
-import { stopOracleMbCountdown } from '../oracle/model_b/controller/proving/countdown.js';
 import { covActiveWatcherStop } from '../covenants/recovery/active.js';
 import { stopCrowdfundWatcher } from '../covenants/crowdfund/sweep.js';
 import { stopPrivateSwapWatcher } from '../covenants/private_swap/watcher.js';
 import { covWatcherStop } from '../covenants/watch/watcher/polling/lifecycle.js';
 import { stopStealthScan } from '../stealth/index/scanning/live_controls/lifecycle.js';
-import { hideOracleProvingScreen } from '../transactions/pskt_multisig/review_overlay.js';
 import { clearAntiKleptoSession } from '../transactions/anti_klepto/session.js';
 import { resetSignedQrImageImportSession } from '../transactions/send/signed_qr_image_import.js';
 import { stopQrCycle } from '../transactions/send/review.js';
@@ -42,8 +38,6 @@ function stopBestEffortWatchers() {
         () => stopStealthScan(),
         () => covWatcherStop(),
         () => covActiveWatcherStop(),
-        () => oracleMbAmbientStop(),
-        () => stopOracleMbCountdown(),
         () => stopCrowdfundWatcher(),
         () => stopPrivateSwapWatcher(),
         () => reset_qr_decoder(),
@@ -74,7 +68,6 @@ function stopWalletRuntimeServices() {
     stopQrCycle();
     resetSignedQrImageImportSession();
     clearAntiKleptoSession();
-    hideOracleProvingScreen();
     stopBestEffortWatchers();
     stopScannerCapture();
     clearToastTimer();
@@ -83,7 +76,6 @@ function stopWalletRuntimeServices() {
 function clearTransientStateObjects() {
     for (const value of [
         covenantState.lastCovenantResult,
-        oracleState._oracleMbState,
         stealthState._stealthResults,
         scannerState.qrFrames,
     ]) walletSession.scrubMutable(value);
@@ -125,18 +117,6 @@ function clearTransientStateObjects() {
     covenantWatcherState._covWatcherSpendPath = undefined;
     covenantWatcherState._covWatcherTimer = null;
     covenantWatcherState._covActiveWatcherTimer = null;
-
-    oracleState._oracleMbState = undefined;
-    oracleState._oracleMbAgeTimer = null;
-    oracleState._oracleMbPollTimer = null;
-    oracleState._oracleMbPriceTs = undefined;
-    oracleState._oracleMbProveDeadline = undefined;
-    oracleState._oracleMbAskBusy = undefined;
-    oracleState._oracleMbAutoBroadcast = undefined;
-    oracleState._oracleMbPreSignAwaiting = undefined;
-    oracleState._oracleMbRoll = undefined;
-    oracleState._oracleMbRollActive = undefined;
-    oracleState._oracleMbReturn = undefined;
 
     if (stealthState._stealthScanWs) {
         try { stealthState._stealthScanWs.close(); } catch { /* A socket that is already closed needs no closing. */ }

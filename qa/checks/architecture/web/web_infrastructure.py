@@ -70,12 +70,6 @@ def _check_shared_block_added_transport(web_js_root: Path) -> list[str]:
                 errors.append(
                     f"BlockAdded transport duplicated outside shared boundary: {path.relative_to(web_js_root)}"
                 )
-
-    oracle_source = (
-        web_js_root / "features/oracle/model_b/controller/polling/block_watcher.js"
-    ).read_text(errors="ignore")
-    if "createBlockAddedTransport" not in oracle_source or "hexToBytes" not in oracle_source:
-        errors.append("oracle block watcher must use shared BlockAdded and hexadecimal infrastructure")
     return errors
 
 

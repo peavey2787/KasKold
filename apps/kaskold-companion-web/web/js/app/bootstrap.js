@@ -17,7 +17,6 @@ import '../features/wallet/tools.js';
 import '../features/assets/index.js';
 import '../features/settings/screen.js';
 import '../features/wallet/reset.js';
-import '../features/oracle/model_b.js';
 export async function startApplication() {
     return start();
 }

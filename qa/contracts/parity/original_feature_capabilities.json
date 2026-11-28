@@ -73,10 +73,11 @@
       "current": {
         "owners": [
           "apps/kaskold-hardware",
+          "kaspa-portal",
           "offline-signer"
         ],
         "paths": [
-          "crates/offline-signer/src/derivation/bip39",
+          "kaspa-portal/src/wallet/mnemonic/bip39",
           "apps/kaskold-hardware/src/wallet/mnemonic"
         ],
         "status": "parity"
@@ -114,15 +115,19 @@
       "category": "seed",
       "current": {
         "owners": [
-          "apps/kaskold-hardware"
+          "apps/kaskold-hardware",
+          "shared-signer"
         ],
         "paths": [
           "apps/kaskold-hardware/src/wallet/mnemonic/dice.rs",
-          "apps/kaskold-hardware/src/runtime/interactions/onboarding/dice.rs"
+          "apps/kaskold-hardware/src/runtime/interactions/onboarding/dice.rs",
+          "apps/kaskold-hardware/src/runtime/interactions/menu/seed_generation/additive.rs",
+          "crates/shared-signer/src/creation_flow.rs"
         ],
-        "status": "parity"
+        "status": "enhanced"
       },
       "id": "seed.dice_entropy",
+      "notes": "Dice rolls are mixed into camera and WDEV entropy instead of seeding a wallet alone.",
       "original_claim": "Manual dice entropy for 12/24-word wallets.",
       "original_paths": [
         "README.md",
@@ -176,10 +181,11 @@
       "current": {
         "owners": [
           "kaskold-protocol",
+          "kaspa-portal",
           "offline-signer"
         ],
         "paths": [
-          "crates/offline-signer/src/derivation/bip32",
+          "kaspa-portal/src/wallet/derivation/bip32",
           "crates/kaskold-protocol/src/account"
         ],
         "status": "parity"
@@ -197,10 +203,11 @@
       "current": {
         "owners": [
           "kaskold-protocol",
+          "kaspa-portal",
           "offline-signer"
         ],
         "paths": [
-          "crates/offline-signer/src/derivation/bip32",
+          "kaspa-portal/src/wallet/derivation/bip32",
           "crates/kaskold-protocol/src/wire/multisig_descriptor.rs"
         ],
         "status": "parity"
@@ -238,10 +245,11 @@
       "current": {
         "owners": [
           "apps/kaskold-hardware",
+          "kaspa-portal",
           "offline-signer"
         ],
         "paths": [
-          "crates/offline-signer/src/derivation/bip85.rs",
+          "kaspa-portal/src/wallet/derivation/bip85.rs",
           "apps/kaskold-hardware/src/runtime/interactions/seed/bip85"
         ],
         "status": "parity"
@@ -258,11 +266,12 @@
       "category": "crypto",
       "current": {
         "owners": [
+          "kaspa-portal",
           "offline-signer"
         ],
         "paths": [
-          "crates/offline-signer/src/crypto/schnorr.rs",
-          "crates/offline-signer/src/transaction/sighash"
+          "kaspa-portal/src/crypto/schnorr/mod.rs",
+          "kaspa-portal/src/transaction/sighash"
         ],
         "status": "parity"
       },
@@ -279,10 +288,11 @@
       "current": {
         "owners": [
           "apps/kaskold-hardware",
+          "kaspa-portal",
           "offline-signer"
         ],
         "paths": [
-          "crates/offline-signer/src/crypto/message.rs",
+          "kaspa-portal/src/crypto/message.rs",
           "apps/kaskold-hardware/src/runtime/interactions/tx/message_signing"
         ],
         "status": "parity"
@@ -299,12 +309,13 @@
       "category": "crypto",
       "current": {
         "owners": [
+          "kaspa-portal",
           "offline-signer",
           "online-watcher"
         ],
         "paths": [
-          "crates/offline-signer/src/crypto/ecies.rs",
-          "crates/online-watcher/src/privacy/stealth"
+          "kaspa-portal/src/crypto/ecies.rs",
+          "kaspa-portal/src/privacy/stealth"
         ],
         "status": "parity"
       },
@@ -322,11 +333,12 @@
         "owners": [
           "kaskold-protocol",
           "kaskold-sdk",
+          "kaspa-portal",
           "offline-signer"
         ],
         "paths": [
           "crates/kaskold-protocol/src",
-          "crates/offline-signer/src/transaction",
+          "kaspa-portal/src/transaction",
           "crates/kaskold-sdk/src"
         ],
         "status": "parity"
@@ -345,15 +357,17 @@
       "current": {
         "owners": [
           "kaskold-protocol",
+          "kaspa-portal",
           "offline-signer"
         ],
         "paths": [
           "crates/kaskold-protocol/src/wire/kspt",
-          "crates/offline-signer/src/transaction/kspt"
+          "kaspa-portal/src/transaction/interchange/kspt"
         ],
         "status": "parity"
       },
       "id": "protocol.kspt_v4",
+      "notes": "Originally KSPT v4; the canonical Kaspa Portal format numbers it v1.",
       "original_claim": "KSPT v1 carries derivation/covenant binding needed by the original current release.",
       "original_paths": [
         "CHANGELOG.md",
@@ -366,12 +380,13 @@
       "current": {
         "owners": [
           "kaskold-protocol",
+          "kaspa-portal",
           "offline-signer",
           "online-watcher"
         ],
         "paths": [
-          "crates/kaskold-protocol/src/pskt",
-          "crates/offline-signer/src/transaction/std_pskt",
+          "kaspa-portal/src/transaction/interchange/pskt/pipeline",
+          "kaspa-portal/src/transaction/interchange/pskt/standard",
           "crates/online-watcher/src/transaction_builder/pskb"
         ],
         "status": "parity"
@@ -390,10 +405,11 @@
       "current": {
         "owners": [
           "apps/kaskold-hardware",
+          "kaspa-portal",
           "offline-signer"
         ],
         "paths": [
-          "crates/offline-signer/src/transaction",
+          "kaspa-portal/src/transaction",
           "apps/kaskold-hardware/src/ui/screens/signing/transaction_review"
         ],
         "status": "parity"
@@ -430,11 +446,12 @@
       "current": {
         "owners": [
           "apps/kaskold-hardware",
+          "kaspa-portal",
           "offline-signer"
         ],
         "paths": [
           "apps/kaskold-hardware/src/wallet/seed_manager",
-          "crates/offline-signer/src/derivation"
+          "kaspa-portal/src/wallet/derivation"
         ],
         "status": "parity"
       },
@@ -450,11 +467,12 @@
       "current": {
         "owners": [
           "apps/kaskold-hardware",
+          "kaspa-portal",
           "offline-signer"
         ],
         "paths": [
           "apps/kaskold-hardware/src/runtime/interactions/sd/imports/selected_file/xprv.rs",
-          "crates/offline-signer/src/derivation/xpub/xprv.rs"
+          "kaspa-portal/src/wallet/key/xpub/xprv.rs"
         ],
         "status": "parity"
       },
@@ -676,11 +694,12 @@
       "current": {
         "owners": [
           "apps/kaskold-hardware",
+          "kaspa-portal",
           "offline-signer"
         ],
         "paths": [
           "apps/kaskold-hardware/src/boot",
-          "crates/offline-signer/src/transaction/unit_tests/sighash_tests.rs"
+          "kaspa-portal/src/transaction/sighash/unit_tests/sighash_tests.rs"
         ],
         "status": "parity"
       },
@@ -739,10 +758,11 @@
         "owners": [
           "apps/kaskold-hardware",
           "kaskold-protocol",
+          "kaspa-portal",
           "shared-signer"
         ],
         "paths": [
-          "crates/shared-signer/src/qr_frame.rs",
+          "kaspa-portal/src/transaction/interchange/qr/frame.rs",
           "crates/kaskold-protocol/src/qr",
           "apps/kaskold-hardware/src/runtime/interactions/camera_loop/multiframe.rs"
         ],
@@ -822,11 +842,12 @@
         "owners": [
           "apps/kaskold-hardware",
           "kaskold-protocol",
+          "kaspa-portal",
           "offline-signer"
         ],
         "paths": [
           "crates/kaskold-protocol/src/wire/multisig_descriptor.rs",
-          "crates/offline-signer/src/transaction/model/multisig.rs",
+          "kaspa-portal/src/transaction/model/multisig/mod.rs",
           "apps/kaskold-hardware/src/runtime/interactions/tx/multisig_setup"
         ],
         "status": "parity"
@@ -864,11 +885,12 @@
       "category": "multisig",
       "current": {
         "owners": [
+          "kaspa-portal",
           "offline-signer"
         ],
         "paths": [
-          "crates/offline-signer/src/transaction/model/multisig_change.rs",
-          "crates/offline-signer/src/transaction/model/multisig_validation.rs"
+          "kaspa-portal/src/transaction/model/multisig/change.rs",
+          "kaspa-portal/src/transaction/model/multisig/validation.rs"
         ],
         "status": "parity"
       },
@@ -1198,35 +1220,13 @@
       "category": "covenant",
       "current": {
         "owners": [
-          "apps/kaskold-companion-web",
           "apps/kaskold-hardware",
-          "online-watcher"
-        ],
-        "paths": [
-          "apps/kaskold-companion-web/web/html/screens/covenant/create/menu.html",
-          "crates/online-watcher/src/contracts/covenant",
-          "apps/kaskold-hardware/src/services/covenant_sign.rs"
-        ],
-        "status": "parity"
-      },
-      "id": "covenant.zk_price_oracle",
-      "original_claim": "Original Covenants++ ZK Price Oracle workflow remains available.",
-      "original_paths": [
-        "README.md",
-        "companion/src"
-      ],
-      "title": "ZK Price Oracle"
-    },
-    {
-      "category": "covenant",
-      "current": {
-        "owners": [
-          "apps/kaskold-hardware",
+          "kaspa-portal",
           "offline-signer"
         ],
         "paths": [
           "apps/kaskold-hardware/src/services/covenant_sign.rs",
-          "crates/offline-signer/src/transaction/kspt/validation.rs"
+          "kaspa-portal/src/transaction/interchange/kspt/validation.rs"
         ],
         "status": "parity"
       },
@@ -1306,11 +1306,12 @@
       "current": {
         "owners": [
           "apps/kaskold-companion-web",
+          "kaspa-portal",
           "online-watcher"
         ],
         "paths": [
           "apps/kaskold-companion-web/web/js/features/transactions/send",
-          "crates/online-watcher/src/transaction_builder/pskb/sweep.rs"
+          "kaspa-portal/src/transaction/builder/pskb/sweep.rs"
         ],
         "status": "parity"
       },
@@ -1327,11 +1328,12 @@
       "current": {
         "owners": [
           "apps/kaskold-companion-web",
+          "kaspa-portal",
           "online-watcher"
         ],
         "paths": [
           "apps/kaskold-companion-web/web/js/features/transactions/send",
-          "crates/online-watcher/src/transaction_builder/selection/explicit.rs"
+          "kaspa-portal/src/transaction/builder/selection/explicit.rs"
         ],
         "status": "parity"
       },
@@ -1389,11 +1391,13 @@
       "category": "companion",
       "current": {
         "owners": [
+          "kaspa-portal",
           "online-watcher"
         ],
         "paths": [
           "crates/online-watcher/src/wasm_api/transactions/broadcast.rs",
-          "crates/online-watcher/src/network/submission"
+          "crates/online-watcher/src/network/submission.rs",
+          "kaspa-portal/src/transaction/broadcast"
         ],
         "status": "parity"
       },
@@ -1454,11 +1458,12 @@
       "current": {
         "owners": [
           "apps/kaskold-companion-web",
+          "kaspa-portal",
           "online-watcher"
         ],
         "paths": [
           "apps/kaskold-companion-web/web/js/features/wallet/tools",
-          "crates/online-watcher/src/transaction_builder/selection/consolidation.rs"
+          "kaspa-portal/src/transaction/builder/selection/consolidation.rs"
         ],
         "status": "parity"
       },
@@ -1514,12 +1519,13 @@
       "current": {
         "owners": [
           "apps/kaskold-companion-web",
+          "kaspa-portal",
           "online-watcher"
         ],
         "paths": [
           "apps/kaskold-companion-web/web/js/features/transactions/pskt_multisig",
           "crates/online-watcher/src/multisig",
-          "crates/online-watcher/src/transaction_builder/multisig.rs"
+          "kaspa-portal/src/transaction/builder/multisig.rs"
         ],
         "status": "parity"
       },
@@ -1557,11 +1563,12 @@
       "current": {
         "owners": [
           "apps/kaskold-companion-web",
+          "kaspa-portal",
           "online-watcher"
         ],
         "paths": [
           "apps/kaskold-companion-web/web/js/features/stealth",
-          "crates/online-watcher/src/privacy/stealth"
+          "kaspa-portal/src/privacy/stealth"
         ],
         "status": "parity"
       },
@@ -1572,27 +1579,6 @@
         "companion/src/stealth.rs"
       ],
       "title": "Stealth payments"
-    },
-    {
-      "category": "companion",
-      "current": {
-        "owners": [
-          "apps/kaskold-companion-web",
-          "online-watcher"
-        ],
-        "paths": [
-          "apps/kaskold-companion-web/web/js/features/oracle/model_b",
-          "crates/online-watcher/src/contracts/zk"
-        ],
-        "status": "parity"
-      },
-      "id": "companion.zk_oracle",
-      "original_claim": "Pyth/Wormhole KAS/USD zero-knowledge oracle workflow.",
-      "original_paths": [
-        "README.md",
-        "companion/src/zk_api.rs"
-      ],
-      "title": "ZK price oracle"
     },
     {
       "category": "companion",
@@ -1816,10 +1802,12 @@
       "category": "companion",
       "current": {
         "owners": [
+          "kaspa-portal",
           "online-watcher"
         ],
         "paths": [
-          "crates/online-watcher/src/network/submission"
+          "crates/online-watcher/src/network/submission.rs",
+          "kaspa-portal/src/transaction/broadcast"
         ],
         "status": "parity"
       },
@@ -1833,6 +1821,26 @@
   ],
   "known_parity_deltas": [
     {
+      "current": "Argon2id for current KasKold-owned password protection, with legacy-read compatibility where required",
+      "disposition": "accepted_security_upgrade",
+      "id": "backup.password_kdf",
+      "original": "pre-production PBKDF2 containers (intentionally unsupported)",
+      "requirement": "Do not regress current Argon2id protection merely to reproduce legacy KDF choices."
+    },
+    {
+      "current": "retired with the unqualified second board target; the CoreS3 has one GC0308 camera and no IMU dump diagnostic",
+      "disposition": "accepted_removal",
+      "firmware_feature_flags": [
+        "af",
+        "imu-dump",
+        "ov2640-wide",
+        "ov5640-af"
+      ],
+      "id": "firmware.retired_camera_variant_flags",
+      "original": "camera variants of the retired second board (OV2640 wide, OV5640 autofocus) and an IMU dump diagnostic",
+      "requirement": "Do not reintroduce board variants that are not hardware-qualified."
+    },
+    {
       "current_fragment_bytes": 91,
       "current_single_frame_bytes": 134,
       "disposition": "accepted_hardening_change",
@@ -1842,11 +1850,22 @@
       "requirement": "Preserve interoperable QR functionality and 64-frame bound; byte density itself is not a parity requirement."
     },
     {
-      "current": "Argon2id for current KasKold-owned password protection, with legacy-read compatibility where required",
+      "current": "optional additive dice entropy, 25, 50, 100 or 200 rolls, hashed and mixed into the mandatory camera and WDEV entropy",
       "disposition": "accepted_security_upgrade",
-      "id": "backup.password_kdf",
-      "original": "pre-production PBKDF2 containers (intentionally unsupported)",
-      "requirement": "Do not regress current Argon2id protection merely to reproduce legacy KDF choices."
+      "id": "seed.dice_additive",
+      "original": "dice-only seeds from 99 rolls (12 words) or 198 rolls (24 words)",
+      "requirement": "Do not let dice become a seed's only entropy source again."
+    },
+    {
+      "current": "removed; KasKold runs no hosted prover or other server",
+      "disposition": "accepted_removal",
+      "features": [
+        "companion.zk_oracle",
+        "covenant.zk_price_oracle"
+      ],
+      "id": "zk_price_oracle",
+      "original": "Pyth/Wormhole KAS/USD zero-knowledge oracle workflow (companion/src/zk_api.rs)",
+      "requirement": "Do not reintroduce a workflow that depends on a KasKold-operated server."
     }
   ],
   "manifest_id": "kaskold-original-1.0.7-feature-capability-baseline",
@@ -1854,9 +1873,15 @@
     {
       "category": "transaction",
       "current": 32,
+      "current_evidence": [
+        {
+          "path": "crates/kaskold-protocol/src/wire/kspt/mod.rs",
+          "pattern": "pub const MAX_INPUTS: u32 = ([0-9_]+);"
+        }
+      ],
       "current_paths": [
-        "crates/kaskold-protocol/src/capabilities/mod.rs",
-        "crates/offline-signer/src/transaction/model/constants.rs"
+        "crates/kaskold-protocol/src/wire/kspt/mod.rs",
+        "crates/kaskold-protocol/src/capabilities/mod.rs"
       ],
       "id": "transaction.max_inputs",
       "original": 32,
@@ -1869,8 +1894,14 @@
     {
       "category": "transaction",
       "current": 8,
+      "current_evidence": [
+        {
+          "path": "kaspa-portal/src/transaction/model/constants.rs",
+          "pattern": "pub const MAX_OUTPUTS: usize = ([0-9_]+);"
+        }
+      ],
       "current_paths": [
-        "crates/offline-signer/src/transaction/model/constants.rs"
+        "kaspa-portal/src/transaction/model/constants.rs"
       ],
       "id": "transaction.max_outputs",
       "original": 8,
@@ -1883,9 +1914,14 @@
     {
       "category": "transaction",
       "current": 512,
+      "current_evidence": [
+        {
+          "path": "kaspa-portal/src/transaction/model/constants.rs",
+          "pattern": "pub const MAX_SCRIPT_SIZE: usize = ([0-9_]+);"
+        }
+      ],
       "current_paths": [
-        "crates/offline-signer/src/transaction/model/constants.rs",
-        "crates/kaskold-protocol/src/wire/kspt/model.rs"
+        "kaspa-portal/src/transaction/model/constants.rs"
       ],
       "id": "transaction.max_script_bytes",
       "original": 512,
@@ -1898,8 +1934,14 @@
     {
       "category": "transaction",
       "current": 1024,
+      "current_evidence": [
+        {
+          "path": "kaspa-portal/src/transaction/model/constants.rs",
+          "pattern": "pub const MAX_REDEEM_SIZE: usize = ([0-9_]+);"
+        }
+      ],
       "current_paths": [
-        "crates/offline-signer/src/transaction/model/constants.rs"
+        "kaspa-portal/src/transaction/model/constants.rs"
       ],
       "id": "transaction.max_redeem_script_bytes",
       "original": 1024,
@@ -1912,8 +1954,15 @@
     {
       "category": "transaction",
       "current": 768,
+      "current_evidence": [
+        {
+          "path": "crates/kaskold-protocol/src/wire/kspt/mod.rs",
+          "pattern": "pub const MAX_PAYLOAD_SIZE: usize = ([0-9_]+);"
+        }
+      ],
       "current_paths": [
-        "crates/offline-signer/src/transaction/model/constants.rs"
+        "crates/kaskold-protocol/src/wire/kspt/mod.rs",
+        "crates/kaskold-protocol/src/capabilities/mod.rs"
       ],
       "id": "transaction.max_payload_bytes",
       "original": 768,
@@ -1926,8 +1975,14 @@
     {
       "category": "transaction",
       "current": 5,
+      "current_evidence": [
+        {
+          "path": "kaspa-portal/src/transaction/model/constants.rs",
+          "pattern": "pub const MAX_SIGS_PER_INPUT: usize = ([0-9_]+);"
+        }
+      ],
       "current_paths": [
-        "crates/offline-signer/src/transaction/model/constants.rs"
+        "kaspa-portal/src/transaction/model/constants.rs"
       ],
       "id": "transaction.max_signatures_per_input",
       "original": 5,
@@ -1940,8 +1995,15 @@
     {
       "category": "multisig",
       "current": 5,
+      "current_evidence": [
+        {
+          "path": "kaspa-portal/src/transaction/model/constants.rs",
+          "pattern": "pub const MAX_MULTISIG_KEYS: usize = ([0-9_]+);"
+        }
+      ],
       "current_paths": [
-        "crates/offline-signer/src/transaction/model/constants.rs"
+        "kaspa-portal/src/transaction/model/constants.rs",
+        "crates/kaskold-protocol/src/capabilities/mod.rs"
       ],
       "id": "multisig.max_keys",
       "original": 5,
@@ -1954,8 +2016,15 @@
     {
       "category": "multisig",
       "current": 2,
+      "current_evidence": [
+        {
+          "path": "kaspa-portal/src/transaction/model/constants.rs",
+          "pattern": "pub const MAX_MULTISIG_WALLETS: usize = ([0-9_]+);"
+        }
+      ],
       "current_paths": [
-        "crates/offline-signer/src/transaction/model/constants.rs"
+        "kaspa-portal/src/transaction/model/constants.rs",
+        "crates/kaskold-protocol/src/capabilities/mod.rs"
       ],
       "id": "multisig.max_loaded_wallets",
       "original": 2,
@@ -1968,8 +2037,14 @@
     {
       "category": "wallet",
       "current": 16,
+      "current_evidence": [
+        {
+          "path": "apps/kaskold-hardware/src/wallet/seed_manager/slot.rs",
+          "pattern": "pub const MAX_SLOTS: usize = ([0-9_]+);"
+        }
+      ],
       "current_paths": [
-        "apps/kaskold-hardware/src/wallet/seed_manager"
+        "apps/kaskold-hardware/src/wallet/seed_manager/slot.rs"
       ],
       "id": "wallet.max_slots",
       "original": 16,
@@ -1985,8 +2060,14 @@
         12,
         24
       ],
+      "current_evidence": [
+        {
+          "path": "kaspa-portal/src/wallet/mnemonic/bip39/types.rs",
+          "pattern": "pub indices: \\[u16; ([0-9]+)\\]"
+        }
+      ],
       "current_paths": [
-        "crates/offline-signer/src/derivation/bip39"
+        "kaspa-portal/src/wallet/mnemonic/bip39/types.rs"
       ],
       "id": "seed.mnemonic_word_counts",
       "original": [
@@ -2002,8 +2083,14 @@
     {
       "category": "seed",
       "current": 8,
+      "current_evidence": [
+        {
+          "path": "apps/kaskold-hardware/src/services/entropy/camera/mod.rs",
+          "pattern": "const FRAMES_PER_WINDOW: u8 = ([0-9]+);"
+        }
+      ],
       "current_paths": [
-        "apps/kaskold-hardware/src/services/entropy/camera"
+        "apps/kaskold-hardware/src/services/entropy/camera/mod.rs"
       ],
       "id": "seed.camera_frames",
       "original": 8,
@@ -2015,57 +2102,66 @@
     },
     {
       "category": "seed",
-      "current": 99,
+      "current": [
+        25,
+        50,
+        100,
+        200
+      ],
+      "current_evidence": [
+        {
+          "path": "crates/shared-signer/src/creation_flow.rs",
+          "pattern": "pub const DICE_ROLL_TARGETS: \\[usize; 4\\] = \\[([0-9]+), ([0-9]+), ([0-9]+), ([0-9]+)\\];"
+        }
+      ],
       "current_paths": [
+        "crates/shared-signer/src/creation_flow.rs",
         "apps/kaskold-hardware/src/wallet/mnemonic/dice.rs"
       ],
-      "id": "seed.dice_rolls_12_words",
-      "original": 99,
+      "id": "seed.dice_roll_targets",
+      "notes": "Dice is optional additive entropy mixed into the mandatory camera and WDEV sources; see known_parity_deltas seed.dice_additive.",
+      "original": [
+        99,
+        198
+      ],
       "original_paths": [
         "bootloader/src/ui/setup_wizard.rs"
       ],
-      "status": "parity",
-      "unit": "rolls"
-    },
-    {
-      "category": "seed",
-      "current": 198,
-      "current_paths": [
-        "apps/kaskold-hardware/src/wallet/mnemonic/dice.rs"
-      ],
-      "id": "seed.dice_rolls_24_words",
-      "original": 198,
-      "original_paths": [
-        "bootloader/src/ui/setup_wizard.rs"
-      ],
-      "status": "parity",
+      "status": "additive_entropy_delta",
       "unit": "rolls"
     },
     {
       "category": "qr",
-      "current": {
-        "max": 13,
-        "min": 1
-      },
-      "current_paths": [
-        "external/rqrr-nostd"
+      "current": 40,
+      "current_evidence": [
+        {
+          "path": "external/rqrr-nostd/src/decode.rs",
+          "pattern": "computed_version > 0 && computed_version <= ([0-9]+)"
+        }
       ],
-      "id": "qr.decoder_versions",
-      "original": {
-        "max": 13,
-        "min": 1
-      },
+      "current_paths": [
+        "external/rqrr-nostd/src/decode.rs"
+      ],
+      "id": "qr.decoder_max_version",
+      "notes": "The decoder accepts every QR version from 1 to 40. The boot self-test round-trips versions 1 to 6 at camera resolution; what scans in practice depends on the camera.",
+      "original": 13,
       "original_paths": [
         "README.md"
       ],
-      "status": "parity",
-      "unit": "qr_versions"
+      "status": "expanded_capacity",
+      "unit": "qr_version"
     },
     {
       "category": "qr",
       "current": 64,
+      "current_evidence": [
+        {
+          "path": "kaspa-portal/src/transaction/interchange/qr/frame.rs",
+          "pattern": "pub const MAX_FRAMES: usize = ([0-9_]+);"
+        }
+      ],
       "current_paths": [
-        "crates/shared-signer/src/qr_frame.rs"
+        "kaspa-portal/src/transaction/interchange/qr/frame.rs"
       ],
       "id": "qr.max_multiframe_frames",
       "original": 64,
@@ -2078,8 +2174,14 @@
     {
       "category": "qr",
       "current": 134,
+      "current_evidence": [
+        {
+          "path": "crates/kaskold-protocol/src/capabilities/mod.rs",
+          "pattern": "pub const QR_SINGLE_FRAME_PAYLOAD_BYTES: usize = ([0-9_]+);"
+        }
+      ],
       "current_paths": [
-        "crates/kaskold-protocol/src/qr/mod.rs"
+        "crates/kaskold-protocol/src/capabilities/mod.rs"
       ],
       "id": "qr.single_frame_payload_bytes",
       "notes": "Current session-bound/hardened QR framing intentionally uses a smaller single-frame threshold; this is not a feature loss.",
@@ -2093,8 +2195,14 @@
     {
       "category": "qr",
       "current": 91,
+      "current_evidence": [
+        {
+          "path": "crates/kaskold-protocol/src/capabilities/mod.rs",
+          "pattern": "pub const QR_MULTI_FRAME_FRAGMENT_BYTES: usize = ([0-9_]+);"
+        }
+      ],
       "current_paths": [
-        "crates/kaskold-protocol/src/qr/mod.rs"
+        "crates/kaskold-protocol/src/capabilities/mod.rs"
       ],
       "id": "qr.multiframe_fragment_bytes",
       "notes": "Current framing reserves more metadata/session binding and targets scan reliability.",
@@ -2107,24 +2215,38 @@
     },
     {
       "category": "protocol",
-      "current": 4,
+      "current": 1,
+      "current_evidence": [
+        {
+          "path": "kaspa-portal/src/transaction/interchange/kspt/format.rs",
+          "pattern": "pub const KSPT_VERSION_CURRENT: u8 = (0x[0-9a-fA-F]+);"
+        }
+      ],
       "current_paths": [
-        "crates/kaskold-protocol/src/wire/kspt/model.rs"
+        "kaspa-portal/src/transaction/interchange/kspt/format.rs",
+        "kaspa-portal/src/transaction/interchange/kspt/wire/model.rs"
       ],
       "id": "protocol.kspt_generation",
+      "notes": "Originally KSPT v4. The canonical Kaspa Portal format carries the same derivation and covenant binding as KSPT v1, version byte 0x01.",
       "original": 4,
       "original_paths": [
         "core/src/wallet/pskt.rs",
         "CHANGELOG.md"
       ],
-      "status": "parity",
+      "status": "renumbered",
       "unit": "generation"
     },
     {
       "category": "address",
       "current": 80,
+      "current_evidence": [
+        {
+          "path": "kaspa-portal/src/primitives/address/mod.rs",
+          "pattern": "pub const MAX_ADDR_LEN: usize = ([0-9_]+);"
+        }
+      ],
       "current_paths": [
-        "crates/offline-signer/src/address/mod.rs"
+        "kaspa-portal/src/primitives/address/mod.rs"
       ],
       "id": "address.max_encoded_bytes",
       "original": 72,
@@ -2137,8 +2259,15 @@
     {
       "category": "consensus",
       "current": 2900000000000000000,
+      "current_evidence": [
+        {
+          "path": "kaspa-portal/src/primitives/limits.rs",
+          "pattern": "pub const MAX_SOMPI: u64 = ([0-9_]+);"
+        }
+      ],
       "current_paths": [
-        "crates/offline-signer/src/transaction/model/constants.rs"
+        "kaspa-portal/src/primitives/limits.rs",
+        "kaspa-portal/src/transaction/model/transaction.rs"
       ],
       "id": "consensus.max_sompi",
       "original": 2900000000000000000,
@@ -2150,12 +2279,22 @@
     },
     {
       "category": "security",
+      "current_evidence": [
+        {
+          "count": "\"[0-9a-f]{64}\"",
+          "path": "kaspa-portal/src/transaction/sighash/unit_tests/rusty_kaspa_vectors.rs"
+        },
+        {
+          "count": "\"[0-9a-f]{64}\"",
+          "path": "kaspa-portal/src/transaction/sighash/unit_tests/vectors.rs"
+        }
+      ],
       "current_minimum": 30,
       "current_paths": [
-        "crates/offline-signer/src/transaction/unit_tests/sighash_tests.rs",
-        "apps/kaskold-hardware/src/boot"
+        "kaspa-portal/src/transaction/sighash/unit_tests"
       ],
       "id": "boot.sighash_reference_vectors",
+      "notes": "Release qualification runs the byte-exact sighash vectors as Kaspa Portal unit tests, 30 from rusty-kaspa and 29 shared with the original Companion. Boot runs the shorter sighash self-test (security.boot_kats).",
       "original": 30,
       "original_paths": [
         "CHANGELOG.md",
@@ -2165,6 +2304,14 @@
       "unit": "vectors"
     }
   ],
+  "numeric_status_values": {
+    "additive_entropy_delta": "The value changed because the source became optional additive entropy; see known_parity_deltas.",
+    "expanded_capacity": "A larger limit than the original; everything the original accepted is still accepted.",
+    "hardened_wire_density_delta": "A smaller wire density from session-bound framing; see known_parity_deltas qr.density.",
+    "parity": "The same value.",
+    "parity_or_stronger": "At least the original value.",
+    "renumbered": "The same capability under a new version number; see notes."
+  },
   "original_firmware_feature_flags": [
     "af",
     "boot-kats-full",

@@ -37,7 +37,6 @@ export const PORTAL_WASM_FAKES = Object.freeze({
     },
     private_swap_max_fee_sompi: () => 500_000_000n,
     covenant_spend_document: json => Buffer.from(`PSKB${Buffer.from(`[${json}]`, 'utf8').toString('hex')}`, 'utf8').toString('hex'),
-    pskb_append_output: wire => wire,
     redeem_script_address: (redeem, network) => `${hrp(network) ?? 'kaspa'}:p2sh-${String(redeem).slice(-12)}`,
     script_public_key_address: () => '',
     covenant_spend_path: () => 'unknown',

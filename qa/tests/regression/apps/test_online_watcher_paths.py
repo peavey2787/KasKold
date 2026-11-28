@@ -57,13 +57,6 @@ class OnlineWatcherPathPolicyTests(unittest.TestCase):
         )
         self.assertEqual(errors, [])
 
-    def test_rejects_unqualified_nested_opcode_alias(self) -> None:
-        errors = self._check(
-            "contracts/covenant/script/savings.rs",
-            "fn build() {\n    use covenant_ops::*;\n}\n",
-        )
-        self.assertTrue(any("parent opcode alias" in error for error in errors))
-
 
 if __name__ == "__main__":
     unittest.main()

@@ -14,35 +14,52 @@
 // You should have received a copy of the GNU General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-// Manual dice entropy collection.
+// Optional additive dice entropy.
+
+use shared_signer::creation_flow::{valid_dice_target, DICE_ROLL_TARGETS};
+
+/// Rolls the largest offered target needs.
+const CAPACITY: usize = largest(&DICE_ROLL_TARGETS);
+
+const fn largest(targets: &[usize]) -> usize {
+    let mut index = 0;
+    let mut most = 0;
+    while index < targets.len() {
+        if targets[index] > most {
+            most = targets[index];
+        }
+        index += 1;
+    }
+    most
+}
 
 /// Dice roll entropy collector.
 ///
-/// Each dice roll (1-6) contributes log2(6) ≈ 2.585 bits of entropy.
-/// For 128 bits: need 50 rolls minimum, we use 99 for safety margin.
-/// For 256 bits: need 100 rolls minimum, we use 198.
-///
-/// Method: Hash all rolls with SHA256 to extract uniform entropy.
-/// This is the same approach used by SeedSigner and ColdCard.
+/// Each dice roll (1-6) contributes log2(6) ≈ 2.585 bits of entropy. Dice is
+/// never a seed's only source: the rolls are hashed with SHA-256 and mixed into
+/// the mandatory camera and WDEV entropy. The user picks one of
+/// [`DICE_ROLL_TARGETS`] before rolling.
 pub struct DiceCollector {
     /// Raw dice values (1-6)
-    pub rolls: [u8; 200],
+    pub rolls: [u8; CAPACITY],
     /// Number of rolls collected
     pub count: usize,
     /// Target number of rolls
     pub target: usize,
 }
 
-impl DiceCollector {
-    /// Create a dice collector targeting 12-word mnemonic (128 bits).
-    pub fn new_12_word() -> Self {
-        Self { rolls: [0; 200], count: 0, target: 99 }
+impl Default for DiceCollector {
+    /// An empty collector at the smallest offered target.
+    fn default() -> Self {
+        Self { rolls: [0; CAPACITY], count: 0, target: DICE_ROLL_TARGETS[0] }
     }
+}
 
-    /// Reconfigure this collector for optional additive dice entropy.
+impl DiceCollector {
+    /// Reconfigure this collector for one of [`DICE_ROLL_TARGETS`].
     /// Returns false rather than silently clamping an invalid target.
     pub fn configure_target(&mut self, target: usize) -> bool {
-        if target == 0 || target > self.rolls.len() {
+        if !valid_dice_target(target) {
             return false;
         }
         self.zeroize();

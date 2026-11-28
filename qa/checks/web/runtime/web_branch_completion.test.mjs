@@ -21,7 +21,6 @@ try {
   const navigation = await import(moduleUrl('app/navigation.js'));
   const reset = await import(moduleUrl('features/wallet/state_reset.js'));
   const catchup = await import(moduleUrl('features/stealth/index/scanning/catch_up.js'));
-  const countdown = await import(moduleUrl('features/oracle/model_b/controller/proving/countdown.js'));
   const privateWatcher = await import(moduleUrl('features/covenants/private_swap/watcher.js'));
   const privateSwapStateModule = await import(moduleUrl('features/covenants/private_swap/state.js'));
   const { KSTL_SUBNET_HEX } = await import(moduleUrl('features/stealth/index/config.js'));
@@ -142,10 +141,7 @@ try {
   state.stealthState._stealthQrTimer = 101;
   state.covenantWatcherState._covWatcherTimer = 102;
   state.covenantWatcherState._covActiveWatcherTimer = 103;
-  state.oracleState._oracleMbAgeTimer = 104;
-  state.oracleState._oracleMbPollTimer = 105;
   state.crowdfundState.watcherTimer = 106;
-  countdown.startOracleMbCountdown();
   Object.assign(privateSwapStateModule.privateSwapState, {
     role: 'bob', myAddress: 'kaspa:private-swap-watch', myAmountSompi: '1', counterCompletedSignature: '',
   });

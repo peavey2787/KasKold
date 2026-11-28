@@ -1,0 +1,69 @@
+{
+ "IID": false,
+ "commandline": "/opt/ea/cpp/ea_non_iid -i -a -v -o wdev-spacing-1024.json wdev-spacing-1024.bin 8",
+ "dateTimeStamp": "20261127202012",
+ "errorLevel": 0,
+ "filename": "wdev-spacing-1024.bin",
+ "sha256": "f279d06f46ad5ba145eae020589545a605272a00c3a8faa8886e5d45a24e3481",
+ "testCases": [
+  {
+   "hBitstring": 0.9985999046005721,
+   "hOriginal": 7.876830247468739,
+   "mcvEstimateMode": 4090.0,
+   "mcvEstimatePHat": 0.00409,
+   "mcvEstimatePU": 0.004254395148681797,
+   "testCaseDesc": "Most Common Value"
+  },
+  {
+   "hBitstring": 0.9293597938000128,
+   "testCaseDesc": "Collision Test (for bit strings only)"
+  },
+  {
+   "hBitstring": 0.9992294680980097,
+   "testCaseDesc": "Markov Test (for bit strings only)"
+  },
+  {
+   "hBitstring": 0.8819898519087815,
+   "testCaseDesc": "Compression Test (for bit strings only)"
+  },
+  {
+   "binTTupleRes": 0.9314906991730905,
+   "tTupleRes": 7.876830247468739,
+   "testCaseDesc": "T-Tuple Test"
+  },
+  {
+   "binLrsRes": 0.9955064278504223,
+   "lrsRes": 7.919528503619221,
+   "testCaseDesc": "LRS Test"
+  },
+  {
+   "hBitstring": 0.9983165296375415,
+   "hOriginal": 7.8923900357428005,
+   "testCaseDesc": "Multi Most Common in Window Test"
+  },
+  {
+   "hBitstring": 0.9994521423428953,
+   "hOriginal": 7.924662593036408,
+   "testCaseDesc": "Lag Prediction Test"
+  },
+  {
+   "hBitstring": 0.9980000898144342,
+   "hOriginal": 7.938317930329738,
+   "testCaseDesc": "Multi Markov Model with Counting Test (MultiMMC)"
+  },
+  {
+   "hBitstring": 0.9980409677096523,
+   "hOriginal": 7.937935224003241,
+   "testCaseDesc": "LZ78Y Test"
+  },
+  {
+   "dataWordSize": 8.0,
+   "hAssessed": 7.055918815270252,
+   "hBitstring": 0.8819898519087815,
+   "hOriginal": 7.876830247468739,
+   "testCaseDesc": "Overall"
+  }
+ ],
+ "toolVersion": "1.1.7",
+ "type": ""
+}

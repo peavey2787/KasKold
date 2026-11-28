@@ -1,0 +1,39 @@
+{
+ "schema": "kaskold-entropy-assessment-1",
+ "capture": "entropy-characterization/data/e12-20261127T201452Z",
+ "source": "e12",
+ "condition": "indoor ambient light, afternoon; CoreS3 resting as placed on the developer's desk; scene uncontrolled",
+ "tool": {
+  "image": "kaskold-nist-90b:v1.1.8",
+  "commit": "68ed165fd7a3eeef26b87a546ba23f338e82a3f3"
+ },
+ "datasets": {
+  "e12-delta": {
+   "sha256": "32a0b1b9706f8c1a1821b12089812fa84136baa29419789f3cb6818658ea4b0b",
+   "samples": 1000000,
+   "h_assessed_bits_per_sample": 0.08388058532459992
+  },
+  "e12-delta-replica": {
+   "sha256": "814c9f6492cad6a8d3fc269e5d72021ceb6736c859afc233a13d82e15ac93786",
+   "samples": 1000000,
+   "h_assessed_bits_per_sample": 0.12429532766286762
+  },
+  "e12-delta-columns": {
+   "sha256": "863bf3b5c2c8e60b39e6e0ec2fc80a27ad03a4723ed944351de097b9d668ded1",
+   "samples": 1000000,
+   "h_assessed_bits_per_sample": 0.1396372960731925
+  },
+  "e12-raw": {
+   "sha256": "65326c7057f1c690dd9e970e4f3daac07c0fba79ec4658d8edb4dd5c7ffada8e",
+   "samples": 1000000,
+   "h_assessed_bits_per_sample": 0.04582756796248417
+  }
+ },
+ "restart": {
+  "sha256": "9440596dc9b2696819cb2a10eb3680a84381373db4c54acad33946053d3cc2fe",
+  "rows": 1000,
+  "columns": 1000,
+  "h_initial": 0.08388058532459992,
+  "h_validated_bits_per_sample": 0.083881
+ }
+}

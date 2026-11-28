@@ -19,7 +19,6 @@ def _check_browser_boundary(root: Path) -> list[str]:
         wasm_boundary_root / "mod.rs",
         wasm_boundary_root / "contracts/mod.rs",
         wasm_boundary_root / "contracts/covenant.rs",
-        wasm_boundary_root / "contracts/oracle.rs",
         wasm_boundary_root / "contracts/vault/mod.rs",
         wasm_boundary_root / "contracts/zk.rs",
         wasm_boundary_root / "privacy/mod.rs",
@@ -53,8 +52,6 @@ def _check_contract_inventory(root: Path) -> list[str]:
         wasm_boundary_root / "contracts/covenant/families/spending_limit/global.rs",
         wasm_boundary_root / "contracts/covenant/families/private_swap.rs",
         wasm_boundary_root / "contracts/covenant/families/payjoin.rs",
-        wasm_boundary_root / "contracts/oracle/genesis.rs",
-        wasm_boundary_root / "contracts/oracle/publish.rs",
         wasm_boundary_root / "contracts/zk/merkle.rs",
         wasm_boundary_root / "contracts/zk/commit_reveal.rs",
         wasm_boundary_root / "privacy/stealth/meta.rs",
@@ -71,10 +68,8 @@ def _check_contract_inventory(root: Path) -> list[str]:
 
     contract_facades = (
         wasm_boundary_root / "contracts/covenant.rs",
-        wasm_boundary_root / "contracts/oracle.rs",
         wasm_boundary_root / "contracts/zk.rs",
         wasm_boundary_root / "privacy/stealth.rs",
-        online_root / "contracts/covenant/script.rs",
     )
     for facade in contract_facades:
         if facade.exists() and len(facade.read_text(errors="ignore").splitlines()) > 80:
@@ -82,10 +77,8 @@ def _check_contract_inventory(root: Path) -> list[str]:
 
     contract_implementation_roots = (
         wasm_boundary_root / "contracts/covenant",
-        wasm_boundary_root / "contracts/oracle",
         wasm_boundary_root / "contracts/zk",
         wasm_boundary_root / "privacy/stealth",
-        online_root / "contracts/covenant/script",
         online_root / "transaction_builder/pskb",
     )
     for implementation_root in contract_implementation_roots:
@@ -107,7 +100,6 @@ def _check_browser_boundary_placement(root: Path) -> list[str]:
     online_root = ROOT / "crates/online-watcher/src"
     for legacy_api in (
         online_root / "contracts/covenant/api.rs",
-        online_root / "contracts/oracle/api.rs",
         online_root / "contracts/seq_commit/api.rs",
         online_root / "contracts/vault/api.rs",
         online_root / "contracts/zk/api.rs",
@@ -243,8 +235,8 @@ def _check_retired_sighash_and_oracle(online_source: str) -> list[str]:
         errors.append("online watcher must not fork Kaspa Portal's consensus sighash")
     if re.search(r"\bfn\s+decode_signed_kspt\b", online_source):
         errors.append("online watcher must not fork Kaspa Portal's signed KSPT decoder")
-    if "create_oracle_mb_heartbeat_roll" in online_source:
-        errors.append("obsolete standalone Oracle heartbeat-roll API must not return")
+    if re.search(r"oracle_mb|OracleMb|ORACLE_MB", online_source):
+        errors.append("retired Oracle Model B surface must not return")
     return errors
 
 def _check_wasm_exports(root: Path) -> list[str]:
@@ -270,8 +262,8 @@ def _check_wasm_exports(root: Path) -> list[str]:
     # and loaded-covenant terms against the redeem script;
     # pskt_finalize_and_replace submits a send in place of the unconfirmed
     # transaction it double-spends.
-    expected_count = 122
-    expected_digest = "b48433741ca18c69ff17cf5970dd65f71abc6997a643902e907541019efa563c"
+    expected_count = 119
+    expected_digest = "8ed5ede7cedd8487c231dace3e09535ab7cc9d27fc7924106a8a441c4d4e605a"
     export_digest = hashlib.sha256("\n".join(sorted(wasm_exports)).encode()).hexdigest()
     if (
         len(wasm_exports) != expected_count

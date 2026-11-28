@@ -11,7 +11,7 @@ _RELEASE_DIR = Path(__file__).resolve().parent
 if str(_RELEASE_DIR) not in sys.path:
     sys.path.insert(0, str(_RELEASE_DIR))
 
-from readiness import builders, mobile, portal_assurance, software_assurance  # noqa: E402
+from readiness import builders, entropy_characterization, mobile, portal_assurance, software_assurance  # noqa: E402
 from readiness.model import (  # noqa: E402
     REQUIRED_EVIDENCE,
     SHA256_RE,
@@ -201,6 +201,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--release-manifest", type=Path, required=True)
     parser.add_argument("--trust-policy", type=Path, required=True)
     parser.add_argument("--trust-policy-sha256", required=True)
+    parser.add_argument(
+        "--entropy-characterization",
+        type=Path,
+        default=_RELEASE_DIR.parents[2] / "entropy-characterization",
+        help="Committed E-12/WDEV entropy evidence (default: the repository's)",
+    )
     return parser.parse_args()
 
 
@@ -228,13 +234,15 @@ def main() -> int:
         errors.extend(verify_builders(arguments.evidence_dir, documents, arguments.release_manifest))
         errors.extend(verify_software_assurance(arguments.evidence_dir, documents))
         errors.extend(verify_portal_assurance(documents))
+    errors.extend(entropy_characterization.verify(arguments.entropy_characterization))
     for error in errors:
         print("ERROR:", error)
     if errors:
         return 1
     print(
         f"PASS: {len(REQUIRED_EVIDENCE)}/{len(REQUIRED_EVIDENCE)} signed external/operational "
-        "release evidence classes are source/artifact-bound, report-hash verified, and trust-policy anchored"
+        "release evidence classes are source/artifact-bound, report-hash verified, and trust-policy anchored; "
+        "the entropy characterization re-derives from its committed captures"
     )
     return 0
 

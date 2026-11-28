@@ -21,7 +21,6 @@ export {
     covenantWatcherState,
     navigationState,
     networkState,
-    oracleState,
     scannerState,
     stealthState,
     transactionState,

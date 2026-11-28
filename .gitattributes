@@ -10,6 +10,7 @@ apps/web-common/lib/** linguist-vendored
 *.ps1 text eol=crlf
 *.cmd text eol=crlf
 *.pdf binary
+*.gz binary
 
 # Hashed into the signed firmware manifest; bytes must not vary by checkout.
 apps/kaskold-hardware/partitions/*.csv text eol=lf

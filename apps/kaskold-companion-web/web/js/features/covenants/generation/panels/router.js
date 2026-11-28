@@ -1,6 +1,5 @@
 // @ts-check
 import { byId, elementById } from '../../../../core/dom.js';
-import { oracleMbAmbientStop, oracleMbCardOpen } from '../../../oracle/model_b/controller.js';
 import { covActiveWatcherStart, covActiveWatcherStop, covFetchBalances } from '../../recovery/active.js';
 import { renderPrivateSwap } from '../../private_swap/controller.js';
 import { shipPanelRefresh } from '../../spending/standard/shipment.js';
@@ -21,7 +20,6 @@ const PANEL_IDS = {
     'tagged-vault': 'cov-tagged-vault-panel',
     load: 'cov-load-panel',
     ship: 'cov-ship-panel',
-    'oracle-mb': 'cov-oracle-mb-panel',
     'oracle-v1-claim': 'cov-oracle-v1-claim-panel',
     'oracle-v1-attest': 'cov-oracle-v1-attest-panel',
     'private-swap': 'cov-private-swap-panel',
@@ -49,7 +47,6 @@ function hideAllPanels() {
 
 function stopPanelServices() {
     covActiveWatcherStop();
-    oracleMbAmbientStop();
 }
 
 function enterPanel(panel) {
@@ -65,9 +62,6 @@ function enterPanel(panel) {
             break;
         case 'ship':
             shipPanelRefresh();
-            break;
-        case 'oracle-mb':
-            oracleMbCardOpen();
             break;
         case 'private-swap':
             renderPrivateSwap();

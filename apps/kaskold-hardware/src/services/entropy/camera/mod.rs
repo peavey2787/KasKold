@@ -78,6 +78,10 @@ fn mix_window(
     let mut tracker = CameraEntropyTracker::new();
     #[cfg(feature = "e12-capture")]
     let mut capture = capture;
+    #[cfg(feature = "e12-capture")]
+    if let Some(capture) = capture.as_deref_mut() {
+        capture.begin_window();
+    }
     for frame_index in 0..FRAMES_PER_WINDOW {
         let tag = window_index.saturating_mul(FRAMES_PER_WINDOW).saturating_add(frame_index);
         let captured = dvp::mix_frame(
@@ -108,7 +112,7 @@ pub(super) fn mix_observation(
 ) {
     #[cfg(feature = "e12-capture")]
     if let Some(capture) = capture {
-        capture.push_frame(pixels);
+        capture.push_frame(frame_tag, pixels);
     }
     let _ = tracker.observe(pixels);
     let mut hasher = Sha256::new();

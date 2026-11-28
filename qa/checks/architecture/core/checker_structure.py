@@ -12,6 +12,7 @@ CHECK_MODULES = {
     "core/checker_structure.py",
     "core/dependency_boundaries.py",
     "core/inventory/repository_inventory.py",
+    "core/contracts/parity_contract.py",
     "core/rust_syntax.py",
     "core/source_quality.py",
     "core/workspace.py",
@@ -53,6 +54,7 @@ WARNING_MODULES = {
 SUPPORT_MODULES = {
     "__init__.py",
     "core/__init__.py",
+    "core/contracts/__init__.py",
     "core/inventory/__init__.py",
     "core/common.py",
     "web/generated_output.py",

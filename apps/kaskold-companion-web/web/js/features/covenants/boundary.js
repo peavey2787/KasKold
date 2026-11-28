@@ -74,7 +74,6 @@ export {
     crowdfundState,
     navigationState,
     networkState,
-    oracleState,
     scannerState,
     walletSession,
 } from '../../app/state/index.js';

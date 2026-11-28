@@ -10,15 +10,14 @@ from architecture.core import (  # noqa: E402
     checker_structure, comment_quality, dependency_boundaries, duplication,
     function_duplication, rust_syntax, source_quality, symbol_quality, workspace,
 )
+from architecture.core.contracts import parity_contract  # noqa: E402
 from architecture.core.inventory import repository_inventory  # noqa: E402
 from architecture.firmware import (  # noqa: E402
     firmware_controllers, firmware_runtime, firmware_services, firmware_state, firmware_workflows,
 )
 from architecture.firmware.presentation import firmware_display, firmware_navigation, firmware_presentation, firmware_screens  # noqa: E402
 from architecture.firmware.guards import account_key, source_integrity, wallet_session  # noqa: E402
-from architecture.firmware.subsystems import (  # noqa: E402
-    firmware_backup, firmware_boot, firmware_media, firmware_storage,
-)
+from architecture.firmware.subsystems import firmware_backup, firmware_boot, firmware_media, firmware_storage  # noqa: E402
 from architecture.protocols import (  # noqa: E402
     offline_portability, offline_protocols, online, online_paths, wasm_api,
 )
@@ -34,7 +33,7 @@ CHECKS = (
     account_key, wallet_session, firmware_workflows, firmware_display,
     firmware_navigation, firmware_presentation, firmware_runtime, firmware_state, firmware_boot, firmware_services,
     firmware_backup, firmware_storage, firmware_media, web_html,
-    web_css, web_js, checker_structure,
+    web_css, web_js, parity_contract, checker_structure,
 )
 WARNING_CHECKS = (
     comment_quality, symbol_quality, duplication, function_duplication,

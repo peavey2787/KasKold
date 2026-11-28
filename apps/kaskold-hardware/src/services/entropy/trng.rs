@@ -9,7 +9,7 @@ const RTC_CLK_CONF_REG: u32 = 0x6000_8074;
 const APB_CTRL_WIFI_CLK_EN_REG: u32 = 0x6002_6014;
 const DIG_CLK8M_EN: u32 = 1 << 10;
 const WIFI_CLK_RNG_EN: u32 = 1 << 15;
-const SAMPLE_SPACING: u32 = 160;
+pub(super) const SAMPLE_SPACING: u32 = 160;
 
 fn set_and_verify(register: u32, mask: u32) -> bool {
     // SAFETY: RTC_CLK_CONF, APB_CTRL_WIFI_CLK_EN and RNG_DATA are documented ESP32-S3 registers, accessed as aligned 32-bit words.

@@ -10,7 +10,7 @@
 
 ![KasKold wordmark](branding/source/kaskold-wordmark.png)
 
-KasKold keeps spending keys out of Companion entirely. Wallet creation, restoration, private-key custody, transaction review, and signing belong only to KasKold Hardware or a KasKold Vault app. Companion is always watch-only: it manages kpubs, observes network state, constructs transactions, presents signing requests to an external Vault/Hardware signer, accepts signed responses, and broadcasts finalized transactions. Hardware users can choose RAM-only **Always Start Fresh** operation or optional **device-bound encrypted wallet storage** protected by the ESP32-S3 HMAC eFuse service plus the user's PIN/password. Portable recovery remains the BIP39 mnemonic plus optional passphrase.
+KasKold keeps spending keys out of Companion entirely. Wallet creation, restoration, private-key custody, transaction review, and signing belong only to KasKold Hardware or a KasKold Vault app. Companion is always watch-only: it manages kpubs, observes network state, constructs transactions, presents signing requests to an external Vault/Hardware signer, accepts signed responses, and broadcasts finalized transactions. Hardware users can choose RAM-only **Always Start Fresh** operation or optional **device-bound encrypted wallet storage** protected by the ESP32-S3 HMAC eFuse service plus the user's PIN/password, on a device locked with Pop It!. Portable recovery remains the BIP39 mnemonic plus optional passphrase.
 
 **KasKold product family:**
 
@@ -31,7 +31,7 @@ The firmware signing path is bare-metal `no_std` Rust. Companion uses the watch-
 
 - **Air-gapped signer** — QR/SD transaction exchange with on-device review; no wallet-network path in firmware.
 - **Seed generation** — BIP39 12/24 words from mandatory health-checked hardware RNG + camera + board IMU + timing/context mixing, with optional additive dice; BIP32, BIP85, passphrases, and Touch Seed are supported. See [Entropy Sources](docs/security/ENTROPY_SOURCES.md).
-- **Optionally stateless** — **Always Start Fresh** keeps key material in RAM and destroys it on power-off; encrypted device-bound persistence is opt-in.
+- **Optionally stateless** — **Always Start Fresh** keeps key material in RAM and destroys it on power-off; encrypted device-bound persistence is opt-in and needs a Pop It!-locked device, so the retail release always starts fresh.
 - **Backups** — mnemonic/SeedQR, authenticated SD backups, and a **steganographic backup tool** that hides encrypted seeds inside ordinary JPEG photos.
 - **Transactions** — Schnorr signing, PSKT/PSKB, session-bound KSPT v1, multisig, stealth, and current Covenants++ workflows.
 - **Companions** — KasKold Companion Web plus Android and iOS shells around the same Rust/WASM wallet runtime.
@@ -64,7 +64,7 @@ See [Features](docs/features/FEATURES.md) and [JPEG Steganographic Backup](docs/
 
 ## Covenants++
 
-Companion builds covenant transactions, KasKold reviews/signs them offline, and Companion broadcasts them. Current workflows cover savings/inheritance/limits, whitelists, channels, PayJoin, commit-reveal, Private Swap, KIP-20 vaults, Oracle, ZK Crowdfunding, ZK Price Oracle, and stealth payments.
+Companion builds covenant transactions, KasKold reviews/signs them offline, and Companion broadcasts them. Current workflows cover savings/inheritance/limits, whitelists, channels, PayJoin, commit-reveal, Private Swap, KIP-20 vaults, Oracle, ZK Crowdfunding, and stealth payments.
 
 `COVENANT SIGN` uses isolated covenant keys for exact reviewed commitments. See [Features](docs/features/FEATURES.md), [`COVENANT SIGN`](docs/protocol/COVENANT_SIGN.md), and the [Covenants & Stealth Guide](docs/guides/KasKold_Companion_Covenants_Stealth_Guide.pdf).
 
@@ -116,7 +116,7 @@ See [Companion](docs/companion/COMPANION.md) for the complete feature list, sour
 - An **offline signing device**: generates/imports keys, reviews/signs transactions, and exports results by QR.
 - A **seed generator**: creates BIP39 mnemonics from hardware entropy **or dice rolls**.
 - A **steganographic backup tool**: hides encrypted seeds inside ordinary JPEG photos.
-- **Optionally stateless**: **Always Start Fresh** keeps wallet key material in RAM and destroys it on power-off; device-bound encrypted persistence is opt-in.
+- **Optionally stateless**: **Always Start Fresh** keeps wallet key material in RAM and destroys it on power-off; device-bound encrypted persistence is opt-in and needs a Pop It!-locked device, so the retail release always starts fresh.
 - An **open-source** Rust-first project with reproducible builds and aggressive automated security/quality gates.
 
 ## What KasKold Is NOT
@@ -131,7 +131,7 @@ See [Companion](docs/companion/COMPANION.md) for the complete feature list, sour
 
 - **Air gap:** firmware has no wallet network stack; production policy gates development/debug data paths.
 - **Key lifecycle:** active wallet material stays in RAM unless device-bound encrypted persistence is explicitly enabled; signing keys are derived only for reviewed operations.
-- **Boot verification:** the normal signed production release is software-verified and contains no Pop It!/owner-authority/eFuse-provisioning UI or request-staging path. Separate opt-in CoreS3 `secure-provisioning` (vendor + optional owner) and `secure-owner-only` (owner is the sole hardware authority) builds contain that UI. Neither special profile performs an irreversible eFuse transition during boot or ordinary use: owner enrollment requires its explicit typed action, and flash encryption/Secure Boot/anti-rollback provisioning is deferred until the explicit typed Pop It! action. Development firmware keeps a non-destructive simulation of the same UI.
+- **Boot verification:** hardware Secure Boot is not enabled on any real device; this is the one accepted exception, explained in [SECURITY.md](SECURITY.md#accepted-exception-secure-boot-is-not-enabled). The normal signed production release is software-verified and contains no Pop It!/owner-authority/eFuse-provisioning UI or request-staging path. Separate opt-in CoreS3 `secure-provisioning` (vendor + optional owner) and `secure-owner-only` (owner is the sole hardware authority) builds contain that UI. Neither special profile performs an irreversible eFuse transition during boot or ordinary use: owner enrollment requires its explicit typed action, and flash encryption/Secure Boot/anti-rollback provisioning is deferred until the explicit typed Pop It! action. Development firmware keeps a non-destructive simulation of the same UI.
 - **Cryptography:** BIP39/BIP32/BIP85, secp256k1 Schnorr/BIP-340-compatible signing, SHA-256/HMAC, Kaspa transaction hashing, Argon2id for KasKold-owned password protection, standards-required BIP39 PBKDF2, AES-256-GCM, and ECDH where required.
 
 See [Security overview](docs/security/SECURITY_OVERVIEW.md) and [SECURITY.md](SECURITY.md).
@@ -144,6 +144,7 @@ See [Security overview](docs/security/SECURITY_OVERVIEW.md) and [SECURITY.md](SE
 - [Wallet Integration](docs/integration/WALLET_INTEGRATION.md) — third-party wallet SDK/protocol integration.
 - [User guides](docs/guides/) — printable and end-user PDFs.
 - [CHANGELOG.md](CHANGELOG.md) — version, compatibility, feature, and security history.
+- [Privacy notice](docs/legal/PRIVACY_NOTICE.md) — what the apps and kaskold.com send to which services.
 
 ## Hardware References
 

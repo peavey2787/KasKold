@@ -1,0 +1,60 @@
+{
+ "IID": false,
+ "commandline": "/opt/ea/cpp/ea_restart -n -v -o e12-restart.json e12-restart.bin 8 0.083881",
+ "dateTimeStamp": "20261127202403",
+ "errorLevel": 0,
+ "filename": "e12-restart.bin",
+ "sha256": "9440596dc9b2696819cb2a10eb3680a84381373db4c54acad33946053d3cc2fe",
+ "testCases": [
+  {
+   "dataWordSize": 8.0,
+   "h_c": 0.9453374263067421,
+   "h_r": 0.9453374263067421,
+   "testCaseDesc": "Most Common Value"
+  },
+  {
+   "dataWordSize": 8.0,
+   "h_c": 0.22275241040289942,
+   "h_r": 0.23716950807694387,
+   "testCaseDesc": "T-Tuple Test"
+  },
+  {
+   "dataWordSize": 8.0,
+   "h_c": 0.3641921674230546,
+   "h_r": 0.46368159272534964,
+   "testCaseDesc": "LRS Test"
+  },
+  {
+   "dataWordSize": 8.0,
+   "h_c": 0.23603833396150614,
+   "h_r": 0.31023478752596795,
+   "testCaseDesc": "Multi Most Common in Window Test"
+  },
+  {
+   "dataWordSize": 8.0,
+   "h_c": 0.251850887014666,
+   "h_r": 0.3144938000900278,
+   "testCaseDesc": "Lag Prediction Test"
+  },
+  {
+   "dataWordSize": 8.0,
+   "h_c": 0.23603925680416726,
+   "h_r": 0.31023597960863253,
+   "testCaseDesc": "Multi Markov Model with Counting Test (MultiMMC)"
+  },
+  {
+   "dataWordSize": 8.0,
+   "h_c": 0.23603902988090916,
+   "h_r": 0.31023568648040417,
+   "testCaseDesc": "LZ78Y Test"
+  },
+  {
+   "h_c": 0.22275241040289942,
+   "h_i": 0.083881,
+   "h_r": 0.23716950807694387,
+   "testCaseDesc": "Overall"
+  }
+ ],
+ "toolVersion": "1.1.7",
+ "type": "Restart"
+}

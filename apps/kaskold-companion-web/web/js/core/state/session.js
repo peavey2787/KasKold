@@ -1,5 +1,5 @@
 // @ts-check
-import { covenantState, networkState, stealthState, uiState, walletState } from '../../app/state/index.js';
+import { covenantState, networkState, uiState, walletState } from '../../app/state/index.js';
 // In-memory application session. State is discarded when the tab closes.
 
 
@@ -12,7 +12,6 @@ walletState.usedChangeIndices = new Set();
 walletState.standardChangeReservations = new Map();
 walletState.addressHistoryEnabled = false;
 networkState.customRestUrl = null;
-stealthState.stealthIndexerEnabled = localStorage.getItem('companion-stealth-indexer') === '1';
 uiState.autoRefreshTimer = null;
 uiState.toastTimer = null;
 covenantState._kasFreezePathCPostBroadcast = null;

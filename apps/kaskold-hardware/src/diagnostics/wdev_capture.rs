@@ -1,63 +1,50 @@
 //! Dev-only raw WDEV_RND measurement capture for offline NIST SP 800-90B.
 //! This is measurement output, never seed material and never a production gate.
+//! Every run streams over the USB serial console through `serial_stream`.
 
 use alloc::vec::Vec;
-use esp_hal::{delay::Delay, i2c::master::I2c, Blocking};
+use esp_hal::delay::Delay;
 
-const WORDS_PER_CAPTURE: usize = 1_000_000;
-const SPACINGS: [u32; 5] = [0, 16, 64, 256, 1024];
+use super::serial_stream;
+use crate::services::entropy::{wdev_capture_prepare, wdev_capture_sample, WDEV_PRODUCTION_SPACING};
 
-pub(crate) fn run_and_halt(i2c: &mut I2c<'_, Blocking>, delay: &mut Delay) -> ! {
-    crate::log!("[wdev-capture] raw measurement mode; {} words x {} spacings", WORDS_PER_CAPTURE, SPACINGS.len());
+/// 250 000 words are 1 000 000 bytes: one SP 800-90B 8-bit dataset per run.
+const WORDS_PER_CAPTURE: usize = 250_000;
+const SPACINGS: [u32; 4] = [0, 16, WDEV_PRODUCTION_SPACING, 1024];
+
+pub(crate) fn run_and_halt(delay: &mut Delay) -> ! {
+    // META fields are whitespace-separated `key=value` pairs, so the list is
+    // written without spaces.
+    let [first, second, third, fourth] = SPACINGS;
+    crate::log!(
+        "KSTREAM META wdev words_per_run={} spacings={},{},{},{} production_spacing={}",
+        WORDS_PER_CAPTURE,
+        first,
+        second,
+        third,
+        fourth,
+        WDEV_PRODUCTION_SPACING
+    );
     for (run, spacing) in (0u8..).zip(SPACINGS) {
-        match capture_one(spacing).and_then(|blob| write_one(i2c, delay, run, spacing, &blob)) {
-            Ok(bytes) => crate::log!("[wdev-capture] run {} spacing {} wrote {} bytes", run, spacing, bytes),
-            Err(error) => crate::log!("[wdev-capture] FAIL run {} spacing {}: {}", run, spacing, error),
+        match capture_one(spacing) {
+            Ok(blob) => serial_stream::emit(format_args!("wdev {} {}", run, spacing), &blob),
+            Err(error) => crate::log!("KSTREAM FAIL wdev {} {}", run, error),
         }
     }
-    crate::log!("[wdev-capture] complete; analyze WDEV*.BIN with SP 800-90B non-IID estimators");
+    crate::log!("KSTREAM DONE wdev");
     crate::halt_forever(delay)
 }
 
 fn capture_one(spacing: u32) -> Result<Vec<u8>, &'static str> {
-    crate::services::entropy::wdev_capture_prepare().map_err(|_| "RNG source enable failed")?;
+    wdev_capture_prepare().map_err(|_| "RNG source enable failed")?;
     let bytes = WORDS_PER_CAPTURE.checked_mul(4).ok_or("capture size overflow")?;
     let mut blob = Vec::new();
     blob.try_reserve_exact(bytes).map_err(|_| "PSRAM allocation failed")?;
     for _ in 0..WORDS_PER_CAPTURE {
-        blob.extend_from_slice(&crate::services::entropy::wdev_capture_sample().to_le_bytes());
+        blob.extend_from_slice(&wdev_capture_sample().to_le_bytes());
         for _ in 0..spacing {
             core::hint::spin_loop();
         }
     }
     Ok(blob)
-}
-
-fn write_one(
-    i2c: &mut I2c<'_, Blocking>,
-    delay: &mut Delay,
-    run: u8,
-    spacing: u32,
-    blob: &[u8],
-) -> Result<usize, &'static str> {
-    if run >= 26 {
-        return Err("too many capture files");
-    }
-    let mut name = *b"WDEV00  BIN";
-    name[4] = b'A' + run;
-    // Encode the spacing experiment in the second tag when it is one of the
-    // canonical five runs; serial log remains the authoritative metadata.
-    name[5] = b'0' + run.min(9);
-    let _ = &mut *i2c;
-    crate::hw::sdcard::with_sd_card!(i2c, delay, |card| {
-        let fat32 = crate::hw::sdcard::mount_fat32(card)?;
-        crate::hw::sdcard::overwrite_file(card, &fat32, &name, blob)
-    })?;
-    crate::log!(
-        "[wdev-capture] file WDEV{}{}.BIN spacing={}",
-        (b'A' + run) as char,
-        (b'0' + run.min(9)) as char,
-        spacing
-    );
-    Ok(blob.len())
 }

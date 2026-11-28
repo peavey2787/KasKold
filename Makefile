@@ -30,7 +30,7 @@ OWNER_DIR ?= target/owner-firmware
 SECURE_BOOT_KEY ?=
 SECURE_DIR ?=
 
-.PHONY: companion vault-web sdk ios ios-vault ios-release ios-test ios-qa android android-vault android-release android-test android-qa \
+.PHONY: companion vault-web website sdk ios ios-vault ios-release ios-test ios-qa android android-vault android-release android-test android-qa \
 	firmware flash flash-release secure-provisioning secure-owner-only owner-firmware test-hardware workflow-e2e workflow-hil \
 	firmware-qemu-setup firmware-qemu firmware-qemu-test test qa release release-readiness clean help
 
@@ -40,6 +40,9 @@ companion:
 
 vault-web:
 	$(MAKE_TASK) entrypoint kaskold-vault-web-build
+
+website:
+	$(MAKE_TASK) website
 
 sdk:
 	$(MAKE_TASK) entrypoint sdk-build

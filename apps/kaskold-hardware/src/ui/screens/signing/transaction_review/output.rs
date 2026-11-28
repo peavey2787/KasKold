@@ -5,6 +5,7 @@ use super::{
 };
 use crate::runtime::data::OutputOwnership;
 use core::fmt::Write;
+use kaskold_hardware_core::presentation::amount::ExactKas;
 
 impl<'a> BootDisplay<'a> {
     pub(super) fn draw_tx_output(
@@ -41,10 +42,8 @@ impl<'a> BootDisplay<'a> {
     }
 
     fn draw_output_amount(&mut self, value: u64, ownership: OutputOwnership) {
-        let kas = value / 100_000_000;
-        let sompi = value % 100_000_000;
         let mut amount = heapless::String::<32>::new();
-        write!(&mut amount, "{kas}.{sompi:08} KAS").ok();
+        write!(&mut amount, "{}", ExactKas(value)).ok();
         let color = if ownership == OutputOwnership::Change { COLOR_TEXT_DIM } else { COLOR_ORANGE };
         let width = measure_title(amount.as_str());
         draw_lato_title(&mut self.display, amount.as_str(), (320 - width) / 2, 75, color);

@@ -6,8 +6,8 @@ KasKold mixes multiple independent and supplemental observations before BIP39 mn
 
 | Input | Role | Requirement / credit policy |
 |---|---|---|
-| ESP32-S3 WDEV hardware RNG | Primary physical source | Mandatory. Continuous structural health checks must pass. |
-| Camera temporal sensor noise | Physical source | Mandatory and liveness/health checked over complete descriptor-bounded captures. Partial/timed-out DVP buffers are rejected; seed creation may retry a fresh eight-capture health window up to three times, but the liveness thresholds are not relaxed. E-12 remains open: KasKold does not claim a numerical min-entropy value until empirical SP 800-90B characterization is complete. |
+| ESP32-S3 WDEV hardware RNG | Primary physical source | Mandatory. Continuous structural health checks must pass. Measured at 7.2 bits per byte at the production read spacing. |
+| Camera temporal sensor noise | Physical source | Mandatory and liveness/health checked over complete descriptor-bounded captures. Partial/timed-out DVP buffers are rejected; seed creation may retry a fresh eight-capture health window up to three times, but the liveness thresholds are not relaxed. E-12 is measured: the most conservative NIST SP 800-90B estimate is 0.0458 bits per pixel sample, about 3 519 bits per hashed frame (see [Measured min-entropy](#measured-min-entropy-e-12)). |
 | Board IMU gyroscope noise | Physical source | CoreS3 BMI270 is configured at boot and at least one complete healthy pre/post-camera window is mandatory for seed creation; CoreS3 Lite uses the shared CoreS3 hardware profile pending physical qualification. |
 | SYSTIMER timing observations | Timing/context source | Mandatory usable/diverse observations bracket the checked WDEV sampling loop, preserving loop/interrupt timing variation. “SYSTIMER” and “timing jitter” are one measurement family, not two independent entropy sources. |
 | Factory base MAC | Device binding only | Mixed as deterministic per-device context and assigned **zero entropy credit**. |
@@ -18,6 +18,15 @@ KasKold mixes multiple independent and supplemental observations before BIP39 mn
 | Deliberate Touch entropy | User-supplied additive source | Optional after the Dice choice for new mnemonic creation. A domain-separated touch digest is mixed only **after** the mandatory hardware/camera/IMU/timing path passes; declining Touch does not alter the already validated staged pool. |
 
 The final pool is repeatedly domain-separated and whitened with SHA-256 and fresh checked hardware-RNG bytes. No deterministic identifier, timer, ADC sample, touch sample, or IMU sample is allowed to replace the mandatory WDEV RNG and camera gates.
+
+## Measured min-entropy (E-12)
+
+The camera and WDEV sources were captured on an M5Stack CoreS3 and assessed with the NIST SP 800-90B reference tool (v1.1.8, pinned commit). The captures, reports and device runs are in [`entropy-characterization/`](../../entropy-characterization/README.md).
+
+- **Camera:** only the health window production accepts is assessed. The lowest estimate across the raw frames, three temporal-delta orderings and the restart test is 0.0458 bits per 8-bit sample. That is about 3 519 bits per 320×240 frame, which production hashes with SHA-256, and about 24 637 bits per accepted 8-frame window. The restart test passed.
+- **WDEV:** 6.6 to 7.2 bits per byte across four read spacings, and 7.2 at the production spacing.
+
+These are measurements of one device in one uncontrolled indoor scene, not a certification. `make release-readiness` re-derives every assessed dataset from the committed captures and fails if one camera window falls below 256 bits.
 
 ## Camera capture boundary
 

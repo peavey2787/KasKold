@@ -12,7 +12,6 @@ import {
     PK,
     PK2,
     PK3,
-    TXID,
     PSKB,
     KSPT,
     wallet,
@@ -119,18 +118,6 @@ try {
   wasm.pskt_relay_to_kspt=()=>{throw new Error('compact reject');}; relay.handlePsktRelayCompact();
   wasm.pskt_relay_to_kspt=()=>KSPT; wasm.anti_klepto_begin=()=>JSON.stringify({}); relay.handlePsktRelayCompact();
 
-  // Oracle Model-B finalization: missing roll context, direct txid, sealed+broadcast, lost race, rejection and fetch failure.
-  const makeOracleWire=()=>{const j=JSON.stringify({inputs:[{proprietaries:{risc0OracleMb:true}}]}); return Buffer.from('PSKB'+Buffer.from(j).toString('hex')).toString('hex');};
-  const finalizer=(await import(moduleUrl('features/transactions/pskt_multisig/review_finalize.js'))).createPsktFinalizer(); const oracleWire=makeOracleWire();
-  state.transactionState._psktReviewHex=oracleWire; state.oracleState._oracleMbRoll=null; await finalizer(); assert.equal(state.transactionState._psktReviewHex,null);
-  const setRoll=()=>{state.transactionState._psktReviewHex=oracleWire; state.oracleState._oracleMbRoll={acc:'abc',price:'123',t:'456'}; state.oracleState._oracleMbRollActive=true;};
-  setRoll(); globalThis.fetch=async()=>({ok:true,status:200,async json(){return {txid:TXID};}}); await finalizer(); assert.equal(element('broadcast-result-txid').textContent,TXID);
-  setRoll(); globalThis.fetch=async()=>({ok:true,status:200,async json(){return {sealed:PSKB};}}); wasm.pskt_finalize_and_broadcast=()=>TXID; await finalizer(); assert.equal(element('broadcast-result-txid').textContent,TXID);
-  setRoll(); globalThis.fetch=async()=>({ok:true,status:200,async json(){return {sealed:PSKB};}}); wasm.pskt_finalize_and_broadcast=()=>{throw new Error('already spent');}; await finalizer(); assert.equal(state.transactionState._psktReviewHex,null);
-  setRoll(); globalThis.fetch=async()=>({ok:false,status:409,async json(){return {status:'lost_race'};}}); await finalizer(); assert.equal(state.transactionState._psktReviewHex,null);
-  setRoll(); globalThis.fetch=async()=>({ok:false,status:400,async json(){return {error:'bad roll'};}}); await finalizer(); assert.equal(state.transactionState._psktReviewHex,null);
-  setRoll(); globalThis.fetch=async()=>{throw new Error('prover offline');}; await finalizer(); assert.ok(state.transactionState._psktReviewHex,'network failure keeps review available for retry');
-
   // Core scanner bindings are exercised through their actual click handlers.
   // Keep camera acquisition pending so this test controls the decoded payload
   // deterministically instead of entering the requestAnimationFrame scan loop.
@@ -165,5 +152,5 @@ try {
   assert.equal(typeof state.scannerState.scanCallback,'function');
   navigator.mediaDevices.getUserMedia = originalGetUserMedia;
 
-  assertWatchOnlyStorage(); console.log('PASS: deep transaction review/send-form/relay/oracle-finalize/core-scanner paths');
+  assertWatchOnlyStorage(); console.log('PASS: deep transaction review/send-form/relay/core-scanner paths');
 } finally { await cleanupDeepHarness(); }

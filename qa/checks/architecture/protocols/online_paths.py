@@ -33,19 +33,6 @@ def check(root: Path) -> list[str]:
                 f"online watcher repeats the protocol module in {path.relative_to(root)}; "
                 "use crate::protocol::transaction"
             )
-    for script_root in (
-        online_root / "contracts/covenant/script",
-        online_root / "contracts/oracle/script",
-    ):
-        for path in script_root.rglob("*.rs"):
-            if path.name != "mod.rs" and re.search(
-                r"(?m)^\s*use\s+covenant_ops::\*;",
-                rust_code_only(path.read_text(errors="ignore")),
-            ):
-                errors.append(
-                    f"nested covenant script must import its parent opcode alias: "
-                    f"{path.relative_to(root)}"
-                )
     covenant_family_root = online_root / "wasm_api/contracts/covenant/families"
     low_level_locktime = re.compile(
         r"\b(?:crate\s*::\s*)?protocol\s*::\s*script\s*::\s*"

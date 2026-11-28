@@ -226,6 +226,22 @@
     },
     {
       "commands": [
+        "make release-readiness"
+      ],
+      "path": "qa/checks/firmware/run_entropy_assessment.py",
+      "role": "release-helper",
+      "step": "release.candidate-evidence"
+    },
+    {
+      "commands": [
+        "make release-readiness"
+      ],
+      "path": "qa/checks/firmware/run_entropy_capture.py",
+      "role": "release-helper",
+      "step": "release.candidate-evidence"
+    },
+    {
+      "commands": [
         "make qa"
       ],
       "path": "qa/checks/firmware/run_firmware_simulator.py",
@@ -621,14 +637,6 @@
         "make qa"
       ],
       "path": "qa/checks/web/covenants/web_crowdfund_deep_paths.test.mjs",
-      "role": "test",
-      "step": "preflight.crap-check"
-    },
-    {
-      "commands": [
-        "make qa"
-      ],
-      "path": "qa/checks/web/covenants/web_oracle_model_b_deep_paths.test.mjs",
       "role": "test",
       "step": "preflight.crap-check"
     },
@@ -1555,6 +1563,22 @@
     },
     {
       "commands": [
+        "make android-qa"
+      ],
+      "path": "qa/tests/regression/mobile/test_android_sdk.py",
+      "role": "test",
+      "step": "android-qa"
+    },
+    {
+      "commands": [
+        "make qa"
+      ],
+      "path": "qa/tests/regression/release/test_entropy_characterization_gate.py",
+      "role": "test",
+      "step": "unit.repository-python-qa"
+    },
+    {
+      "commands": [
         "make qa"
       ],
       "path": "qa/tests/regression/release/test_fuzz_evidence.py",
@@ -1669,6 +1693,14 @@
       "commands": [
         "make qa"
       ],
+      "path": "qa/tests/tooling/build/test_website_assembly.py",
+      "role": "test",
+      "step": "unit.repository-python-qa"
+    },
+    {
+      "commands": [
+        "make qa"
+      ],
       "path": "qa/tests/tooling/crap/test_crap_check.py",
       "role": "test",
       "step": "unit.repository-python-qa"
@@ -1702,6 +1734,14 @@
         "make qa"
       ],
       "path": "qa/tests/tooling/crap/test_crap_toolchain.py",
+      "role": "test",
+      "step": "unit.repository-python-qa"
+    },
+    {
+      "commands": [
+        "make qa"
+      ],
+      "path": "qa/tests/tooling/device/test_entropy_capture_data.py",
       "role": "test",
       "step": "unit.repository-python-qa"
     },
@@ -1830,6 +1870,14 @@
         "make qa"
       ],
       "path": "qa/tests/tooling/workspace/test_qa_test_layout.py",
+      "role": "test",
+      "step": "unit.repository-python-qa"
+    },
+    {
+      "commands": [
+        "make qa"
+      ],
+      "path": "qa/tests/tooling/workspace/test_parity_contract.py",
       "role": "test",
       "step": "unit.repository-python-qa"
     },

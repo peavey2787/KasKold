@@ -24,7 +24,7 @@ impl SeedSession {
             pending_wallet_activation_state: PendingWalletActivationState::Pending,
             pending_bip39_passphrase: [0; 64],
             pending_bip39_passphrase_len: 0,
-            dice_collector: mnemonic::DiceCollector::new_12_word(),
+            dice_collector: mnemonic::DiceCollector::default(),
             pending_seed_entropy: [0; 32],
             pending_seed_entropy_valid: false,
             touch_collector: mnemonic::TouchEntropyCollector::new(),

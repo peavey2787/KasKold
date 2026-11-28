@@ -17,6 +17,10 @@ import shutil
 import subprocess
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from android_sdk import IS_WINDOWS, sdk_root, user_home  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[3]
 APP = ROOT / "apps/kaskold-companion-android"
 SOURCE = APP / "app/src/main/java/com/kaskold/companion"
@@ -25,7 +29,6 @@ ARCH = ROOT / "qa/checks/android/check_android_architecture.py"
 PORTABLE = ROOT / "qa/checks/android/run_core_tests.py"
 MINIMUM_SCORE_PERCENT = 100.0
 SKIP = 77
-IS_WINDOWS = os.name == "nt" or sys.platform.startswith("win")
 
 
 def _toolchain_value(name: str) -> str | None:
@@ -88,7 +91,7 @@ def configure_gradle_java() -> bool:
     required = _required_gradle_java_major()
     if required is None:
         return False
-    home = _user_home()
+    home = user_home()
     candidates: list[Path] = []
     if home is not None:
         if IS_WINDOWS:
@@ -123,26 +126,6 @@ def configure_gradle_java() -> bool:
     return False
 
 
-def _user_home() -> Path | None:
-    """Resolve a user home without assuming pathlib can query the host shell.
-
-    Native Windows/MSYS Python can fail Path.home() when USERPROFILE is absent
-    even though HOME is available. Prefer explicit environment homes and only
-    fall back to pathlib. Callers must treat a missing home as optional.
-    """
-    for key in ("USERPROFILE", "HOME"):
-        value = os.environ.get(key)
-        if value:
-            return Path(value).expanduser()
-    if IS_WINDOWS:
-        drive = os.environ.get("HOMEDRIVE", "")
-        tail = os.environ.get("HOMEPATH", "")
-        if drive and tail:
-            return Path(drive + tail)
-    try:
-        return Path.home()
-    except (OSError, RuntimeError):
-        return None
 
 
 @dataclass(frozen=True)
@@ -235,7 +218,7 @@ def discover() -> tuple[list[Mutant], list[Path]]:
     mutants: list[Mutant] = []
     files = sorted(path for root in SCOPE_ROOTS for path in root.rglob("*.kt"))
     for path in files:
-        text = path.read_text(encoding="utf-8")
+        text = path.read_bytes().decode("utf-8")
         masked = lexical_mask(text)
         candidates: list[tuple[int, int, int, Rule, re.Match[str]]] = []
         for priority, rule in enumerate(RULES):
@@ -254,85 +237,10 @@ def discover() -> tuple[list[Mutant], list[Path]]:
     return mutants, files
 
 
-def _read_local_sdk_dir() -> Path | None:
-    properties = APP / "local.properties"
-    if not properties.is_file():
-        return None
-    for raw in properties.read_text(encoding="utf-8", errors="replace").splitlines():
-        line = raw.strip()
-        if not line or line.startswith(("#", "!")):
-            continue
-        key, separator, value = line.partition("=")
-        if separator and key.strip() == "sdk.dir":
-            decoded = value.strip().replace(r"\ ", " ").replace(r"\:", ":").replace(r"\\", "\\")
-            return Path(os.path.expanduser(decoded))
-    return None
 
 
-def _api37_jar(root: Path) -> Path | None:
-    platforms = root / "platforms"
-    if not platforms.is_dir():
-        return None
-    for candidate in sorted(platforms.glob("android-*")):
-        jar = candidate / "android.jar"
-        if not jar.is_file():
-            continue
-        api: int | None = None
-        properties = candidate / "source.properties"
-        if properties.is_file():
-            match = re.search(
-                r"(?m)^AndroidVersion\.ApiLevel\s*=\s*(\d+)\s*$",
-                properties.read_text(encoding="utf-8", errors="replace"),
-            )
-            if match:
-                api = int(match.group(1))
-        if api is None:
-            match = re.fullmatch(r"android-(\d+)(?:\.\d+)?", candidate.name)
-            if match:
-                api = int(match.group(1))
-        if api == 37:
-            return jar
-    return None
 
 
-def android_sdk_root() -> Path | None:
-    candidates: list[Path] = []
-    for value in (
-        os.environ.get("KASKOLD_ANDROID_SDK_ROOT"),
-        os.environ.get("ANDROID_SDK_ROOT"),
-        os.environ.get("ANDROID_HOME"),
-    ):
-        if value:
-            candidates.append(Path(value).expanduser())
-    local = _read_local_sdk_dir()
-    if local is not None:
-        candidates.append(local)
-    home = _user_home()
-    if home is not None:
-        candidates.extend((
-            home / "Android/Sdk",
-            home / "Android/sdk",
-            home / ".android/sdk",
-        ))
-    candidates.extend((
-        Path("/mnt/Extra/android-dev/sdk"),
-        Path("/opt/android-sdk"),
-        Path("/usr/local/android-sdk"),
-        Path("/usr/local/lib/android/sdk"),
-        Path("/usr/lib/android-sdk"),
-    ))
-    seen: set[Path] = set()
-    for candidate in candidates:
-        try:
-            resolved = candidate.resolve()
-        except OSError:
-            resolved = candidate
-        if resolved in seen:
-            continue
-        seen.add(resolved)
-        if _api37_jar(resolved) is not None:
-            return resolved
-    return None
 
 
 def _pinned_gradle_version() -> str | None:
@@ -397,7 +305,7 @@ def gradle_binary() -> str | None:
     # Keep home-derived cache locations optional. GRADLE_USER_HOME remains
     # authoritative when provided; the shared resolver handles native Windows
     # and MSYS Python environments where pathlib.Path.home() can fail.
-    home = _user_home()
+    home = user_home()
     if home is not None:
         gradle_homes.append(home / ".gradle")
     gradle_homes.append(Path("/mnt/Extra/android-dev/gradle"))
@@ -484,7 +392,7 @@ def configure_gradle_python() -> bool:
 
 def gradle_command() -> list[str] | None:
     gradle = gradle_binary()
-    sdk = android_sdk_root()
+    sdk = sdk_root(APP)
     if not gradle or sdk is None or not configure_gradle_java() or not configure_gradle_python():
         return None
     os.environ["ANDROID_SDK_ROOT"] = str(sdk)
@@ -530,9 +438,9 @@ def baseline(command: list[str]) -> bool:
 
 
 def mutant_survives(mutant: Mutant, command: list[str]) -> bool:
-    original = mutant.path.read_text(encoding="utf-8")
+    original = mutant.path.read_bytes().decode("utf-8")
     mutated = original[:mutant.start] + mutant.after + original[mutant.end:]
-    mutant.path.write_text(mutated, encoding="utf-8")
+    mutant.path.write_bytes(mutated.encode("utf-8"))
     try:
         test = run(command)
         if test.returncode:
@@ -540,7 +448,7 @@ def mutant_survives(mutant: Mutant, command: list[str]) -> bool:
         architecture = run([sys.executable, str(ARCH)], timeout=120)
         return architecture.returncode == 0
     finally:
-        mutant.path.write_text(original, encoding="utf-8")
+        mutant.path.write_bytes(original.encode("utf-8"))
 
 
 def _scope_error(files, mutants) -> str | None:
@@ -553,7 +461,7 @@ def _scope_error(files, mutants) -> str | None:
 
 
 def _skip_reason() -> str:
-    sdk = android_sdk_root()
+    sdk = sdk_root(APP)
     gradle = gradle_binary()
     if sdk is None:
         return "SKIP: Android mutation execution requires an Android SDK containing API 37; checked project local.properties, environment variables, and standard SDK locations."

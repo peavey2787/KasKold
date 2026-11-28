@@ -2,7 +2,6 @@
 import {
     navigationState,
     networkState,
-    stealthState,
     walletSession,
     walletState,
 } from './boundary.js';
@@ -31,7 +30,6 @@ export function showSettings(returnScreen) {
     inputById('select-network').value = networkState.network;
     inputById('chk-addr-history').checked = walletState.addressHistoryEnabled;
     inputById('input-rest-url').value = networkState.customRestUrl || '';
-    inputById('chk-stealth-indexer').checked = stealthState.stealthIndexerEnabled;
     showScreen('settings');
 }
 
@@ -54,8 +52,6 @@ export function saveSettings() {
     } else if (walletState.addressHistoryEnabled && !wasHistoryEnabled) {
         fetchAddressHistory();
     }
-    stealthState.stealthIndexerEnabled = inputById('chk-stealth-indexer').checked;
-    localStorage.setItem('companion-stealth-indexer', stealthState.stealthIndexerEnabled ? '1' : '0');
 
     const newNetwork = inputById('select-network').value;
     if (newNetwork !== networkState.network) {

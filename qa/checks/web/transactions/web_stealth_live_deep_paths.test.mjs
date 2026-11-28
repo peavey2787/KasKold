@@ -46,22 +46,19 @@ try {
   state.stealthState._stealthScanActive=false; sockets[1].onclose?.(); await new Promise(r=>setImmediate(r)); assert.equal(sockets.length,2,'inactive scanner stays closed'); globalThis.setTimeout=realTimeout;
   document.getElementById=originalGet;
 
-  // Historical indexer success, empty result, cap handling, and indexer fallback
-  // to the in-browser REST lane scan using exact blue-score integers.
-  state.stealthState.stealthIndexerEnabled=true; state.stealthState.stealthAnnouncementsR=[];
-  setFetchHook(async url=>String(url).includes('/r?since=0') ? response({json:[PK,PK,'bad',PK2]}) : response({json:{}}));
-  await catchup.runHistoricalCatchUp(); assert.deepEqual(state.stealthState.stealthAnnouncementsR,[PK,PK2]); assert.match(scanStatus.textContent,/Found 2 candidate/i);
-  state.stealthState.stealthAnnouncementsR=[]; setFetchHook(async()=>response({json:[]})); await catchup.runHistoricalCatchUp(); assert.match(scanStatus.textContent,/No payments/i);
-  state.stealthState.stealthAnnouncementsR=Array.from({length:512},(_,i)=>i.toString(16).padStart(64,'0')); setFetchHook(async()=>response({json:[PK3]})); await catchup.runHistoricalCatchUp(); assert.equal(state.stealthState.stealthAnnouncementsR.length,512);
-  state.stealthState.stealthAnnouncementsR=[];
-  setFetchHook(async url=>{
+  // Historical catch-up walks the in-browser REST lane scan using exact
+  // blue-score integers: duplicates, empty results, and the R cap.
+  const laneHook=rs=>async url=>{
     const u=String(url);
-    if(u.includes('/r?since=0')) return response({json:{not:'array'}});
     if(u.includes('virtual-chain-blue-score')) return response({text:'{"blueScore":1}',json:{blueScore:1}});
-    if(u.includes('/transactions/search')) return response({json:[{subnetwork_id:'4b53544c00000000000000000000000000000000',payload:'01'+PK+'00'}]});
+    if(u.includes('/transactions/search')) return response({json:rs.map(r=>({subnetwork_id:'4b53544c00000000000000000000000000000000',payload:'01'+r+'00'}))});
     return response({json:{sink:'aa'.repeat(32)}});
-  });
-  await catchup.runHistoricalCatchUp(); assert.ok(state.stealthState.stealthAnnouncementsR.includes(PK));
+  };
+  state.stealthState.stealthAnnouncementsR=[];
+  setFetchHook(laneHook([PK,PK,PK2]));
+  await catchup.runHistoricalCatchUp(); assert.deepEqual(state.stealthState.stealthAnnouncementsR,[PK,PK2]); assert.match(scanStatus.textContent,/Found 2 candidate/i);
+  state.stealthState.stealthAnnouncementsR=[]; setFetchHook(laneHook([])); await catchup.runHistoricalCatchUp(); assert.match(scanStatus.textContent,/No payments/i);
+  state.stealthState.stealthAnnouncementsR=Array.from({length:512},(_,i)=>i.toString(16).padStart(64,'0')); setFetchHook(laneHook([PK3])); await catchup.runHistoricalCatchUp(); assert.equal(state.stealthState.stealthAnnouncementsR.length,512);
 
   // Manual R UI: build the fallback section, reject while catch-up is active,
   // reject malformed input, accept a canonical value, and deduplicate it.
@@ -101,8 +98,7 @@ try {
   // The consumer-facing Fetch Announcements control must stay bound, show an
   // immediate busy state, and publish scan results/status instead of appearing inert.
   state.networkState.customNodeUrl='wss://stealth-runtime';
-  state.stealthState.stealthIndexerEnabled=true;
-  setFetchHook(async()=>response({json:[]}));
+  setFetchHook(laneHook([]));
   stealthEvents.bindStealthEvents();
   const fetchButton=element('btn-stealth-fetch-announcements');
   const fetchPromise=fetchButton.onclick();

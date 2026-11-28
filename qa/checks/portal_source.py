@@ -119,7 +119,6 @@ MOVED_TO_PORTAL = {
     "crates/online-watcher/src/contracts/commit_reveal/script.rs": "contract/commit_reveal/script.rs",
     "crates/online-watcher/src/contracts/crowdfund/script.rs": "contract/crowdfund/script.rs",
     "crates/online-watcher/src/contracts/merkle/script.rs": "contract/merkle/script.rs",
-    "crates/online-watcher/src/contracts/oracle/script/": "contract/oracle/script/",
     "crates/online-watcher/src/contracts/vault/script.rs": "contract/vault/script.rs",
     "crates/online-watcher/src/contracts/shipping_escrow/script.rs": "contract/shipping_escrow/script.rs",
     "crates/online-watcher/src/contracts/shipping_escrow/state_one.rs": "contract/shipping_escrow/state_one.rs",

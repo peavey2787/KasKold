@@ -1,6 +1,5 @@
 // @ts-check
 import { walletSession } from '../../state/index.js';
-import { oracleMbAskForNew, oracleMbSetFee } from '../../../features/oracle/model_b/controller.js';
 import { navigateBack, showScreen } from '../../navigation.js';
 import { covShowPanel } from '../../../features/covenants/generation/panel_keys.js';
 import { covScanAddress } from '../../../features/covenants/scanning/pubkeys.js';
@@ -10,15 +9,10 @@ import {
     showOracleV1AttestationQr, showOracleV1BindingRequest, showOracleV1KeyRequest, showOracleV1SignRequest,
 } from '../../../features/oracle/v1/controller.js';
 // KasKold Companion Web — app/events/contracts/oracle
-// Binds covenant navigation and oracle-model-B controls.
+// Binds covenant navigation and oracle-v1 controls.
 
-import { byId, elementById, optionalInput } from '../../../core/dom.js';
+import { byId, elementById } from '../../../core/dom.js';
 
-
-const ORACLE_MB_CLICK_BINDINGS = [
-    ['btn-oracle-mb-back', () => covShowPanel('menu')],
-    ['btn-oracle-mb-ask', () => oracleMbAskForNew()],
-];
 
 const ORACLE_V1_CLICK_BINDINGS = [
     ['btn-cov-scan-oracle-v1-bene', () => covScanAddress('cov-oracle-v1-bene', 'Scan beneficiary address', true)],
@@ -45,23 +39,6 @@ function bindGuardedClicks(bindings) {
     }
 }
 
-function onOracleFeeCustomInput(input) {
-    const value = input.value.trim();
-    if (value === '') { oracleMbSetFee(1, false); return; }
-    oracleMbSetFee(value, true);
-}
-
-// Oracle roll fee selector: presets (1/2/3 KAS) + a custom amount (min 1). The chosen total is the
-// miner fee plus the 0.3 service fee; a bigger total raises the feerate so the roll clears a busy mempool.
-function bindOracleFeeSelector() {
-    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.omb-fee-btn')).forEach(b => {
-        b.onclick = () => { const ci = optionalInput('input-omb-fee-custom'); if (ci) ci.value = ''; oracleMbSetFee(b.getAttribute('data-omb-fee'), false); };
-    });
-    const customInput = byId('input-omb-fee-custom');
-    if (customInput) customInput.oninput = () => onOracleFeeCustomInput(customInput);
-    oracleMbSetFee(1, false);
-}
-
 export function bindOracleEvents() {
     // ─── Covenant++ handlers ───
     elementById('btn-covenant').onclick = () => {
@@ -70,7 +47,5 @@ export function bindOracleEvents() {
         showScreen('covenant');
     };
     elementById('btn-cov-back').onclick = () => navigateBack(walletSession.hasWallet() ? 'dashboard' : 'welcome');
-    bindGuardedClicks(ORACLE_MB_CLICK_BINDINGS);
-    bindOracleFeeSelector();
     bindGuardedClicks(ORACLE_V1_CLICK_BINDINGS);
 }

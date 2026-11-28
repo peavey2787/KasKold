@@ -22,7 +22,6 @@ _REQUIRED_STATES = {
     "crowdfundState",
     "navigationState",
     "networkState",
-    "oracleState",
     "scannerState",
     "stealthState",
     "transactionState",

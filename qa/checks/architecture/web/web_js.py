@@ -54,7 +54,6 @@ def _check_required_modules(actual_web_js_modules: set[str]) -> list[str]:
         "app/state/covenants/covenant_recovery_state.js",
         "app/state/covenants/covenant_watcher_state.js",
         "app/state/features/scanner_state.js",
-        "app/state/features/oracle_state.js",
         "app/state/features/stealth_state.js",
         "app/events/index.js",
         "features/covenants/model/script_terms.js",
@@ -105,7 +104,7 @@ def _check_module_files(web_js_root: Path) -> list[str]:
 def _check_forbidden_browser_sources(root: Path, web_js_root: Path, all_web_js_source: str) -> list[str]:
     return [
         *_check_direct_wasm_package_imports(root, web_js_root),
-        *_check_obsolete_heartbeat_surface(all_web_js_source),
+        *_check_retired_oracle_model_b(all_web_js_source),
         *_check_covenant_script_terms(web_js_root, all_web_js_source),
         *_check_broadcast_preimage_qr(web_js_root),
         *_check_obsolete_commit_hash_surfaces(root, all_web_js_source),
@@ -121,9 +120,9 @@ def _check_direct_wasm_package_imports(root: Path, web_js_root: Path) -> list[st
     return errors
 
 
-def _check_obsolete_heartbeat_surface(all_web_js_source: str) -> list[str]:
-    if "create_oracle_mb_heartbeat_roll" in all_web_js_source:
-        return ["obsolete standalone Oracle heartbeat-roll browser surface must not return"]
+def _check_retired_oracle_model_b(all_web_js_source: str) -> list[str]:
+    if re.search(r"oracle_mb|oracleMb|ORACLE_MB|oracle/model_b", all_web_js_source):
+        return ["retired Oracle Model B browser surface must not return"]
     return []
 
 
@@ -206,7 +205,7 @@ def _check_storage_contract(all_web_js_source: str) -> list[str]:
         )
     )
     storage_digest = hashlib.sha256("\n".join(sorted(storage_keys)).encode()).hexdigest()
-    if len(storage_keys) != 4 or storage_digest != "1f23f49540caa51369fce050881cc1cb7ae16ff5cd99c319487a3aa7a325079a":
+    if len(storage_keys) != 3 or storage_digest != "a96336dfe3e73330ea5bbd4c690f963e122a327dea645fd499076d3889ac496a":
         return [f"browser storage contract changed: {len(storage_keys)} keys / {storage_digest}"]
     return []
 

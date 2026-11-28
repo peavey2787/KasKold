@@ -16,7 +16,7 @@ Hardware code targets M5Stack CoreS3 and CoreS3 Lite. **M5Stack CoreS3, KasKold 
 
 **Do not open a public issue for an undisclosed security vulnerability.**
 
-Email **kaskold@proton.me** with subject `[SECURITY]` and include the affected version/build, reproducible steps or proof, impact, and any proposed mitigation. The project will acknowledge, assess, fix/mitigate, and coordinate disclosure as quickly as practical; no fixed response time is a security guarantee.
+Report it privately through GitHub's [private vulnerability reporting](https://github.com/peavey2787/KasKold/security/advisories/new) (the repository's **Security** tab, **Report a vulnerability**) and include the affected version/build, reproducible steps or proof, impact, and any proposed mitigation. The project will acknowledge, assess, fix/mitigate, and coordinate disclosure as quickly as practical; no fixed response time is a security guarantee.
 
 ## Security Model
 
@@ -38,6 +38,14 @@ Users choose one of two hardware wallet-session modes:
 The mnemonic recovery words, together with the optional BIP39 passphrase, remain the permanent portable recovery path. Device-bound ciphertext is not a replacement for recovery words.
 
 ### Layer 3 - Hardware Secure Boot and owner authority
+
+#### Accepted exception: Secure Boot is not enabled
+
+Hardware Secure Boot has never been enabled on a real KasKold device, and the retail CoreS3 release ships without it. The release is software-verified only (Layer 4): the ESP32-S3 ROM does not authenticate the bootloader, flash is not encrypted, and hardware anti-rollback is not active. Someone with physical access to your device can therefore replace or read its firmware. The **Pop It!** transition described below is built and exercised in simulation, but it has not been run on fused hardware.
+
+Because of this, the retail release does not save wallets. Device-bound storage (on flash or SD card) needs a read-protected eFuse HMAC key on a hardware-locked chip, and the release refuses to save without one: the device shows **Pop It required to save**. Every session starts fresh, and you load your wallet from your recovery words each time.
+
+This is the one exception KasKold accepts to its hardware security model. In practice it matters if a capable adversary gets physical access to your device, so keep the device in your control, and do not trust a device that has been out of your control until you reflash it with a release you have verified. Your recovery words remain the path to your funds on any device.
 
 ESP32-S3 Secure Boot v2 can anchor the boot chain in eFuse with RSA-3072. The normal CoreS3 release does not contain eFuse-provisioning UI or request logic. Two separate opt-in production provisioning profiles expose **Pop It!** as the user-controlled irreversible transition: `secure-provisioning` keeps the vendor RSA authority and can optionally add an independent owner authority, while `secure-owner-only` restores the original sole-owner model in which the owner RSA key is digest 0 and no vendor Secure Boot authority remains trusted. Neither special profile performs irreversible Flash Encryption, Secure Boot, or anti-rollback eFuse transitions during ordinary boot/use; those changes are deferred until explicit Owner/Pop It consent. Development firmware simulates this path and cannot arm production eFuse operations. Provisioning must therefore be rehearsed on sacrificial hardware and every private key required by the selected policy must remain offline. See [docs/security/POP_IT_SECURE_BOOT.md](docs/security/POP_IT_SECURE_BOOT.md) and [docs/EFUSE_RUNBOOK.md](docs/EFUSE_RUNBOOK.md).
 
@@ -154,7 +162,7 @@ These numbers describe repository gates, not a probability that the system is se
 
 ## Responsible Disclosure
 
-1. Report privately to the security email above.
+1. Report privately through GitHub private vulnerability reporting, as above.
 2. The project confirms and scopes the issue.
 3. A fix/mitigation and regression evidence are developed.
 4. Affected users receive an update path.

@@ -1,6 +1,6 @@
 // @ts-check
 import { applyScriptTerms } from '../model/script_terms.js';
-import { covenantState, covenantWatcherState, oracleState } from '../boundary.js';
+import { covenantState, covenantWatcherState } from '../boundary.js';
 import { toast } from '../../../core/ui/toast.js';
 import { covShowPanel } from '../generation/panel_keys.js';
 import { covRenderMetaLine } from '../watch/ui/metadata.js';
@@ -55,8 +55,6 @@ function restartWatcher() {
 }
 
 export function covReturnAfterBroadcast() {
-    // Oracle roll: re-open a LIVE card; covShowPanel -> oracleMbCardOpen restarts the 1s age tick, the 12s poll, and the block watcher.
-    if (oracleState._oracleMbReturn) { oracleState._oracleMbReturn = false; covShowPanel('oracle-mb'); return; }
     const c = covenantState.lastCovenantResult;
     if (!c) { covShowPanel('menu'); return; }
     const broadcastTxid = byId('broadcast-result-txid')?.textContent?.trim() || '';

@@ -1080,7 +1080,6 @@
         {
           "paths": [
             "crates/online-watcher/src/contracts/covenant/construction/mod.rs",
-            "crates/online-watcher/src/contracts/oracle/genesis.rs",
             "crates/online-watcher/src/contracts/shipping_escrow/construction.rs",
             "crates/online-watcher/src/transaction_builder/pskb/application.rs",
             "crates/online-watcher/src/transaction_builder/covenant/sweep.rs",

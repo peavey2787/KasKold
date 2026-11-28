@@ -48,7 +48,6 @@ TEST_COMMANDS = (
     ("covenant_claims_deep", ["node", "--test", "qa/checks/web/covenants/web_covenant_claims_deep_paths.test.mjs"]),
     ("generation_vault_deep", ["node", "--test", "qa/checks/web/wallet/web_generation_vault_deep_paths.test.mjs"]),
     ("branch_completion", ["node", "--test", "qa/checks/web/runtime/web_branch_completion.test.mjs"]),
-    ("oracle_model_b_deep", ["node", "--test", "qa/checks/web/covenants/web_oracle_model_b_deep_paths.test.mjs"]),
     ("crowdfund_deep", ["node", "--test", "qa/checks/web/covenants/web_crowdfund_deep_paths.test.mjs"]),
     ("private_swap_deep", ["node", "--test", "qa/checks/web/covenants/web_private_swap_deep_paths.test.mjs"]),
     ("private_swap_controller_deep", ["node", "--test", "qa/checks/web/covenants/web_private_swap_controller_paths.test.mjs"]),

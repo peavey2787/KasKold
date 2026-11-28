@@ -23,7 +23,6 @@ const GENERATED_WASM_EXPORTS = Object.freeze([
     'fetch_utxos_for_address_js',
     'pskt_detect',
     'kspt_signature_status',
-    'pskb_append_output',
     'thread_withdraw_fee',
     'thread_maximum_withdraw',
     'private_swap_max_fee_sompi',
@@ -126,8 +125,6 @@ const GENERATED_WASM_EXPORTS = Object.freeze([
     'build_covenant_payload',
     'parse_covenant_payload',
     'build_vcc_subscribe_request',
-    'covenant_oracle_mb',
-    'create_oracle_mb_publish',
 ]);
 
 /** @type {any} */
@@ -186,7 +183,6 @@ export function decoder_progress(/** @type {any[]} */ ...args) { return invoke('
 export function fetch_utxos_for_address_js(/** @type {any[]} */ ...args) { return invoke('fetch_utxos_for_address_js', args); }
 export function pskt_detect(/** @type {any[]} */ ...args) { return invoke('pskt_detect', args); }
 export function kspt_signature_status(/** @type {any[]} */ ...args) { return invoke('kspt_signature_status', args); }
-export function pskb_append_output(/** @type {any[]} */ ...args) { return invoke('pskb_append_output', args); }
 export function thread_withdraw_fee(/** @type {any[]} */ ...args) { return invoke('thread_withdraw_fee', args); }
 export function thread_maximum_withdraw(/** @type {any[]} */ ...args) { return invoke('thread_maximum_withdraw', args); }
 export function private_swap_max_fee_sompi(/** @type {any[]} */ ...args) { return invoke('private_swap_max_fee_sompi', args); }
@@ -289,7 +285,5 @@ export function derive_covenant_payload_key(/** @type {any[]} */ ...args) { retu
 export function build_covenant_payload(/** @type {any[]} */ ...args) { return invoke('build_covenant_payload', args); }
 export function parse_covenant_payload(/** @type {any[]} */ ...args) { return invoke('parse_covenant_payload', args); }
 export function build_vcc_subscribe_request(/** @type {any[]} */ ...args) { return invoke('build_vcc_subscribe_request', args); }
-export function covenant_oracle_mb(/** @type {any[]} */ ...args) { return invoke('covenant_oracle_mb', args); }
-export function create_oracle_mb_publish(/** @type {any[]} */ ...args) { return invoke('create_oracle_mb_publish', args); }
 
 export function generatedWasmExportNames() { return GENERATED_WASM_EXPORTS.slice(); }

@@ -18,6 +18,8 @@ The firmware does not use a wallet network stack. Data enters/leaves through QR,
 
 ## Boot verification and owner authority
 
+Hardware Secure Boot is not enabled on any real KasKold device; the retail release is software-verified only. This is the one accepted exception, explained in [SECURITY.md](../../SECURITY.md#accepted-exception-secure-boot-is-not-enabled).
+
 Software self-verification checks the running image against build-time identity/signature evidence. The normal reproducible production release intentionally excludes the Pop It!/owner-authority UI and all application boot-control request staging, so flashing and using that profile cannot opt into eFuse provisioning. CoreS3 hardware-rooted provisioning uses separate explicit profiles: `secure-provisioning` for vendor + optional owner authority, or `secure-owner-only` for the restored sole-owner hardware trust root. Both special profiles are non-destructive at ordinary boot: release-mode flash-encryption initialization/enabling, Secure Boot v2 enablement, and hardware anti-rollback advancement remain deferred until the user completes the typed Pop It! action. Owner RSA-3072 enrollment is a separate typed action before Pop It!: it is optional in dual-authority mode and mandatory in owner-only mode; development firmware exposes the same UI only as a simulation and performs no eFuse writes. After Pop It!, the ROM authenticates the second-stage bootloader according to the selected profile: dual-authority devices retain vendor authority (and, when enrolled, owner authority), while owner-only devices trust only the owner RSA key. Software self-checking alone is not a silicon root of trust. In dual mode the live vendor/owner revoke controls are protected; loss of the owner key still leaves vendor-authorized updates. In owner-only mode digest 0 is the protected sole owner authority and unused authority slots are revoked, so loss or compromise of that owner key cannot be repaired by a vendor signing key.
 
 ## Cryptographic primitives
@@ -51,4 +53,4 @@ Historical independent/source security review informed substantial hardening. Fo
 
 ## Entropy source policy
 
-The current seed mixer, source-credit rules, CoreS3 BMI270 boundary, and E-12 limitation are documented in [Entropy Sources](ENTROPY_SOURCES.md).
+The current seed mixer, source-credit rules, CoreS3 BMI270 boundary, and the measured E-12 camera and WDEV min-entropy are documented in [Entropy Sources](ENTROPY_SOURCES.md).

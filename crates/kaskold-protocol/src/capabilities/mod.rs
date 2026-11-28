@@ -39,8 +39,14 @@ pub const SIGNER_CAPABILITIES: SignerCapabilities = SignerCapabilities {
     max_redeem_script_bytes: shared_signer::narrow!(u16, crate::wire::kspt::MAX_REDEEM_SIZE),
     max_payload_bytes: shared_signer::narrow!(u16, crate::wire::kspt::MAX_PAYLOAD_SIZE),
     max_signatures_per_input: shared_signer::narrow!(u8, crate::wire::kspt::MAX_SIGNATURE_RECORDS),
-    max_multisig_keys: 5,
-    max_multisig_wallets: 2,
+    max_multisig_keys: shared_signer::narrow!(
+        u8,
+        kaspa_portal::transaction::model::MAX_MULTISIG_KEYS
+    ),
+    max_multisig_wallets: shared_signer::narrow!(
+        u8,
+        kaspa_portal::transaction::model::MAX_MULTISIG_WALLETS
+    ),
     qr_max_frames: shared_signer::narrow!(u8, shared_signer::qr_frame::MAX_FRAMES),
     qr_multi_frame_fragment_bytes: shared_signer::narrow!(u16, QR_MULTI_FRAME_FRAGMENT_BYTES),
     qr_single_frame_payload_bytes: shared_signer::narrow!(u16, QR_SINGLE_FRAME_PAYLOAD_BYTES),

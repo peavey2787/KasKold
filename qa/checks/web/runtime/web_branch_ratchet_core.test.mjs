@@ -27,12 +27,10 @@ try {
   const watcherLifecycle = await import(moduleUrl('features/covenants/watch/watcher/polling/lifecycle.js'));
   const threadClaims = await import(moduleUrl('features/covenants/spending/standard/spend_paths/thread.js'));
   const portfolioCalculations = await import(moduleUrl('features/portfolio/calculations.js'));
-  const oraclePollingRender = await import(moduleUrl('features/oracle/model_b/controller/polling/render.js'));
 
   // Exercise the successful post-broadcast return path with a watched covenant.
   // This covers the outpoint capture guards, result-field restoration, TXID action,
   // metadata/balance restoration, and watcher restart through production routing.
-  state.oracleState._oracleMbReturn = false;
   state.covenantState.lastCovenantResult = covenantResult('escrow');
   state.covenantWatcherState._covWatcherOutpoint = null;
   element('broadcast-result-txid').textContent = TXID;
@@ -42,11 +40,6 @@ try {
   assert.equal(element('cov-result-txid').textContent, TXID);
   assert.equal(element('cov-result-balance').textContent, 'Loading...');
   await element('cov-result-txid').onclick();
-
-  // Also cover the oracle return short-circuit without opening a real transport.
-  state.oracleState._oracleMbReturn = true;
-  covenantReturn.covReturnAfterBroadcast();
-  assert.equal(state.oracleState._oracleMbReturn, false);
 
   // Cover browser-native QR image decode and the fail-closed missing-canvas path.
   const originalCreateImageBitmap = globalThis.createImageBitmap;
@@ -151,12 +144,6 @@ try {
     { type: 'Transfer In', kasSompi: '1', timestampMs: 1, createdAt: 1 },
   ]);
   assert.equal(tiedPortfolio.holdings, 2n);
-
-  state.oracleState._oracleMbState = {
-    t: 0, price: '100000000', addr: 'kaspa:oracle', rollTxid: TXID,
-  };
-  oraclePollingRender.createOracleRendering().oracleMbRenderAge();
-  assert.equal(element('oracle-mb-age').style.color, '#ffd600');
 
   // Resolver mirrors rusty-kaspa browser policy: HTTP pages request `any`,
   // while HTTPS pages require TLS and therefore a wss:// result.

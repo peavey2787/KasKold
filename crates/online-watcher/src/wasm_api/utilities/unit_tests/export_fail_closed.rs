@@ -69,15 +69,6 @@ fn covenant_address_exports_reject_malformed_keys() {
         Some(r#"JsValue(Some("Bad wallet1 pubkey hex: Invalid character 'z' at position 0"))"#)
     );
     assert_eq!(
-        covenant_oracle_mb("not-json")
-            .err()
-            .map(|error| format!("{error:?}"))
-            .as_deref(),
-        Some(
-            r#"JsValue(Some("Bad oracle genesis request JSON: expected ident at line 1 column 2"))"#
-        )
-    );
-    assert_eq!(
         covenant_commit_reveal(BAD_KEY, BAD_KEY, 1, NETWORK)
             .err()
             .map(|error| format!("{error:?}"))

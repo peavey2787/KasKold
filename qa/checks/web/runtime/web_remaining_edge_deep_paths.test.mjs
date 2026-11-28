@@ -5,7 +5,6 @@ import {
     moduleUrl,
     element,
     setValue,
-    setFetchHook,
     ADDRESS,
     PK2,
     PK3,
@@ -74,19 +73,10 @@ try {
 
 
   // Finalization and post-broadcast return behavior is tested at the actual
-  // UI/protocol boundaries: malformed/non-oracle envelopes, array-form oracle
-  // PSKT, prover JSON failure, generic sealed broadcast failure, reason/HTTP
-  // rejection messages, standard PSKT summary fallbacks, and covenant watcher
+  // UI/protocol boundaries: standard PSKT summary fallbacks and covenant watcher
   // restart state after a real transaction id is displayed.
-  const oracleWire = decoded => Buffer.from('PSKB' + Buffer.from(JSON.stringify(decoded)).toString('hex')).toString('hex');
-  const oracleObject = {inputs:[{proprietaries:{risc0OracleMb:true}}]};
   const finalizer = psktFinalize.createPsktFinalizer();
   state.transactionState._psktReviewHex='50534b42zz'; stubs.pskt_summary=()=>'{'; stubs.pskt_finalize_and_broadcast=()=>TXID; await finalizer(); assert.equal(element('broadcast-result-txid').textContent,TXID);
-  const setOracleRoll=(wire=oracleWire([oracleObject]))=>{state.transactionState._psktReviewHex=wire; state.oracleState._oracleMbRoll={acc:'acc',price:'7',t:'8'};state.oracleState._oracleMbRollActive=true;};
-  setOracleRoll(); setFetchHook(async()=>({ok:false,status:503,async json(){throw new Error('not json')}})); await finalizer(); assert.match(element('toast').textContent,/HTTP 503/);
-  setOracleRoll(); setFetchHook(async()=>({ok:false,status:422,async json(){return {reason:'stale proof'}}})); await finalizer(); assert.match(element('toast').textContent,/stale proof/);
-  setOracleRoll(); setFetchHook(async()=>({ok:true,status:200,async json(){return {sealed:PSKB}}})); stubs.pskt_finalize_and_broadcast=()=>{throw new Error('node unavailable')}; await finalizer(); assert.match(element('toast').textContent,/could not be broadcast/);
-  stubs.pskt_finalize_and_broadcast=()=>TXID;
 
   // A send whose coins an unconfirmed transaction already spends replaces it
   // only once the user agrees; any other rejection never asks.
@@ -103,9 +93,8 @@ try {
   // Broadcast renderer invokes and clears a one-shot post-broadcast hook.
   let postBroadcast=''; state.covenantState._kasFreezePathCPostBroadcast=id=>{postBroadcast=id;}; broadcast.showBroadcastSuccess(TXID2); assert.equal(postBroadcast,TXID2); assert.equal(state.covenantState._kasFreezePathCPostBroadcast,null);
 
-  // Covenant return handles oracle short-circuit, empty result, valid watched
-  // outpoint, invalid txid, metadata/address/script fallbacks, and watcher reset.
-  state.oracleState._oracleMbReturn=true; covReturn.covReturnAfterBroadcast(); assert.equal(state.oracleState._oracleMbReturn,false);
+  // Covenant return handles an empty result, valid watched outpoint, invalid
+  // txid, metadata/address/script fallbacks, and watcher reset.
   state.covenantState.lastCovenantResult=null; covReturn.covReturnAfterBroadcast();
   state.covenantState.lastCovenantResult={...covenantResult('dms'),address:'',redeem_script_hex:'',type:'dms'};
   element('broadcast-result-txid').textContent=TXID; state.covenantWatcherState._covWatcherOutpoint=null; covReturn.covReturnAfterBroadcast(); assert.equal(element('cov-result-txid').textContent,TXID); assert.equal(state.covenantWatcherState._covWatcherOutpoint,null);

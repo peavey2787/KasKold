@@ -800,7 +800,7 @@ class PlatformScriptWrapperTests(unittest.TestCase):
     def test_make_is_the_stable_public_developer_facade(self) -> None:
         source = MAKEFILE.read_text(encoding="utf-8")
         expected = {
-            "companion", "vault-web", "sdk", "ios", "ios-vault", "ios-release", "ios-test", "ios-qa",
+            "companion", "vault-web", "website", "sdk", "ios", "ios-vault", "ios-release", "ios-test", "ios-qa",
             "android", "android-vault", "android-release", "android-test", "android-qa",
             "firmware", "flash", "flash-release", "secure-provisioning", "secure-owner-only",
             "owner-firmware", "test-hardware",

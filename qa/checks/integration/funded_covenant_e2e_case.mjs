@@ -79,6 +79,26 @@ async function coinFrom(address, txid) {
     throw new Error(`${txid} was accepted but never paid ${address}`);
 }
 
+/**
+ * A spend builder reads the covenant's coins through a randomly resolved public
+ * node, which may not have seen the transaction that just paid or advanced it.
+ * Wait for a node that has, as coinFrom does; any other refusal fails at once.
+ */
+const STALE_VIEW = /^(No UTXOs at (covenant|escrow) address|UTXO .* does not match the state-)/;
+
+async function builtOnCaughtUpNode(build) {
+    const deadline = Date.now() + COIN_TIMEOUT_MS;
+    while (Date.now() < deadline) {
+        try {
+            return await build();
+        } catch (error) {
+            if (!STALE_VIEW.test(String(error))) throw error;
+        }
+        await pause(POLL_MS);
+    }
+    return build();
+}
+
 async function broadcast(document_) {
     const summary = JSON.parse(wasm.pskt_summary(document_, network));
     let wire = document_;
@@ -161,7 +181,9 @@ function escrowCases() {
             const covenant = parsed(wasm.covenant_escrow(key(0), key(1), key(2), terms.alice_address, terms.bob_address, network));
             await fund(covenant.address, 'escrow');
             const paidTo = resolveEscrowDestination(branch, covenant.address, terms);
-            return spendAndSee(await buildEscrowSpendPskb(branch, covenant.address, covenant.redeem_script_hex, paidTo), paidTo);
+            return spendAndSee(await builtOnCaughtUpNode(
+                () => buildEscrowSpendPskb(branch, covenant.address, covenant.redeem_script_hex, paidTo),
+            ), paidTo);
         };
     }
     return cases;
@@ -347,7 +369,9 @@ async function shipment() {
 }
 
 async function shipStep({ covenant, terms }, branch) {
-    const { pskbHex, plan } = await buildShipSpendPskb(covenant.address, branch, terms, covenant.redeem_script_hex);
+    const { pskbHex, plan } = await builtOnCaughtUpNode(
+        () => buildShipSpendPskb(covenant.address, branch, terms, covenant.redeem_script_hex),
+    );
     if (plan.locktime > 0n) await untilDaaPasses(plan.locktime);
     const [paid] = plan.outputs;
     return spendAndSee(pskbHex, paid.address);

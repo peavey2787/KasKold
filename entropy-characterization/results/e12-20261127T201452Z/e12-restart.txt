@@ -1,0 +1,56 @@
+Opening file: 'e12-restart.bin' (SHA-256 hash 9440596dc9b2696819cb2a10eb3680a84381373db4c54acad33946053d3cc2fe)
+Loaded 1000000 samples made up of 14 distinct 8-bit-wide symbols.
+
+Symbols have been translated.
+
+H_I: 0.083881
+ALPHA: 5.0251553006530614e-06, X_cutoff: 972
+X_max: 909
+
+Restart Sanity Check Passed...
+Calculating baseline statistics...
+
+Running non-IID tests...
+
+Running Most Common Value Estimate...
+Literal MCV Estimate: mode = 518021, p-hat = 0.51802099999999995, p_u = 0.51930807850631566
+	Most Common Value Estimate (Rows) = 0.945337 / 8 bit(s)
+Literal MCV Estimate: mode = 518021, p-hat = 0.51802099999999995, p_u = 0.51930807850631566
+	Most Common Value Estimate (Cols) = 0.945337 / 8 bit(s)
+
+Running Tuple Estimates...
+Literal t-Tuple Estimate: t = 62, p-hat_max = 0.8474821448461140562707, p_u = 0.8484082129363209673822
+Literal LRS Estimate: u = 63, v = 82, p-hat = 0.72398197522474968, p_u = 0.72513343798123045
+Literal t-Tuple Estimate: t = 66, p-hat_max = 0.8560247218069359153247, p_u = 0.8569290049049415147579
+Literal LRS Estimate: u = 67, v = 99, p-hat = 0.77582956699509708, p_u = 0.77690377806957929
+	T-Tuple Test Estimate (Rows) = 0.237170 / 8 bit(s)
+	T-Tuple Test Estimate (Cols) = 0.222752 / 8 bit(s)
+	LRS Test Estimate (Rows) = 0.463682 / 8 bit(s)
+	LRS Test Estimate (Cols) = 0.364192 / 8 bit(s)
+
+Running Predictor Estimates...
+Literal MultiMCW Prediction Estimate: N = 999937, Pglobal' = 0.52332659250524927 (C = 522007) Plocal = 0.80651049515895101 (r = 78)
+	Multi Most Common in Window (MultiMCW) Prediction Test Estimate (Rows) = 0.310235 / 8 bit(s)
+Literal MultiMCW Prediction Estimate: N = 999937, Pglobal' = 0.51916075872487344 (C = 517841) Plocal = 0.84907368534454597 (r = 101)
+	Multi Most Common in Window (MultiMCW) Prediction Test Estimate (Cols) = 0.236038 / 8 bit(s)
+Literal Lag Prediction Estimate: N = 999999, Pglobal' = 0.47577671315173409 (C = 474490) Plocal = 0.80413308826362873 (r = 77)
+	Lag Prediction Test Estimate (Rows) = 0.314494 / 8 bit(s)
+Literal Lag Prediction Estimate: N = 999999, Pglobal' = 0.37615533319325095 (C = 374908) Plocal = 0.83981828976356354 (r = 95)
+	Lag Prediction Test Estimate (Cols) = 0.251851 / 8 bit(s)
+Literal MultiMMC Prediction Estimate: N = 999998, Pglobal' = 0.52673129866781487 (C = 525444) Plocal = 0.80650982874868715 (r = 78)
+	Multi Markov Model with Counting (MultiMMC) Prediction Test Estimate (Rows) = 0.310236 / 8 bit(s)
+Literal MultiMMC Prediction Estimate: N = 999998, Pglobal' = 0.51923912209185819 (C = 517951) Plocal = 0.84907314222133112 (r = 101)
+	Multi Markov Model with Counting (MultiMMC) Prediction Test Estimate (Cols) = 0.236039 / 8 bit(s)
+Literal LZ78Y Prediction Estimate: N = 999983, Pglobal' = 0.52405847694078411 (C = 522763) Plocal = 0.80650999261618139 (r = 78)
+	LZ78Y Prediction Test Estimate (Rows) = 0.310236 / 8 bit(s)
+Literal LZ78Y Prediction Estimate: N = 999983, Pglobal' = 0.51924190081645694 (C = 517946) Plocal = 0.84907327577308911 (r = 101)
+	LZ78Y Prediction Test Estimate (Cols) = 0.236039 / 8 bit(s)
+
+H_r: 0.237170
+H_c: 0.222752
+H_I: 0.083881
+
+Validation Test Passed...
+
+min(H_r, H_c, H_I): 0.083881
+

@@ -13,6 +13,7 @@ pub mod seed_entropy;
 // The shared wire formats and byte helpers come from Kaspa Portal.
 pub use kaspa_portal::contract::covenant::branch as covenant_branch;
 pub use kaspa_portal::primitives::bytes;
+pub use kaspa_portal::primitives::limits;
 pub use kaspa_portal::transaction::interchange::pskt::shared as pskt;
 pub use kaspa_portal::transaction::interchange::qr::{frame as qr_frame, security};
 pub use kaspa_portal::transaction::policy::time as advanced_policy;

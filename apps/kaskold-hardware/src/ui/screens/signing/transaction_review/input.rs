@@ -6,6 +6,7 @@ use super::{
     KASPA_ACCENT, KASPA_TEAL,
 };
 use core::fmt::Write;
+use kaskold_hardware_core::presentation::amount::ExactKas;
 
 impl<'a> BootDisplay<'a> {
     pub fn draw_utxo_summary_screen(
@@ -26,34 +27,16 @@ impl<'a> BootDisplay<'a> {
         write!(&mut line, "Transaction UTXOs: {}", tx.num_inputs).ok();
         centered_body(self, line.as_str(), 70, COLOR_TEXT);
         line.clear();
-        write!(
-            &mut line,
-            "Input total: {}.{:08} KAS",
-            totals.input_total / 100_000_000,
-            totals.input_total % 100_000_000
-        )
-        .ok();
+        write!(&mut line, "Input total: {}", ExactKas(totals.input_total)).ok();
         centered_body(self, line.as_str(), 96, COLOR_ORANGE);
         line.clear();
-        write!(
-            &mut line,
-            "Send total:  {}.{:08} KAS",
-            totals.external_total / 100_000_000,
-            totals.external_total % 100_000_000
-        )
-        .ok();
+        write!(&mut line, "Send total:  {}", ExactKas(totals.external_total)).ok();
         centered_body(self, line.as_str(), 122, COLOR_TEXT);
         line.clear();
-        write!(
-            &mut line,
-            "Change:      {}.{:08} KAS",
-            totals.change_total / 100_000_000,
-            totals.change_total % 100_000_000
-        )
-        .ok();
+        write!(&mut line, "Change:      {}", ExactKas(totals.change_total)).ok();
         centered_body(self, line.as_str(), 148, KASPA_TEAL);
         line.clear();
-        write!(&mut line, "Fee:         {}.{:08} KAS", totals.fee / 100_000_000, totals.fee % 100_000_000).ok();
+        write!(&mut line, "Fee:         {}", ExactKas(totals.fee)).ok();
         centered_body(self, line.as_str(), 174, COLOR_TEXT);
         centered_title(self, "VIEW UTXOS >", 208, KASPA_ACCENT);
         centered_body(self, "Touch/press to inspect", 228, COLOR_TEXT_DIM);
@@ -86,13 +69,7 @@ impl<'a> BootDisplay<'a> {
         }
 
         let mut amount = heapless::String::<36>::new();
-        write!(
-            &mut amount,
-            "{}.{:08} KAS",
-            input.utxo_entry.amount / 100_000_000,
-            input.utxo_entry.amount % 100_000_000
-        )
-        .ok();
+        write!(&mut amount, "{}", ExactKas(input.utxo_entry.amount)).ok();
         centered_title(self, amount.as_str(), 68, COLOR_ORANGE);
         centered_body(self, "TXID", 92, COLOR_TEXT_DIM);
 

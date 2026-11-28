@@ -1,142 +1,15 @@
 // @ts-check
 import {
-    navigationState,
     networkState,
-    oracleState,
     transactionState,
-    pskt_finalize_and_broadcast,
     pskt_summary,
 } from '../boundary.js';
 import { BROADCAST_ENABLED } from '../../../core/config/runtime.js';
-import { ORACLE_MB_PROTOCOL } from '../../oracle/model_b/config.js';
 import { hideLoading, showLoading, showScreen } from '../../../app/navigation.js';
 import { toast } from '../../../core/ui/toast.js';
-import { covShowPanel } from '../../covenants/generation/panel_keys.js';
 import { showBroadcastError, showBroadcastSuccess } from '../send/broadcast.js';
 import { broadcastOrReplace, confirmReplacement } from '../send/replacement.js';
 import { withNodeRetry } from '../../wallet/core.js';
-import { hexToBytes } from '../../../core/bytes.js';
-import {
-  hideOracleProvingScreen,
-  setOracleProvingStage,
-  showOracleProvingScreen,
-} from './review_overlay.js';
-
-function isOracleRoll(wireHex) {
-  try {
-    const bytes = hexToBytes(wireHex);
-    if (bytes.length < 4 || bytes[0] !== 0x50 || bytes[1] !== 0x53 || bytes[2] !== 0x4b || bytes[3] !== 0x42) return false;
-    const payload = new TextDecoder().decode(bytes.slice(4));
-    const decoded = JSON.parse(new TextDecoder().decode(hexToBytes(payload)));
-    const pskt = Array.isArray(decoded) ? decoded[0] : decoded;
-    return pskt?.inputs?.[0]?.proprietaries?.risc0OracleMb === true;
-  } catch {
-    return false;
-  }
-}
-
-function returnToOracleCard() {
-  hideOracleProvingScreen();
-  transactionState._psktReviewHex = null;
-  oracleState._oracleMbRollActive = false;
-  oracleState._oracleMbRoll = null;
-  try {
-    showScreen('covenant');
-    covShowPanel('oracle-mb');
-  } catch { /* The screen may already have been left. */ }
-}
-
-function showOracleBroadcastSuccess(txId) {
-  hideOracleProvingScreen();
-  oracleState._oracleMbRollActive = false;
-  oracleState._oracleMbRoll = null;
-  transactionState._lastBroadcastTime = Date.now();
-  transactionState._psktReviewHex = null;
-  navigationState._broadcastReturnScreen = 'covenant';
-  oracleState._oracleMbReturn = true;
-  showScreen('broadcast');
-  showBroadcastSuccess(String(txId));
-}
-
-async function requestOracleRoll(roll) {
-  const base = (ORACLE_MB_PROTOCOL.proverBase || '').replace(/\/+$/, '');
-  const response = await fetch(base + '/roll', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ tx: transactionState._psktReviewHex, acc: roll.acc, price: roll.price, t: roll.t }),
-    signal: AbortSignal.timeout(900000),
-  });
-  let body = null;
-  try { body = await response.json(); } catch { /* A body that is not JSON leaves the status code to report the failure. */ }
-  return { response, body };
-}
-
-function reportSealedBroadcastFailure(error) {
-  const message = String(error?.message || error);
-  console.warn('[oracle-mb] sealed broadcast failed:', message);
-  const moved = /already spent|orphan|already.*mempool/i.test(message);
-  toast(
-    moved
-      ? 'This roll could not land: the oracle already moved on-chain. Showing the latest price.'
-      : 'Roll could not be broadcast (the oracle may have moved, or your node was unreachable). Showing the latest price.',
-    'error',
-    9000,
-  );
-  returnToOracleCard();
-}
-
-async function broadcastSealedRoll(sealed) {
-  setOracleProvingStage('broadcast');
-  try {
-    const txId = await withNodeRetry(wsUrl => pskt_finalize_and_broadcast(sealed, wsUrl));
-    showOracleBroadcastSuccess(txId);
-  } catch (error) {
-    reportSealedBroadcastFailure(error);
-  }
-}
-
-function reportRejectedRoll(response, body) {
-  hideOracleProvingScreen();
-  if (body?.status === 'lost_race') {
-    toast('Another roll landed first. The oracle is already fresh.', 'info', 9000);
-  } else {
-    toast('Roll rejected: ' + (body?.error || body?.reason || ('HTTP ' + response.status)), 'error', 10000);
-  }
-  returnToOracleCard();
-}
-
-async function dispatchRollResponse(response, body) {
-  if (response.ok && body?.txid) {
-    showOracleBroadcastSuccess(body.txid);
-    return;
-  }
-  if (response.ok && body?.sealed) {
-    await broadcastSealedRoll(body.sealed);
-    return;
-  }
-  reportRejectedRoll(response, body);
-}
-
-async function finalizeOracleRoll() {
-  if (!isOracleRoll(transactionState._psktReviewHex)) return false;
-  const roll = oracleState._oracleMbRoll;
-  if (!roll?.acc) {
-    toast('Roll context lost. Ask for a new price to rebuild it.', 'error', 8000);
-    returnToOracleCard();
-    return true;
-  }
-  showOracleProvingScreen(roll.price);
-  let result;
-  try {
-    result = await requestOracleRoll(roll);
-  } catch (error) {
-    hideOracleProvingScreen();
-    toast('Roll request failed: ' + (error?.message || error) + '. The roll was not sent.', 'error', 9000);
-    return true;
-  }
-  await dispatchRollResponse(result.response, result.body);
-  return true;
-}
 
 function logPsktOutputs() {
   try {
@@ -186,7 +59,6 @@ export function createPsktFinalizer() {
       toast('Broadcast disabled in this version — testing only', 'error', 5000);
       return;
     }
-    if (await finalizeOracleRoll()) return;
     await finalizeStandardPskt();
   };
 }

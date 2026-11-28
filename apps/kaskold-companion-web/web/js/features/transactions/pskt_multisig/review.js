@@ -3,7 +3,6 @@ import { el, span } from '../../../core/ui/elements.js';
 import {
     covenantState,
     networkState,
-    oracleState,
     transactionState,
     walletSession,
     pskt_summary,
@@ -112,8 +111,6 @@ function primePsktReviewState(wireHex) {
     // A newly opened canonical PSKT/PSKB has no device-returned relay payload yet.
     // The signed-scan merge path sets this immediately after a successful merge.
     transactionState._lastKasKoldKsptHex = null;
-    oracleState._oracleMbRollActive = false;   // cleared on every load; the oracle path re-arms it right after this call
-    oracleState._oracleMbReturn = false;       // clear any stale "return to oracle card" flag; only a roll's success path re-sets it
 }
 
 function parsePsktSummary(wireHex) {

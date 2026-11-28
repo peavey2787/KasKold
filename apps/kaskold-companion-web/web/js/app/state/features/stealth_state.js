@@ -11,5 +11,4 @@ export const stealthState = Object.seal({
     '_stealthSendEntropy': undefined,
     '_stealthSendMeta': undefined,
     'stealthAnnouncementsR': undefined,
-    'stealthIndexerEnabled': undefined,
 });

@@ -2,7 +2,6 @@
 import { networkState, stealthState } from '../../../boundary.js';
 import { STEALTH_LOOKBACK_BLUE_SCORE, STEALTH_MAX_R } from '../../config.js';
 import { kaspaRestApiBase } from '../../../../../core/config/network.js';
-import { STEALTH_INDEXER_URL } from '../../../../../core/config/services.js';
 import { stealthRestCatchUp } from '../catch_up.js';
 import { byId, elementById } from '../../../../../core/dom.js';
 export async function runHistoricalCatchUp() {
@@ -10,8 +9,8 @@ export async function runHistoricalCatchUp() {
     try {
         const apiBase = kaspaRestApiBase(networkState.network);
         elementById('stealth-scan-status').textContent =
-            'Scanning recent blocks via indexer… (live also running)';
-        const recent = await fetchCandidates(apiBase);
+            'Scanning recent blocks in-browser… (live also running)';
+        const recent = await stealthRestCatchUp(apiBase);
         const result = mergeCandidates(recent);
         showResult(result.added, result.capHit);
     } catch (error) {
@@ -23,27 +22,6 @@ export async function runHistoricalCatchUp() {
         }
     } finally {
         stealthState._stealthCatchupRunning = false;
-    }
-}
-
-async function fetchCandidates(apiBase) {
-    if (!stealthState.stealthIndexerEnabled) return stealthRestCatchUp(apiBase);
-    try {
-        elementById('stealth-scan-status').textContent =
-            'Fetching R from stealth indexer… (live also running)';
-        const response = await fetch(STEALTH_INDEXER_URL + '/r?since=0', {
-            signal: AbortSignal.timeout(10000)
-        });
-        if (!response.ok) throw new Error('indexer HTTP ' + response.status);
-        const candidates = await response.json();
-        if (!Array.isArray(candidates)) throw new Error('indexer returned non-array');
-        console.log('[Companion] stealth indexer returned ' + candidates.length + ' R');
-        return candidates;
-    } catch (error) {
-        console.log('[Companion] stealth indexer unreachable, falling back to in-browser scan:', error);
-        elementById('stealth-scan-status').textContent =
-            'Indexer unreachable, scanning in-browser… (live also running)';
-        return stealthRestCatchUp(apiBase);
     }
 }
 

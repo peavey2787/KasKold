@@ -1,0 +1,60 @@
+{
+ "schema": "kaskold-entropy-capture-1",
+ "source": "wdev",
+ "condition": "indoor, room temperature; CoreS3 on USB power resting on the developer's desk; radio idle",
+ "captured_at": "20261127T201952Z",
+ "firmware": {
+  "path": "apps/kaskold-hardware/target/xtensa-esp32s3-none-elf/release/kaskold-hardware",
+  "sha256": "531e4d7fc0b95b5309f9fef4d2d7657c6b07878dc1bc7d84147dd253d9e92a64",
+  "bytes": 1033728
+ },
+ "uart_log_sha256": "36571da532e914dc5fa811785e8239743af286fd83665915af5709a85e6ec256",
+ "uart_log_bytes": 8017195,
+ "meta": [
+  {
+   "source": "wdev",
+   "words_per_run": "250000",
+   "spacings": "0,16,160,1024",
+   "production_spacing": "160"
+  }
+ ],
+ "dropped_records": [],
+ "records": [
+  {
+   "label": [
+    "wdev",
+    "0",
+    "0"
+   ],
+   "offset": 0,
+   "bytes": 1000000
+  },
+  {
+   "label": [
+    "wdev",
+    "1",
+    "16"
+   ],
+   "offset": 1000000,
+   "bytes": 1000000
+  },
+  {
+   "label": [
+    "wdev",
+    "2",
+    "160"
+   ],
+   "offset": 2000000,
+   "bytes": 1000000
+  },
+  {
+   "label": [
+    "wdev",
+    "3",
+    "1024"
+   ],
+   "offset": 3000000,
+   "bytes": 1000000
+  }
+ ]
+}

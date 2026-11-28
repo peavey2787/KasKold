@@ -6,15 +6,15 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from android_sdk import platform_tool, sdk_root  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[3]
 APP = ROOT / "apps/kaskold-companion-android"
 SKIP = 77
-
-
-def sdk_root() -> Path | None:
-    value = os.environ.get("ANDROID_SDK_ROOT") or os.environ.get("ANDROID_HOME")
-    return Path(value) if value else None
 
 
 def connected_device(adb: str) -> str | None:
@@ -30,20 +30,20 @@ def connected_device(adb: str) -> str | None:
 
 def main() -> int:
     gradle = shutil.which(os.environ.get("GRADLE_BIN", "gradle"))
-    sdk = sdk_root()
-    adb = shutil.which("adb") or (str(sdk / "platform-tools/adb") if sdk and (sdk / "platform-tools/adb").is_file() else None)
-    if not gradle or not sdk or not (sdk / "platforms/android-37/android.jar").is_file():
-        print("SKIP: Android instrumentation requires Gradle plus Android SDK API 37.")
+    sdk = sdk_root(APP)
+    if sdk is None:
+        print("SKIP: Android instrumentation requires an Android SDK containing API 37.")
         return SKIP
-    if not adb:
-        print("SKIP: Android instrumentation requires adb and an attached device/emulator.")
+    adb = shutil.which("adb") or platform_tool(sdk, "adb")
+    if not gradle or not adb:
+        print("SKIP: Android instrumentation requires Gradle and adb.")
         return SKIP
-    serial = os.environ.get("ANDROID_SERIAL") or connected_device(adb)
+    serial = os.environ.get("ANDROID_SERIAL") or connected_device(str(adb))
     if not serial:
         print("SKIP: no authorized Android device/emulator is attached for connectedDebugAndroidTest.")
         return SKIP
     environment = os.environ.copy()
-    environment["ANDROID_SERIAL"] = serial
+    environment.update(ANDROID_SERIAL=serial, ANDROID_SDK_ROOT=str(sdk), ANDROID_HOME=str(sdk))
     command = [gradle, "--project-dir", str(APP), "--no-daemon", ":app:connectedDebugAndroidTest"]
     result = subprocess.run(command, cwd=ROOT, env=environment)
     if result.returncode:

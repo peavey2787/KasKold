@@ -1,30 +1,10 @@
 #btn-relay-compact { width:100%; margin-bottom:14px; text-align:left; padding:14px 16px; }
 #btn-relay-standard { width:100%; margin-bottom:10px; text-align:left; padding:14px 16px; }
-#mb-prove-timer { margin-top:18px; color:#6f9286; font-size: 14px; font-variant-numeric:tabular-nums; }
 #pskt-payload-hash { display:none; text-align:right; font-family:monospace; font-size: 14px; color:#4ecdc4; padding:4px 12px 8px; opacity:0.85; }
 #relay-choice-modal { position:fixed; inset:0; background:rgba(0,0,0,0.72); backdrop-filter:blur(4px); z-index:1000; display:flex; align-items:center; justify-content:center; padding:20px; }
-.price-proof-animation { position:relative; width:140px; height:140px; margin:0 auto 26px; }
-.price-proof-bolt { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:30px; }
-.price-proof-description { color:#9fc7ba; font-size: 14px; line-height:1.55; margin:12px auto 0; max-width:300px; }
-.price-proof-metrics { display:flex; gap:26px; justify-content:center; margin-top:22px; color:#7fa597; font-size: 14px; }
-.price-proof-overlay { position:fixed; inset:0; z-index:99999; display:flex; align-items:center; justify-content:center; background:radial-gradient(1100px 560px at 50% -8%,#0c2a22 0%,#070a09 58%); font-family:inherit; }
-.price-proof-panel { width:min(92vw,420px); text-align:center; color:#e8fff7; animation:mbpv-fade .4s ease both; }
-.price-proof-ring { position:absolute; inset:0; border-radius:50%; border:2px solid rgba(46,230,166,.4); animation:mbpv-ring 2.4s ease-out infinite; }
-.price-proof-ring-delayed { position:absolute; inset:0; border-radius:50%; border:2px solid rgba(46,230,166,.4); animation:mbpv-ring 2.4s ease-out infinite 1.2s; }
-.price-proof-spinner { position:absolute; inset:26px; border-radius:50%; border:2px solid rgba(46,230,166,.14); border-top-color:#2ee6a6; animation:mbpv-spin 1.05s linear infinite; }
-.price-proof-title { font-size:22px; font-weight:700; letter-spacing:.2px; }
-.price-proof-value { margin:10px 0 2px; font-size:34px; font-weight:800; color:#2ee6a6; font-variant-numeric:tabular-nums; }
 .relay-dialog { background:var(--surface); border:1px solid var(--border); border-radius:var(--radius); max-width:420px; width:100%; padding:24px; box-shadow:0 20px 60px rgba(0,0,0,0.6); }
 .relay-dialog-prompt { margin:0 0 20px 0; color:var(--text-dim); font-size: 14px; }
 .relay-dialog-title { margin:0 0 6px 0; color:var(--text); font-size:18px; }
-
-/* Price-proof overlay animation. */
-@keyframes mbpv-ring{0%{transform:scale(.55);opacity:.85}70%{opacity:0}100%{transform:scale(1.7);opacity:0}}
-@keyframes mbpv-spin{to{transform:rotate(360deg)}}
-@keyframes mbpv-fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-#mb-prove .mbpv-step.done .mbpv-num{background:#2ee6a6;color:#04221a;border-color:#2ee6a6}
-#mb-prove .mbpv-step.active .mbpv-num{border-color:#2ee6a6;color:#2ee6a6;box-shadow:0 0 0 4px rgba(46,230,166,.16)}
-#mb-prove .mbpv-step.active,#mb-prove .mbpv-step.done{color:#e8fff7}
 
 /* ─── PSKT / PSKB review screen ─── */
 
@@ -225,13 +205,11 @@
     margin-bottom: 14px;
 }
 
-
 #btn-relay-kaskold-standard .u-text-12px-text-text-dim-weight-normal { color:#04110e; }
 
 .relay-dialog .btn-primary .u-text-12px-text-text-dim-weight-normal {
     color: #04110e !important;
 }
-
 
 /* Transaction review mirrors the Companion dashboard's polished card language. */
 .pskt-review-card {

@@ -156,12 +156,14 @@ fn firmware_main() -> ! {
             }
         }
     }
-    #[cfg(all(feature = "m5stack", feature = "wdev-capture"))]
-    let mut i2c = i2c;
+    #[cfg(all(feature = "m5stack", feature = "e12-capture"))]
+    let (mut i2c, mut camera) = (i2c, camera);
     #[cfg(all(feature = "m5stack", not(feature = "hardware-tests")))]
     runtime::core_s3::show_recovery_notice(&mut boot_display, &mut delay);
     #[cfg(feature = "wdev-capture")]
-    diagnostics::maybe_run_wdev_capture(&mut i2c, &mut delay);
+    diagnostics::maybe_run_wdev_capture(&mut delay);
+    #[cfg(all(feature = "m5stack", feature = "e12-capture"))]
+    diagnostics::maybe_run_e12_capture(&mut i2c, &mut delay, &mut camera);
     runtime::signing::run_firmware_verify(&mut boot_display, &mut delay); // Verify firmware integrity
 
     // ─── Security: disable JTAG + USB data after verification ───

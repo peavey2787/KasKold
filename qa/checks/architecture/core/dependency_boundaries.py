@@ -122,9 +122,6 @@ def _check_browser_state_boundaries(root: Path) -> list[str]:
         "features/assets/client.js",
         "features/assets/render.js",
         "features/settings/screen.js",
-        "features/oracle/model_b/controller/proving/client.js",
-        "features/oracle/model_b/controller/proving/validation.js",
-        "features/oracle/model_b/controller/proving/skeleton.js",
         "features/covenants/payload/params/standard.js",
         "features/covenants/payload/params/advanced.js",
     )
@@ -142,7 +139,6 @@ def _check_browser_state_boundaries(root: Path) -> list[str]:
         "STEALTH_LOOKBACK_BS", "STEALTH_MAX_R", "STEALTH_MAX_WINDOWS",
         "AUTO_REFRESH_INTERVAL", "KASPLEX_API", "KNS_LOOKUP",
         "KRC721_API", "RESOLVERS", "GAP_EXPAND_RECEIVE", "GAP_EXPAND_CHANGE",
-        "ORACLE_MB", "ORACLE_MB_DEPLOY",
     ):
         if re.search(rf"\bcontext\.{re.escape(capability)}\b", all_source):
             errors.append(f"immutable browser configuration must be a direct import: {capability}")

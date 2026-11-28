@@ -13,9 +13,21 @@ GATE = ROOT / "qa/checks/release/release_readiness.py"
 sys.path.insert(0, str(GATE.parent))
 import generate_portal_assurance  # noqa: E402
 from readiness import portal_assurance  # noqa: E402
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import entropy_evidence_fixture  # noqa: E402
 PORTAL_COMMIT = portal_assurance.locked_portal_commit(ROOT / "Cargo.lock")
 SHA_SOURCE = "1" * 64
 SHA_RELEASE = "2" * 64
+ENTROPY_SCRATCH = tempfile.TemporaryDirectory()
+ENTROPY_EVIDENCE = pathlib.Path(ENTROPY_SCRATCH.name) / "entropy-characterization"
+
+
+def setUpModule() -> None:
+    entropy_evidence_fixture.build(ENTROPY_EVIDENCE.parent)
+
+
+def tearDownModule() -> None:
+    ENTROPY_SCRATCH.cleanup()
 
 
 def digest(path: pathlib.Path) -> str:
@@ -237,7 +249,7 @@ class EvidenceFixture:
             if name not in specialized:
                 self._write_generic(name)
 
-    def run(self) -> subprocess.CompletedProcess[str]:
+    def run(self, entropy: pathlib.Path = ENTROPY_EVIDENCE) -> subprocess.CompletedProcess[str]:
         return subprocess.run([
             sys.executable, str(GATE),
             "--evidence-dir", str(self.evidence),
@@ -246,6 +258,7 @@ class EvidenceFixture:
             "--release-manifest", str(self.final_manifest),
             "--trust-policy", str(self.trust_policy),
             "--trust-policy-sha256", digest(self.trust_policy),
+            "--entropy-characterization", str(entropy),
         ], text=True, capture_output=True, check=False)
 
 
@@ -330,6 +343,7 @@ class ReleaseReadinessGate(unittest.TestCase):
                 "--release-manifest", str(fixture.final_manifest),
                 "--trust-policy", str(fixture.trust_policy),
                 "--trust-policy-sha256", original_hash,
+                "--entropy-characterization", str(ENTROPY_EVIDENCE),
             ], text=True, capture_output=True, check=False)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("operator-supplied anchor", result.stdout)
@@ -383,6 +397,15 @@ class ReleaseReadinessGate(unittest.TestCase):
                 result = fixture.run()
                 self.assertEqual(result.returncode, 1, result.stdout)
                 self.assertIn(expected, result.stdout)
+
+    def test_release_needs_the_committed_entropy_characterization(self) -> None:
+        temporary, fixture = self.fixture()
+        try:
+            result = fixture.run(entropy=fixture.root / "entropy-characterization")
+            self.assertEqual(result.returncode, 1, result.stdout)
+            self.assertIn("entropy characterization:", result.stdout)
+        finally:
+            temporary.cleanup()
 
     def test_portal_evidence_generator_refuses_a_commit_without_a_green_run(self) -> None:
         with self.assertRaisesRegex(ValueError, "no successful mutation.yml run"):

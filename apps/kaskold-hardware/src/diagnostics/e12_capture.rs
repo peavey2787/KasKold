@@ -1,68 +1,74 @@
-//! E-12 raw camera-input capture for offline entropy characterization.
+//! E-12 raw camera-input capture for offline NIST SP 800-90B characterization.
 //!
-//! This module performs no entropy estimation and never influences seed acceptance.
-//! It records the exact camera byte slices already mixed by the seed-generation
-//! path and writes them to `ENTCAPA.BIN`, `ENTCAPB.BIN`, ... on SD for offline
-//! NIST SP 800-90B analysis. The feature policy forbids this module in silent /
-//! production firmware.
+//! This module performs no entropy estimation and never influences seed
+//! acceptance. Each session runs the production camera entropy path
+//! (`services::entropy::camera::mix_frames`, GC0308 entropy mode, unchanged
+//! windows and timing) and records exactly the frame bytes that path mixes.
+//! Frames are buffered for the whole session, so streaming them afterwards
+//! cannot stretch the production inter-frame timing. The buffer holds only the
+//! session's latest health window, because that is the window production
+//! accepts. Only healthy sessions are streamed: production refuses to generate
+//! a seed from an unhealthy camera, so those frames never back a seed. Every
+//! session still reports its health on a META line.
+//!
+//! The first `FULL_SESSIONS` healthy sessions stream every byte; the later
+//! ones are the SP 800-90B restart sessions and stream only each frame's first
+//! `RESTART_PREFIX_BYTES`. Fifty spare restart sessions cover the 1 000 that
+//! the restart test needs should a record be lost in transport. Capture stops
+//! after `MAX_SESSIONS` attempts, so a dark or covered camera cannot run it
+//! forever. The feature policy forbids this module in silent / production
+//! firmware.
 
 use alloc::vec::Vec;
-use core::sync::atomic::{AtomicU8, Ordering};
 
 use esp_hal::{delay::Delay, i2c::master::I2c, Blocking};
 
-use crate::hw::sdcard;
+use super::serial_stream;
+use crate::hw::shared::dvp::CameraPort;
 
-const MAX_RUNS: u8 = 26;
-const EXPECTED_CAPTURE_BYTES: usize = 8 * 76_800;
+const FULL_SESSIONS: u16 = 8;
+const RESTART_SESSIONS: u16 = 1_050;
+const RESTART_PREFIX_BYTES: usize = 1_000;
+const MAX_SESSIONS: u16 = 3 * (FULL_SESSIONS + RESTART_SESSIONS);
+const EXPECTED_SESSION_BYTES: usize = 8 * 76_800;
 
-/// Run counter for one powered diagnostic session. The value advances only
-/// after a successful SD write, preventing failed writes from consuming a filename.
-static E12_RUN: AtomicU8 = AtomicU8::new(0);
+struct Frame {
+    tag: u8,
+    start: usize,
+    len: usize,
+}
 
 pub(crate) struct Capture {
     blob: Vec<u8>,
-    frames: usize,
+    frames: Vec<Frame>,
 }
 
 impl Capture {
-    pub(crate) fn new() -> Result<Self, &'static str> {
+    fn new() -> Result<Self, &'static str> {
         let mut blob = Vec::new();
-        blob.try_reserve(EXPECTED_CAPTURE_BYTES).map_err(|_| "E12: PSRAM allocation failed")?;
-        Ok(Self { blob, frames: 0 })
+        blob.try_reserve(EXPECTED_SESSION_BYTES).map_err(|_| "PSRAM allocation failed")?;
+        Ok(Self { blob, frames: Vec::new() })
+    }
+
+    /// Start a new health window; only the latest window is kept.
+    pub(crate) fn begin_window(&mut self) {
+        shared_signer::bytes::zeroize_bytes(&mut self.blob);
+        self.blob.clear();
+        self.frames.clear();
     }
 
     /// Record exactly the byte slice already presented to the production
-    /// camera entropy tracker/mixer. No additional camera path exists here.
-    pub(crate) fn push_frame(&mut self, pixels: &[u8]) {
+    /// camera entropy tracker/mixer, under its production frame tag.
+    pub(crate) fn push_frame(&mut self, tag: u8, pixels: &[u8]) {
+        self.frames.push(Frame { tag, start: self.blob.len(), len: pixels.len() });
         self.blob.extend_from_slice(pixels);
-        self.frames += 1;
     }
 
-    pub(crate) fn write_sd(self, i2c: &mut I2c<'_, Blocking>, delay: &mut Delay) -> Result<usize, &'static str> {
-        if self.frames < 2 {
-            return Err("E12: need at least two captured frames");
+    fn stream(&self, session: u16, limit: usize) {
+        for frame in &self.frames {
+            let bytes = &self.blob[frame.start..frame.start + frame.len.min(limit)];
+            serial_stream::emit(format_args!("e12 {} {}", session, frame.tag), bytes);
         }
-        let tag = next_tag()?;
-        let mut name = *b"ENTCAP_ BIN";
-        name[6] = tag;
-        let bytes = self.blob.len();
-
-        let _ = &mut *i2c;
-        sdcard::with_sd_card!(i2c, delay, |card| {
-            let fat32 = sdcard::mount_fat32(card)?;
-            sdcard::overwrite_file(card, &fat32, &name, &self.blob)
-        })?;
-        commit_tag();
-
-        crate::log!(
-            "   [E12] ENTCAP{}.BIN written: {} B, {} frames, {} B/frame",
-            tag as char,
-            bytes,
-            self.frames,
-            bytes / self.frames
-        );
-        Ok(bytes)
     }
 }
 
@@ -72,14 +78,53 @@ impl Drop for Capture {
     }
 }
 
-fn next_tag() -> Result<u8, &'static str> {
-    let run = E12_RUN.load(Ordering::Relaxed);
-    if run >= MAX_RUNS {
-        return Err("E12: 26 runs written; reset the device");
+pub(crate) fn run_and_halt(i2c: &mut I2c<'_, Blocking>, delay: &mut Delay, camera: &mut CameraPort<'_>) -> ! {
+    crate::log!(
+        "KSTREAM META e12 full_sessions={} restart_sessions={} restart_prefix_bytes={} max_sessions={}",
+        FULL_SESSIONS,
+        RESTART_SESSIONS,
+        RESTART_PREFIX_BYTES,
+        MAX_SESSIONS
+    );
+    let mut healthy: u16 = 0;
+    let mut session: u16 = 0;
+    while healthy < FULL_SESSIONS + RESTART_SESSIONS && session < MAX_SESSIONS {
+        let limit = if healthy < FULL_SESSIONS { usize::MAX } else { RESTART_PREFIX_BYTES };
+        match run_session(i2c, delay, camera, session, limit) {
+            Ok(true) => healthy += 1,
+            Ok(false) => {}
+            Err(error) => crate::log!("KSTREAM FAIL e12 {} {}", session, error),
+        }
+        session += 1;
     }
-    Ok(b'A' + run)
+    if healthy < FULL_SESSIONS + RESTART_SESSIONS {
+        crate::log!("KSTREAM FAIL e12 only {} healthy sessions in {}", healthy, session);
+    }
+    crate::log!("KSTREAM DONE e12");
+    crate::halt_forever(delay)
 }
 
-fn commit_tag() {
-    E12_RUN.fetch_add(1, Ordering::Relaxed);
+fn run_session(
+    i2c: &mut I2c<'_, Blocking>,
+    delay: &mut Delay,
+    camera: &mut CameraPort<'_>,
+    session: u16,
+    limit: usize,
+) -> Result<bool, &'static str> {
+    let mut capture = Capture::new()?;
+    let report = crate::services::entropy::e12_capture_session(i2c, delay, camera, &mut capture)
+        .map_err(|_| "RNG source enable failed")?;
+    crate::log!(
+        "KSTREAM META e12 session={} frames={} live={} deltas={} stale_run={} healthy={}",
+        session,
+        report.frames_captured,
+        report.live_deltas,
+        report.deltas_observed,
+        report.max_consecutive_stale_deltas,
+        report.healthy()
+    );
+    if report.healthy() {
+        capture.stream(session, limit);
+    }
+    Ok(report.healthy())
 }

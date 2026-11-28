@@ -229,36 +229,27 @@ def flash_release(board: str, port: str, release_dir: str) -> int:
     )
 
 
-def workflow_e2e(board: str, port: str, timeout: str, resume_from: str) -> int:
+def _run_workflow(board: str, port: str, timeout: str, resume_from: str, *, hil: bool) -> int:
     command = [
         sys.executable,
         str(ROOT / "qa/checks/firmware/run_workflow_tests.py"),
-        "--board",
-        board,
-        "--timeout",
-        timeout,
+        "--board", board, "--timeout", timeout, *(["--hil"] if hil else []),
     ]
-    if port.strip():
-        command.extend(["--port", port.strip()])
-    if resume_from.strip():
-        command.extend(["--resume-from", resume_from.strip()])
+    for flag, value in (("--port", port), ("--resume-from", resume_from)):
+        if value.strip():
+            command.extend([flag, value.strip()])
     return run(command)
+
+
+def workflow_e2e(board: str, port: str, timeout: str, resume_from: str) -> int:
+    return _run_workflow(board, port, timeout, resume_from, hil=False)
 
 
 def workflow_hil(board: str, port: str, timeout: str, resume_from: str) -> int:
     if board != "m5stack":
         print("ERROR: workflow-hil currently supports BOARD=m5stack only", file=sys.stderr)
         return 2
-    command = [
-        sys.executable,
-        str(ROOT / "qa/checks/firmware/run_workflow_tests.py"),
-        "--board", board, "--timeout", timeout, "--hil",
-    ]
-    if port.strip():
-        command.extend(["--port", port.strip()])
-    if resume_from.strip():
-        command.extend(["--resume-from", resume_from.strip()])
-    return run(command)
+    return _run_workflow(board, port, timeout, resume_from, hil=True)
 
 
 def ios_action(action: str, product: str = "all") -> int:
@@ -310,7 +301,7 @@ def android_action(action: str, product: str = "all") -> int:
             print("  ~ SKIP: standalone Kotlin CLI smoke test unavailable; Gradle JUnit remains authoritative."); continue
         rc = run([sys.executable, str(ROOT / script)])
         if rc == 77:
-            print(f"  ~ SKIP: optional Android QA helper unavailable: {script}")
+            print(f"  ~ SKIPPED: {script} (reason above)")
             continue
         if rc != 0:
             return rc
@@ -326,6 +317,10 @@ def specialist_qa(fuzz_passes: str, strict_lockfiles: str, resume_from: str) -> 
     # Compatibility wrappers such as production-hardening delegate back to it;
     # never invoke them here or the expensive assurance stages would run twice.
     return run_all_profile(platform, "full", fuzz_passes, strict_lockfiles, resume_from)
+
+
+def website() -> int:
+    return run([sys.executable, str(ROOT / "website" / "assemble.py")])
 
 
 def clean() -> int:
@@ -404,6 +399,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("signing_key", nargs="?", default="")
     p.add_argument("refresh_inputs", nargs="?", default="")
 
+    sub.add_parser("website")
     sub.add_parser("clean")
     sub.add_parser("help")
     return parser
@@ -430,6 +426,7 @@ def _command_handlers() -> dict[str, Callable[[argparse.Namespace], int]]:
         "android": lambda args: android_action(args.action, args.product),
         "test-hardware": lambda args: test_hardware(platform, args.board, args.port, args.timeout, args.strict_lockfiles),
         "release": lambda args: release_build(platform, IS_WINDOWS, args.output_dir, args.signing_key, args.refresh_inputs),
+        "website": lambda _args: website(),
         "clean": lambda _args: clean(),
         "help": _show_help,
     }

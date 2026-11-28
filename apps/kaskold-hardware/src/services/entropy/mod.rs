@@ -35,6 +35,26 @@ pub(crate) fn wdev_capture_sample() -> u32 {
     trng::sample()
 }
 
+/// The spin-loop spacing production places between checked WDEV samples.
+#[cfg(feature = "wdev-capture")]
+pub(crate) const WDEV_PRODUCTION_SPACING: u32 = trng::SAMPLE_SPACING;
+
+/// Run one production camera entropy session into a throwaway pool while
+/// `capture` records the exact frames it mixes.
+#[cfg(feature = "e12-capture")]
+pub(crate) fn e12_capture_session(
+    i2c: &mut esp_hal::i2c::master::I2c<'_, esp_hal::Blocking>,
+    delay: &mut esp_hal::delay::Delay,
+    port: &mut crate::hw::shared::dvp::CameraPort<'_>,
+    capture: &mut crate::diagnostics::e12_capture::Capture,
+) -> Result<kaskold_hardware_core::entropy::frame_noise::CameraEntropyReport, EntropyError> {
+    trng::enable_hardware_rng()?;
+    let mut pool = [0u8; 32];
+    let report = camera::mix_frames(&mut pool, i2c, delay, &mut || {}, 0, port, Some(capture));
+    mixer::zeroize(&mut pool);
+    Ok(report)
+}
+
 #[cfg(feature = "rng-probe")]
 pub(crate) fn log_rng_probe(label: &str) {
     let (distinct, ones, zero_words, repeats) = trng::probe(256);

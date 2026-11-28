@@ -243,7 +243,7 @@ function installGlobals() {
         'cov-beneficiary-panel', 'cov-balance-panel',
         'cov-payjoin-claim-panel',
         'cov-consolidate-panel', 'cov-cr-reveal-panel', 'cov-cr-verify-panel', 'cov-mw-spend-panel',
-        'cov-tagged-vault-panel', 'cov-load-panel', 'cov-ship-panel', 'cov-oracle-mb-panel',
+        'cov-tagged-vault-panel', 'cov-load-panel', 'cov-ship-panel',
     ]) element(panel).classList.add('hidden');
 }
 

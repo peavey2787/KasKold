@@ -4,7 +4,6 @@ import { bytesToHex, hexFrameBatchToBytes } from '../../../core/bytes.js';
 import {
     covenantState,
     networkState,
-    oracleState,
     transactionState,
     broadcast_signed,
     decode_qr_frame,
@@ -15,7 +14,6 @@ import {
     reset_qr_decoder,
 } from '../boundary.js';
 import { BROADCAST_ENABLED } from '../../../core/config/runtime.js';
-import { oracleMbCardRefresh } from '../../oracle/model_b/controller.js';
 import { hideLoading, showLoading, showScreen } from '../../../app/navigation.js';
 import { toast } from '../../../core/ui/toast.js';
 import { stopScanner } from '../../stealth/index/camera.js';
@@ -122,9 +120,6 @@ export function showBroadcastSuccess(txId) {
         markStandardChangeBroadcast(reservedIndex);
         transactionState._standardChangeReservationIndex = null;
     }
-    oracleState._oracleMbRollActive = false;
-    oracleState._oracleMbPreSignAwaiting = false;
-    oracleState._oracleMbAutoBroadcast = false;
     const card = elementById('broadcast-result');
     card.className = 'result-card success';
     card.classList.remove('hidden');
@@ -156,30 +151,6 @@ export function showBroadcastSuccess(txId) {
 }
 export function showBroadcastError(err) {
     const es = String(err);
-    oracleState._oracleMbPreSignAwaiting = false;
-    oracleState._oracleMbAutoBroadcast = false;
-    // Oracle roll lost the race: someone rolled the singleton first, so the node rejects ours
-    // (the oracle/heartbeat UTXOs are already spent, or our tx is an orphan). No funds moved and
-    // no fee was charged. Show the free-rider outcome instead of a scary error, and refresh the card.
-    if (oracleState._oracleMbRollActive && /already spent|orphan|disallow|already .*mempool/i.test(es)) {
-        oracleState._oracleMbRollActive = false;
-        showScreen('broadcast');   // the finalize error path does not navigate; make the card visible
-        const c = elementById('broadcast-result');
-        c.className = 'result-card success';
-        c.classList.remove('hidden');
-        elementById('broadcast-result-icon').textContent = '';
-        elementById('broadcast-result-msg').textContent = 'Someone rolled it first';
-        elementById('broadcast-result-txid').textContent = "You're now on the fresh price. No fee charged.";
-        elementById('btn-copy-txid').style.display = 'none';
-        elementById('btn-broadcast-done').style.display = 'block';
-        byId('broadcast-instruction')?.classList.add('hidden');
-        byId('link-view-explorer')?.classList.add('hidden');
-        const formCard = /** @type {HTMLElement | null} */ (document.querySelector('#screen-broadcast .card'));
-        if (formCard) formCard.style.display = 'none';
-        try { oracleMbCardRefresh(); } catch { /* The card refreshes again on its next poll. */ }
-        return;
-    }
-    oracleState._oracleMbRollActive = false;
     const card = elementById('broadcast-result');
     card.className = 'result-card error';
     card.classList.remove('hidden');

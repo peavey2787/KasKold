@@ -40,7 +40,6 @@ export {
     covenantState,
     navigationState,
     networkState,
-    oracleState,
     scannerState,
     transactionState,
     walletSession,

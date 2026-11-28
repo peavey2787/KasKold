@@ -39,8 +39,8 @@ EXPECTED_SCREEN_IDS = {
     "screen-broadcast",
     "screen-pskt-review",
 }
-EXPECTED_ID_DIGEST = "93dc323b730ea0aa96eef883b7c4635b8b3c70d9aecc0ae3bedec6086e2a70a0"
-EXPECTED_ID_TAG_DIGEST = "c60586a93f0127c1e0e2079dd1a3285d50ea0325b6480e71cd6444c7133c6f48"
+EXPECTED_ID_DIGEST = "41886a611d82041a5c5896657c4e7fcd59236f98116a05c5efad3883e69cd70d"
+EXPECTED_ID_TAG_DIGEST = "f00f4cc11268583d105bfacc398e7a4bf3e0fa295b9eef04dadb23bfa8f56a77"
 EXPECTED_FRAGMENTS = (
     "document/open.html",
     "screens/system/welcome.html",
@@ -258,7 +258,7 @@ def _dom_contract_errors(source: str) -> list[str]:
 
     id_digest = hashlib.sha256("\n".join(sorted(ids)).encode()).hexdigest()
     # Contract covers the watch-only Companion shell.
-    if len(ids) != 655 or id_digest != EXPECTED_ID_DIGEST:
+    if len(ids) != 645 or id_digest != EXPECTED_ID_DIGEST:
         errors.append(
             f"web shell DOM ID contract changed: {len(ids)} IDs / {id_digest}"
         )

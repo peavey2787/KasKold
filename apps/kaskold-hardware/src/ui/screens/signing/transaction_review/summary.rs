@@ -4,6 +4,7 @@ use super::{
     Drawable, Line, Point, Primitive, PrimitiveStyle, COLOR_HINT, COLOR_ORANGE, COLOR_TEXT, KASPA_ACCENT, KASPA_TEAL,
 };
 use core::fmt::Write;
+use kaskold_hardware_core::presentation::amount::ExactKas;
 
 impl<'a> BootDisplay<'a> {
     pub(super) fn draw_tx_summary(
@@ -26,20 +27,13 @@ impl<'a> BootDisplay<'a> {
         centered_body(self, tx.network.label(), 64, KASPA_ACCENT);
 
         let mut line = heapless::String::<40>::new();
-        write!(
-            &mut line,
-            "Send: {}.{:08} KAS",
-            totals.external_total / 100_000_000,
-            totals.external_total % 100_000_000
-        )
-        .ok();
+        write!(&mut line, "Send: {}", ExactKas(totals.external_total)).ok();
         centered_body(self, line.as_str(), 88, COLOR_TEXT);
         line.clear();
-        write!(&mut line, "Fee: {}.{:08} KAS", totals.fee / 100_000_000, totals.fee % 100_000_000).ok();
+        write!(&mut line, "Fee: {}", ExactKas(totals.fee)).ok();
         centered_body(self, line.as_str(), 111, COLOR_ORANGE);
         line.clear();
-        write!(&mut line, "Change: {}.{:08} KAS", totals.change_total / 100_000_000, totals.change_total % 100_000_000)
-            .ok();
+        write!(&mut line, "Change: {}", ExactKas(totals.change_total)).ok();
         centered_body(self, line.as_str(), 134, KASPA_TEAL);
         line.clear();
         write!(&mut line, "Inputs: {}   Outputs: {}", tx.num_inputs, tx.num_outputs).ok();

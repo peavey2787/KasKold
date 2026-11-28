@@ -6,6 +6,7 @@ use super::super::{
 use crate::runtime::data::{AppData, CovenantSigningMode, CovenantSigningPhase};
 use crate::ui::coordinates::coord;
 use core::fmt::Write as _;
+use kaskold_hardware_core::presentation::amount::ExactKas;
 use shared_signer::covenant_sign::KnownScheme;
 
 impl<'a> BootDisplay<'a> {
@@ -161,7 +162,7 @@ impl<'a> BootDisplay<'a> {
 
 fn private_swap_kas_line(label: &str, value: u64) -> heapless::String<40> {
     let mut out = heapless::String::<40>::new();
-    let _ = write!(&mut out, "{} {}.{:08} KAS", label, value / 100_000_000, value % 100_000_000);
+    let _ = write!(&mut out, "{} {}", label, ExactKas(value));
     out
 }
 

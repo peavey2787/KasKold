@@ -17,6 +17,11 @@ ROOT = Path(__file__).resolve().parents[3]
 ARTIFACT_ROOT = ROOT / "target" / "qa" / "hil"
 RELEASE_POLICY = ROOT / "apps" / "kaskold-hardware" / "release-policy.env"
 INVENTORY = ROOT / "qa" / "baselines" / "repository_inventory.txt"
+REPORT_NAMES = {
+    "hardware": "hardware-hil-report.json",
+    "workflow": "workflow-hil-report.json",
+    "entropy": "entropy-hil-report.json",
+}
 
 
 def sha256_file(path: Path) -> str:
@@ -88,7 +93,7 @@ class HilEvidence:
         profile: str,
         include_build_log: bool,
     ) -> None:
-        if kind not in {"hardware", "workflow"}:
+        if kind not in REPORT_NAMES:
             raise ValueError(f"unsupported HIL evidence kind: {kind}")
         timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
         self.kind = kind
@@ -105,9 +110,7 @@ class HilEvidence:
         self.build_log = self.run_dir / "build.log" if include_build_log else None
         if self.build_log is not None:
             self.build_log.touch()
-        self.report = self.run_dir / (
-            "hardware-hil-report.json" if kind == "hardware" else "workflow-hil-report.json"
-        )
+        self.report = self.run_dir / REPORT_NAMES[kind]
         self.phase = "initialization"
         self.error: str | None = None
         self.firmware: dict[str, object] | None = None

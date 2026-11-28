@@ -1,0 +1,37 @@
+{
+  "artifacts": {
+    "uart_log": {
+      "bytes": 27730298,
+      "path": "uart.log",
+      "sha256": "ca2d83695576986fd894a8246cdafce063a9d0fd4ee001435ea8902c9e7c8f0a"
+    }
+  },
+  "board": "m5stack",
+  "candidate": {
+    "firmware_elf": {
+      "bytes": 1037564,
+      "path": "apps/kaskold-hardware/target/xtensa-esp32s3-none-elf/release/kaskold-hardware",
+      "sha256": "3f3d91ee799470a4a1d05b2eb707d64b25e94655550dc01c9299d6486a7d91c7"
+    },
+    "package_version": "2.0.0",
+    "release_policy_sha256": "5b9f7fec0a356209f1bbdfad1b4d126fa93ee086a73b9c19d90fefc7325c82d2",
+    "repository_inventory_sha256": "ec5a3baafa6e9cd7e71e5010e680a5f54b5ee624218d443412f722d3f88ce6c8"
+  },
+  "completed_at_utc": "2026-11-27T20:14:58.455989Z",
+  "details": {
+    "capture_directory": "entropy-characterization/data/e12-20261127T201452Z"
+  },
+  "duration_seconds": 1728.364,
+  "error": null,
+  "exit_code": 0,
+  "firmware_profile": "m5stack,e12-capture",
+  "kind": "entropy",
+  "outcome": "PASS",
+  "phase": "stream-verification",
+  "requested_port": "COM3",
+  "schema": "kaskold-hil-evidence",
+  "schema_version": 1,
+  "started_at_utc": "2026-11-27T19:46:10.119666Z",
+  "status": "pass",
+  "timeout_seconds": 9000
+}

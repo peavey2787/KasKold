@@ -1,4 +1,5 @@
 mod advanced_policy_tests;
+mod amount_tests;
 mod boot_fuses_tests;
 mod entropy_tests;
 mod external_input_hardening_tests;

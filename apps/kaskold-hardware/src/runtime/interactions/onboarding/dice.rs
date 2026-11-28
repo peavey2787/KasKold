@@ -1,5 +1,5 @@
 use crate::controllers::TouchInput;
-use crate::{hw::display, runtime::data::AppData, wallet::mnemonic};
+use crate::{hw::display, runtime::data::AppData};
 
 const DICE_X: [u16; 3] = [10, 110, 210];
 const DICE_Y: [u16; 2] = [70, 135];
@@ -58,7 +58,7 @@ fn add_roll(ad: &mut AppData, boot_display: &mut display::BootDisplay<'_>, value
 
 fn generate_seed(ad: &mut AppData, boot_display: &mut display::BootDisplay<'_>) {
     boot_display.draw_saving_screen("Mixing dice entropy...");
-    let mut dice = core::mem::replace(&mut ad.wallet.seeds.dice_collector, mnemonic::DiceCollector::new_12_word());
+    let mut dice = core::mem::take(&mut ad.wallet.seeds.dice_collector);
     let rolls = dice.count;
     if crate::runtime::interactions::menu::seed_generation::mix_dice_into_staged(ad, &mut dice) {
         log!("   Added {} dice rolls; optional touch choice follows", rolls);

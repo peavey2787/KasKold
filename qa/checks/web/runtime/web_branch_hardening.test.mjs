@@ -164,7 +164,6 @@ try {
   state.stealthState._stealthScanWs={close(){socketClosed=true;}};
   state.uiState.toastTimer=99;
   state.covenantState.lastCovenantResult={secret:new Uint8Array([1,2,3])};
-  state.oracleState._oracleMbState={value:new Uint8Array([4])};
   state.scannerState.qrFrames=[new Uint8Array([5])];
   reset.hardenedWalletCleanup();
   assert.equal(trackStopped,true); assert.equal(socketClosed,true);

@@ -37,6 +37,12 @@ make vault-web
 
 Both local `pkg/` mirrors are generated/ignored and are not source-archive content.
 
+```bash
+make website
+```
+
+`make website` builds both release runtimes again and assembles the three static sites for `kaskold.com`, `vault.kaskold.com` and `companion.kaskold.com` under `target/website/`, each with its `.htaccess`, a `SHA256SUMS` manifest and a reproducible upload zip. See [website/README.md](../../website/README.md) for the Hostinger deployment steps.
+
 ## iOS
 
 ```bash

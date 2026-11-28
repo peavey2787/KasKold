@@ -110,28 +110,3 @@ pub async fn pskt_finalize_and_replace(wire_hex: &str, ws_url: &str) -> Result<S
         .await
         .map_err(js_error)
 }
-
-/// Wrap one PSKT JSON document in the canonical PSKB wire through Portal,
-/// which checks its exact u64 fields first.
-/// Append a plain output paying `amount` to a version-0 script public key
-/// (`0000` + script hex) on a PSKB wire.
-pub(super) fn pskb_append_output_string(
-    wire_hex: &str,
-    amount: u64,
-    script_public_key_hex: &str,
-) -> Result<String, String> {
-    let script = script_public_key_hex
-        .strip_prefix("0000")
-        .ok_or_else(|| "script public key must be version 0".to_string())
-        .and_then(|script| hex::decode(script).map_err(|error| format!("script hex: {error}")))?;
-    pskt::append_output(wire_hex, amount, &script)
-}
-
-#[cfg_attr(target_arch = "wasm32", wasm_bindgen::prelude::wasm_bindgen)]
-pub fn pskb_append_output(
-    wire_hex: &str,
-    amount: u64,
-    script_public_key_hex: &str,
-) -> Result<String, JsValue> {
-    pskb_append_output_string(wire_hex, amount, script_public_key_hex).map_err(js_error)
-}

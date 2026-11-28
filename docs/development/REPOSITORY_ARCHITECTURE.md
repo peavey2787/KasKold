@@ -104,6 +104,14 @@ Do not move implementation upward merely for convenience. In particular, `offlin
 
 ## Compatibility contract
 
-`qa/contracts/parity/original_feature_capabilities.json` is the authoritative machine-readable baseline for the latest original 1.0.7 repository. It records the original user-facing feature set, original firmware feature flags, important numeric limits, current owners, and intentional compatibility/security deltas. QA validates that its mapped current owners still exist and that original feature flags remain accounted for.
+`qa/contracts/parity/original_feature_capabilities.json` is the authoritative machine-readable baseline for the latest original 1.0.7 repository. It records the original user-facing feature set, original firmware feature flags, important numeric limits, current owners, and intentional compatibility/security deltas. A current path is repository-relative, or `kaspa-portal/src/...` for code in the locked Kaspa Portal dependency.
+
+`qa/checks/architecture/core/contracts/parity_contract.py` runs with the architecture checks in `make qa`. It fails when:
+
+- a feature or limit names a path that does not exist, or an owner that is neither a workspace package nor a path;
+- a feature has code in Kaspa Portal but does not list `kaspa-portal` as an owner, or the reverse;
+- a numeric limit's `current_evidence` does not hold its stated value (each evidence entry reads a constant from the named file, or counts matching lines);
+- an original firmware feature flag is neither a current hardware feature nor listed in an `accepted_removal` delta;
+- an id is reused, a status is undeclared, or `refactored_target` disagrees with the hardware crate's version.
 
 A refactor may change file layout freely, but it must not silently remove a baseline capability or alter an important limit. Intentional changes belong in the manifest with an explicit disposition instead of being hidden by source movement.
