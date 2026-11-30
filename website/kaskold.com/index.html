@@ -53,14 +53,14 @@
 
         <section class="notes" id="secure-boot">
             <h2>Known limitation: Secure Boot is not enabled</h2>
-            <p>Hardware Secure Boot has never been enabled on a KasKold device, and the retail CoreS3 firmware ships without it. The firmware checks itself in software, but the chip does not authenticate it, flash is not encrypted and rollback protection is not active. Someone with physical access to your device can replace or read its firmware.</p>
+            <p>Hardware Secure Boot has never been enabled on a KasKold device, and the retail CoreS3 firmware ships without it. The firmware checks itself in software, but the chip does not authenticate it, flash is not encrypted and rollback protection is not active. Someone with physical access to your device can replace or read its firmware. Replaced firmware can look and behave normally while it steals your recovery words.</p>
             <p>Because of this, the retail firmware never saves a wallet. Every session starts fresh, and you load your wallet from your recovery words each time. Keep your device in your control, and reflash a release you have verified if it has been out of your sight. <a href="https://github.com/peavey2787/KasKold/blob/main/SECURITY.md#accepted-exception-secure-boot-is-not-enabled">Read the security model</a>.</p>
         </section>
     </main>
 
     <footer class="site-footer">
         <p>These sites set no cookies and load no analytics or tracking scripts. <a href="https://github.com/peavey2787/KasKold/blob/main/docs/legal/PRIVACY_NOTICE.md">Privacy notice</a> · <a href="https://github.com/peavey2787/KasKold/blob/main/SECURITY.md">Report a vulnerability</a> · <a href="https://github.com/peavey2787/KasKold/issues">Issues</a></p>
-        <p>KasKold is free software under the GPL-3.0, a fork of <a href="https://github.com/InKasWeRust/KasSigner">KasSigner</a>.</p>
+        <p>KasKold is free software under the GPL-3.0, a fork of <a href="https://github.com/peavey2787/KasKold/blob/main/docs/legal/UPSTREAM_ATTRIBUTION.md">KasSigner</a>.</p>
     </footer>
 </body>
 </html>

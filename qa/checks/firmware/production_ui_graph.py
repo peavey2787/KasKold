@@ -302,7 +302,7 @@ def stale_outputs(root: Path) -> list[str]:
         return errors
     for relative, expected in expected_outputs(root).items():
         path = root / relative
-        if not path.is_file() or path.read_text(encoding="utf-8", errors="strict") != expected:
+        if not path.is_file() or path.read_bytes() != expected.encode("utf-8"):
             errors.append(f"generated production UI graph artifact is stale: {relative.as_posix()}")
     return errors
 
@@ -311,7 +311,7 @@ def write_outputs(root: Path) -> None:
     for relative, content in expected_outputs(root).items():
         path = root / relative
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding="utf-8")
+        path.write_text(content, encoding="utf-8", newline="\n")
 
 
 def main() -> int:

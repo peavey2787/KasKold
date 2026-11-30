@@ -30,7 +30,7 @@ def _with_revision(url: str, revision: str) -> str:
 def stamp_site_asset_revision(site: Path, revision: str) -> None:
     """Cache-bust local static assets and every relative ES-module edge."""
     index = site / "index.html"
-    html = index.read_text(encoding="utf-8")
+    html = index.read_bytes().decode("utf-8")
     html = re.sub(
         r'(?P<prefix>\b(?:href|src)=["\'])(?P<url>(?:css|js|lib|img)/[^"\']+)(?P<suffix>["\'])',
         lambda match: (
@@ -39,7 +39,7 @@ def stamp_site_asset_revision(site: Path, revision: str) -> None:
         ),
         html,
     )
-    index.write_text(html, encoding="utf-8")
+    index.write_bytes(html.encode("utf-8"))
 
     module_pattern = re.compile(
         r'(?P<prefix>\bfrom\s*["\']|\bimport\s*\(\s*["\']|\bimport\s*["\'])'
@@ -47,7 +47,7 @@ def stamp_site_asset_revision(site: Path, revision: str) -> None:
         r'(?P<suffix>["\'])'
     )
     for path in sorted((site / "js").rglob("*.js")):
-        source = path.read_text(encoding="utf-8")
+        source = path.read_bytes().decode("utf-8")
         source = module_pattern.sub(
             lambda match: (
                 f'{match.group("prefix")}{_with_revision(match.group("url"), revision)}'
@@ -55,4 +55,4 @@ def stamp_site_asset_revision(site: Path, revision: str) -> None:
             ),
             source,
         )
-        path.write_text(source, encoding="utf-8")
+        path.write_bytes(source.encode("utf-8"))

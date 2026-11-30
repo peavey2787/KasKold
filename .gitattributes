@@ -1,8 +1,10 @@
 # Keep generated/vendor-heavy trees classified consistently in repository browsers.
 apps/web-common/lib/** linguist-vendored
 
-# Text normalization.
-* text=auto
+# Text normalization. Every text file checks out as LF whatever core.autocrlf
+# says, because the Docker release build and the shell, env and Make inputs
+# read these bytes; only Windows scripts keep CRLF.
+* text=auto eol=lf
 *.sh text eol=lf
 *.rs text eol=lf
 *.py text eol=lf

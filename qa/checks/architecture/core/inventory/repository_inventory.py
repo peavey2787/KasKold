@@ -233,5 +233,5 @@ def reconcile(root: Path, decide: Decision) -> list[str]:
         return errors
 
     if missing_changed or added_changed:
-        inventory_path.write_text("\n".join(sorted(updated)) + "\n")
+        inventory_path.write_text("\n".join(sorted(updated)) + "\n", encoding="utf-8", newline="\n")
     return []

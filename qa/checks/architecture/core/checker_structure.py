@@ -11,6 +11,7 @@ from .common import rust_function_lengths
 CHECK_MODULES = {
     "core/checker_structure.py",
     "core/dependency_boundaries.py",
+    "core/inventory/line_endings.py",
     "core/inventory/repository_inventory.py",
     "core/contracts/parity_contract.py",
     "core/rust_syntax.py",

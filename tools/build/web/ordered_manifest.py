@@ -55,11 +55,11 @@ class OrderedManifest:
         return rendered + "\n" if self.trailing_newline else rendered
 
     def is_current(self, content: str) -> bool:
-        return self.output.is_file() and self.output.read_text(encoding="utf-8") == content
+        return self.output.is_file() and self.output.read_bytes() == content.encode("utf-8")
 
     def write(self, content: str) -> None:
         self.output.parent.mkdir(parents=True, exist_ok=True)
-        self.output.write_text(content, encoding="utf-8")
+        self.output.write_text(content, encoding="utf-8", newline="\n")
 
 
 def render_all(

@@ -53,6 +53,14 @@ ESP32-S3 Secure Boot v2 can anchor the boot chain in eFuse with RSA-3072. The no
 
 KasKold also verifies software build identity/hash/signature evidence at boot. This catches corruption and participates in production attestation, but software self-verification is not by itself a silicon root of trust because the verifier and its key material are part of the image. Hardware Secure Boot is the stronger anchor.
 
+Production firmware checks at boot that its image is signed by the KasKold release key. The key's x-only BIP340 public key, pinned in `crates/kaskold-hardware-core/src/update/release.rs` as `PRODUCTION_RELEASE_PUBKEY`, is:
+
+```text
+13cda7073a48d26425c67b7d751d18870dfcf461c7510c1b3179ca2e89ce0c7d
+```
+
+Without Secure Boot this check does not stop someone who replaces the whole firmware, this key included; see the accepted exception above.
+
 ### Layer 5 - Rust memory safety and secret handling
 
 The firmware signing path is bare-metal `no_std` Rust. `unsafe` is confined to hardware/MMIO, volatile zeroization, and reviewed low-level memory construction/access boundaries. Repository checks reject new broad suppressions and track zeroization, signing-state authorization, parser bounds, and critical source contracts. Rust memory safety reduces common memory-corruption classes; it does not prove absence of logic, side-channel, compiler, or hardware faults.

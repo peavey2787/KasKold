@@ -294,7 +294,7 @@ def main() -> int:
             return 1
         path = ROOT / OUTPUT
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        path.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
         print(
             "Production runtime qualification generated: "
             f"stable={document['stable_state_count']} connected-stable={document['connected_stable_state_count']} "

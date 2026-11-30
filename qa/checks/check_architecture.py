@@ -11,7 +11,7 @@ from architecture.core import (  # noqa: E402
     function_duplication, rust_syntax, source_quality, symbol_quality, workspace,
 )
 from architecture.core.contracts import parity_contract  # noqa: E402
-from architecture.core.inventory import repository_inventory  # noqa: E402
+from architecture.core.inventory import line_endings, repository_inventory  # noqa: E402
 from architecture.firmware import (  # noqa: E402
     firmware_controllers, firmware_runtime, firmware_services, firmware_state, firmware_workflows,
 )
@@ -27,7 +27,7 @@ from architecture.web import (  # noqa: E402
 )
 
 CHECKS = (
-    repository_inventory, branding, native_entrypoints, toolchain_policy, workspace, dependency_boundaries, rust_syntax,
+    repository_inventory, line_endings, branding, native_entrypoints, toolchain_policy, workspace, dependency_boundaries, rust_syntax,
     source_quality, offline_protocols, offline_portability, wasm_api, online,
     online_paths, firmware_screens, firmware_controllers, source_integrity,
     account_key, wallet_session, firmware_workflows, firmware_display,

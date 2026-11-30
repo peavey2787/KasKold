@@ -2851,6 +2851,7 @@ F	qa/checks/architecture/core/dependency_boundaries.py
 F	qa/checks/architecture/core/duplication.py
 F	qa/checks/architecture/core/function_duplication.py
 F	qa/checks/architecture/core/inventory/__init__.py
+F	qa/checks/architecture/core/inventory/line_endings.py
 F	qa/checks/architecture/core/inventory/repository_inventory.py
 F	qa/checks/architecture/core/quality_ownership.py
 F	qa/checks/architecture/core/rust_syntax.py
@@ -3399,6 +3400,7 @@ F	qa/tests/tooling/policy/test_security_hardening.py
 F	qa/tests/tooling/policy/test_typescript_toolchain.py
 F	qa/tests/tooling/workspace/test_architecture_generated_web_pkg.py
 F	qa/tests/tooling/workspace/test_architecture_imports.py
+F	qa/tests/tooling/workspace/test_line_endings.py
 F	qa/tests/tooling/workspace/test_master_launcher.py
 F	qa/tests/tooling/workspace/test_parity_contract.py
 F	qa/tests/tooling/workspace/test_platform_script_wrappers.py

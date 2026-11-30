@@ -1845,6 +1845,14 @@
       "commands": [
         "make qa"
       ],
+      "path": "qa/tests/tooling/workspace/test_line_endings.py",
+      "role": "test",
+      "step": "unit.repository-python-qa"
+    },
+    {
+      "commands": [
+        "make qa"
+      ],
       "path": "qa/tests/tooling/workspace/test_master_launcher.py",
       "role": "test",
       "step": "unit.repository-python-qa"

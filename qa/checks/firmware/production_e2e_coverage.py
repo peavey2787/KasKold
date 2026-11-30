@@ -519,14 +519,14 @@ def main() -> int:
     if args.write_baseline:
         payload = {"schema": 1, "board": "m5stack-cores3", "surface": discover_surface(ROOT)}
         (ROOT / BASELINE).parent.mkdir(parents=True, exist_ok=True)
-        (ROOT / BASELINE).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n")
+        (ROOT / BASELINE).write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
         print(f"WROTE: {BASELINE}")
 
     manifest, errors = build_manifest(ROOT)
     if args.write:
         ui_graph.write_outputs(ROOT)
         (ROOT / MANIFEST).parent.mkdir(parents=True, exist_ok=True)
-        (ROOT / MANIFEST).write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+        (ROOT / MANIFEST).write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
         print(f"WROTE: {MANIFEST}")
     else:
         errors.extend(ui_graph.stale_outputs(ROOT))

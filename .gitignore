@@ -37,9 +37,14 @@ __pycache__/
 Thumbs.db
 *~
 
-# Mobile release signing secrets
+# Release signing secrets: mobile keystores, the firmware release key
+# (gen-keypair's dev_signing_key.bin) and any PEM or raw key file
 *.jks
 *.keystore
+*.pem
+*.key
+dev_signing_key.bin
+production_release_pubkey.rs
 
 # Nested build output
 **/target/
