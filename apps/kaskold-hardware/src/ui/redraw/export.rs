@@ -21,6 +21,14 @@ fn draw_kpub_export(ad: &crate::runtime::data::AppData, boot_display: &mut displ
         boot_display.draw_tx_error_screen("Account key unavailable", "Wallet key could not be derived");
         return;
     }
+    if ad.export.holds_hidden_key_watch_key() {
+        if ad.export.watch_key_needs_warning() {
+            boot_display.draw_hidden_key_watch_warning();
+        } else {
+            boot_display.draw_qr_screen(&ad.export.kpub_data[..ad.export.kpub_len]);
+        }
+        return;
+    }
     let mut payload = [0u8; offline_signer::derivation::xpub::XPUB_PAYLOAD_LEN];
     if offline_signer::derivation::xpub::decode_kpub_or_xpub(&ad.export.kpub_data[..ad.export.kpub_len], &mut payload)
         .is_err()
@@ -60,11 +68,7 @@ fn draw_address(ad: &mut crate::runtime::data::AppData, boot_display: &mut displ
     }
     if ad.qr.scan.address_length > 0 {
         let addr = core::str::from_utf8(&ad.qr.scan.address[..ad.qr.scan.address_length]).unwrap_or("(invalid)");
-        let title = match (ad.qr.scan.address_hidden_key, ad.qr.scan.address_valid) {
-            (true, _) => "HIDDEN ADDRESS",
-            (false, true) => "SCANNED ADDRESS",
-            (false, false) => "ADDRESS (INVALID)",
-        };
+        let title = if ad.qr.scan.address_valid { "SCANNED ADDRESS" } else { "ADDRESS (INVALID)" };
         boot_display.draw_titled_address_screen(addr, title, ad.qr.scan.address_valid);
         return;
     }
@@ -74,12 +78,9 @@ fn draw_address(ad: &mut crate::runtime::data::AppData, boot_display: &mut displ
         return;
     };
     let mut address_buffer = [0u8; offline_signer::address::MAX_ADDR_LEN];
-    let address = offline_signer::address::encode_address_str_for_network(
-        &model.public_key,
-        offline_signer::address::AddressType::P2pk,
-        ad.wallet.seeds.seed_mgr.network().kaspa_network(),
-        &mut address_buffer,
-    );
+    let length =
+        crate::wallet::receive_address::encode(&ad.wallet.seeds.seed_mgr, &model.public_key, &mut address_buffer);
+    let address = core::str::from_utf8(&address_buffer[..length]).unwrap_or("");
     if model.partial_update {
         boot_display.update_address_content(address, model.index.unwrap_or(0), model.is_change);
         ad.wallet.addresses.partial_redraw = false;
@@ -107,12 +108,8 @@ fn draw_address_qr(ad: &crate::runtime::data::AppData, boot_display: &mut displa
         return;
     };
     let mut address_buffer = [0u8; offline_signer::address::MAX_ADDR_LEN];
-    let length = offline_signer::address::encode_address_for_network(
-        &model.public_key,
-        offline_signer::address::AddressType::P2pk,
-        ad.wallet.seeds.seed_mgr.network().kaspa_network(),
-        &mut address_buffer,
-    );
+    let length =
+        crate::wallet::receive_address::encode(&ad.wallet.seeds.seed_mgr, &model.public_key, &mut address_buffer);
     boot_display.draw_qr_screen(&address_buffer[..length]);
 }
 

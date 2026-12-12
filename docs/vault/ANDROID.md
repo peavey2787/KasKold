@@ -10,7 +10,8 @@ Security properties enforced by source/QA include:
 - wallet creation/restoration/signing in the Rust `vault-runtime`/`hot-wallet` boundary;
 - persistence writes only the authenticated Rust `KVI1` multi-wallet inventory envelope; each slot is independently sealed as typed `KHV3` custody state, while `KHV2` and legacy `KHV1` ciphertext remain readable as one-wallet migration inputs;
 - a random 256-bit platform wrapping key is protected by a non-exportable Android Keystore AES-GCM key;
-- explicit scan → transaction review → approve/reject → signed-response state transitions.
+- explicit scan → transaction review → approve/reject → signed-response state transitions;
+- a signed response is shown only after the record of signed input amounts ([air-gap model](AIR_GAP_MODEL.md)) is saved to `vault-input-claims-v1.bin`, which is replaced whole like the saved wallets; erasing saved wallets keeps it.
 
 The Android build compiles `vault-runtime` as a Rust static library and links it through a small NDK JNI shim. The JNI surface has no seed/private-key accessor.
 

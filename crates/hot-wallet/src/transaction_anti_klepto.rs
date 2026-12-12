@@ -6,7 +6,7 @@
 //! reveal can finalize those exact signatures.
 
 use offline_signer::{
-    derivation::bip32,
+    derivation::{bip32, kip22},
     transaction::{kspt, model::Transaction},
 };
 use zeroize::Zeroize;
@@ -152,15 +152,34 @@ impl HotWallet {
         session_id: &[u8; shared_signer::anti_klepto::SESSION_ID_LEN],
         host_secret: &[u8; 32],
     ) -> Result<(), HotWalletError> {
-        let mut account = bip32::derive_account_key(self.seed_bytes()?)?;
-        let result = finalize_account_anti_klepto(
+        // A recovery phrase signs standard, BIP45 multisig and hidden-key
+        // (KIP-22) inputs, so it finalizes with all three of its accounts.
+        let seed = self.seed_bytes()?;
+        let account = bip32::derive_account_key(seed)?;
+        let multisig = bip32::derive_multisig_account_key(seed, 0)?;
+        let hidden_key = kip22::derive_account_key(seed, 0)?;
+        let mut raw = [
+            (account.to_raw(), true),
+            (multisig.to_raw(), true),
+            (hidden_key.to_raw(), true),
+        ];
+        let sets = kspt::AccountSets {
+            accounts: &raw[..1],
+            multisig: &raw[1..2],
+            hidden_key: &raw[2..],
+        };
+        let result = kspt::finalize_account_set_signatures(
             transaction,
-            &account,
+            sets,
             initial_counts,
             session_id,
             host_secret,
-        );
-        account.zeroize();
+        )
+        .map(|_| ())
+        .map_err(HotWalletError::from);
+        for (key, _) in &mut raw {
+            key.zeroize();
+        }
         result
     }
 }

@@ -5,10 +5,10 @@
     "apps/kaskold-hardware/src/runtime/navigation/ui_graph/states.rs",
     "apps/kaskold-hardware/src/runtime/navigation/ui_graph/menus.rs"
   ],
-  "state_count": 172,
+  "state_count": 173,
   "menu_count": 15,
-  "menu_item_count": 64,
-  "unique_menu_label_count": 58,
+  "menu_item_count": 63,
+  "unique_menu_label_count": 57,
   "operation_menu_item_count": 3,
   "operation_kinds": [
     "ConnectCompanion",
@@ -29,6 +29,13 @@
       "kind": "Choice",
       "entry": "SeedList",
       "back": "workflow-specific"
+    },
+    {
+      "state": "AddressTypeChoice",
+      "owner": "Onboarding",
+      "kind": "Choice",
+      "entry": "StorageRecoveryAcknowledgement",
+      "back": "StorageRecoveryAcknowledgement"
     },
     {
       "state": "AddrIndexPicker",
@@ -1070,8 +1077,8 @@
       "state": "StorageFinalizeChoice",
       "owner": "Onboarding",
       "kind": "Choice",
-      "entry": "StorageRecoveryAcknowledgement",
-      "back": "StorageRecoveryAcknowledgement"
+      "entry": "AddressTypeChoice",
+      "back": "AddressTypeChoice"
     },
     {
       "state": "StorageProtectionChoice",
@@ -1458,14 +1465,6 @@
         },
         {
           "index": 4,
-          "label": "Hidden Key Addr",
-          "action": "wallet.advanced.kip22_address",
-          "destination": "ShowAddress",
-          "guard": "mnemonic_wallet",
-          "operation": null
-        },
-        {
-          "index": 5,
           "label": "kpub to SD",
           "action": "wallet.advanced.kpub_sd",
           "destination": "SdKpubFilename",
@@ -1849,7 +1848,6 @@
     "Export Key",
     "Factory Reset",
     "Firmware Update",
-    "Hidden Key Addr",
     "Import Raw Key",
     "Inspect",
     "Install from SD",

@@ -5,7 +5,7 @@
 
 use wasm_bindgen::prelude::*;
 
-use super::{json, vault_error, CreationResponse, VAULT};
+use super::{creation_response, vault_error, VAULT};
 
 #[wasm_bindgen]
 pub fn kaskold_vault_creation_flow() -> String {
@@ -30,9 +30,7 @@ pub fn kaskold_vault_create_with_entropy(
                 passphrase,
             )
             .map_err(vault_error)?;
-        json(&CreationResponse {
-            recovery_phrase: created.recovery_phrase.to_string(),
-        })
+        creation_response(&created)
     })
 }
 
@@ -49,9 +47,7 @@ pub fn kaskold_vault_add_create_with_entropy(
             .borrow_mut()
             .add_wallet_with_additive_entropy(word_count, &dice_rolls, touch_transcript, passphrase)
             .map_err(vault_error)?;
-        json(&CreationResponse {
-            recovery_phrase: created.recovery_phrase.to_string(),
-        })
+        creation_response(&created)
     })
 }
 

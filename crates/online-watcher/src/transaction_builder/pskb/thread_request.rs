@@ -18,7 +18,15 @@ use super::{
 #[cfg(any(test, target_arch = "wasm32"))]
 use super::{thread_input::parse_thread_utxo, topup_policy_for};
 #[cfg(any(test, target_arch = "wasm32"))]
-use kaspa_portal::transaction::builder::GlobalThreadTopupRequest;
+use crate::account::bip32::WalletData;
+#[cfg(any(test, target_arch = "wasm32"))]
+use kaspa_portal::transaction::{
+    builder::{
+        planning::wallet_coins::{wallet_input_shape, wallet_inputs},
+        GlobalThreadTopupRequest,
+    },
+    mass::CovenantFeeShape,
+};
 
 pub(crate) struct WithdrawalBuildRequest<'a> {
     pub family: GlobalThreadFamily,
@@ -157,22 +165,28 @@ pub(crate) struct PreparedTopup {
     pub thread_amount: u64,
     pub wallet_total: u64,
     pub continuation: u64,
+    pub fee: u64,
     pub csv_sequence: u64,
     pub covenant_id: [u8; 32],
 }
 
+/// Fold `selected` wallet coins into the thread. The fee is priced here from
+/// the inputs actually spent, in the wallet's own input format, so a
+/// hidden-key wallet pays for its longer signature scripts.
 #[cfg(any(test, target_arch = "wasm32"))]
 pub(crate) fn build_topup(
     material: TopupMaterial,
+    wallet: &WalletData,
     selected: Vec<UtxoEntry>,
-    fee: u64,
 ) -> Result<PreparedTopup, String> {
     let selected_count = selected.len();
     let thread_amount = material.thread_utxo.amount;
+    let fee = topup_fee(wallet, selected_count, material.redeem_script.len())?;
+    let inputs = wallet_inputs(wallet, selected)?;
     let planned = PskbApi
         .plan_global_thread_topup(GlobalThreadTopupRequest {
             thread_utxo: material.thread_utxo,
-            wallet_utxos: &selected,
+            wallet_inputs: &inputs,
             covenant_script_public_key: &material.covenant_script,
             redeem_script: &material.redeem_script,
             covenant_id: &material.covenant_id,
@@ -189,7 +203,21 @@ pub(crate) fn build_topup(
         thread_amount,
         wallet_total: planned.wallet_total,
         continuation: planned.continuation,
+        fee,
         csv_sequence: material.csv_sequence,
         covenant_id: material.covenant_id,
     })
+}
+
+#[cfg(any(test, target_arch = "wasm32"))]
+fn topup_fee(wallet: &WalletData, wallet_inputs: usize, redeem_len: usize) -> Result<u64, String> {
+    let count = |value: usize| u64::try_from(value).map_err(|error| error.to_string());
+    CovenantFeeShape {
+        wallet_inputs: count(wallet_inputs)?,
+        wallet_input: wallet_input_shape(wallet),
+        redeem_bytes: count(redeem_len)?,
+        payload_bytes: 0,
+        binding_bytes: 32,
+    }
+    .calculate()
 }

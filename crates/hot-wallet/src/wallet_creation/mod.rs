@@ -3,6 +3,7 @@ use crate::{
     HotWalletError, RecoveryMaterial, MAX_BIP39_PASSPHRASE_LEN,
 };
 use offline_signer::{derivation::bip39::Seed, transaction::model::MultisigStore, OfflineSigner};
+use shared_signer::address_scheme::AddressScheme;
 use shared_signer::seed_entropy::{mix_additive_dice, mix_additive_touch_transcript};
 use zeroize::{Zeroize, Zeroizing};
 
@@ -116,6 +117,7 @@ fn created_wallet(seed: Seed, recovery: RecoveryMaterial, phrase: String) -> Cre
             raw_key: None,
             recovery: Some(recovery),
             multisig_store: MultisigStore::new(),
+            address_scheme: AddressScheme::Standard,
         },
         recovery_phrase: Zeroizing::new(phrase),
     }

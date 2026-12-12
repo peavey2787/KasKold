@@ -20,6 +20,8 @@ pub enum AppState {
     },
     RestoreWord12Detected,
     StorageRecoveryAcknowledgement,
+    /// Hidden-key (KIP-22) or standard addresses for a new recovery-phrase wallet.
+    AddressTypeChoice,
     StorageFinalizeChoice,
     StorageProtectionChoice, // User credential or device-only encrypted persistence.
     StorageCredentialType,   // Credential class for encrypted persistence.

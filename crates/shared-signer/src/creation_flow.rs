@@ -21,14 +21,16 @@ pub enum CreationStage {
     PassphraseEntry = 8,
     SeedBackup = 9,
     RecoveryAcknowledgement = 10,
-    StorageFinalize = 11,
-    StorageProtection = 12,
-    CredentialType = 13,
-    CredentialEntry = 14,
-    Complete = 15,
+    /// Standard or hidden-key (KIP-22) addresses; hidden-key is the default.
+    AddressType = 11,
+    StorageFinalize = 12,
+    StorageProtection = 13,
+    CredentialType = 14,
+    CredentialEntry = 15,
+    Complete = 16,
 }
 
-pub const CREATION_STAGE_ORDER: [CreationStage; 16] = [
+pub const CREATION_STAGE_ORDER: [CreationStage; 17] = [
     CreationStage::WalletName,
     CreationStage::WordCount,
     CreationStage::DiceChoice,
@@ -40,6 +42,7 @@ pub const CREATION_STAGE_ORDER: [CreationStage; 16] = [
     CreationStage::PassphraseEntry,
     CreationStage::SeedBackup,
     CreationStage::RecoveryAcknowledgement,
+    CreationStage::AddressType,
     CreationStage::StorageFinalize,
     CreationStage::StorageProtection,
     CreationStage::CredentialType,
@@ -47,7 +50,7 @@ pub const CREATION_STAGE_ORDER: [CreationStage; 16] = [
     CreationStage::Complete,
 ];
 
-const CREATION_STAGE_NAMES: [&str; 16] = [
+const CREATION_STAGE_NAMES: [&str; 17] = [
     "WalletNameEntry",
     "StorageSeedWordCountChoice",
     "StorageSeedDiceChoice",
@@ -59,6 +62,7 @@ const CREATION_STAGE_NAMES: [&str; 16] = [
     "PassphraseEntry",
     "SeedBackup",
     "StorageRecoveryAcknowledgement",
+    "AddressTypeChoice",
     "StorageFinalizeChoice",
     "StorageProtectionChoice",
     "StorageCredentialType",
@@ -129,6 +133,11 @@ pub const fn after_seed_backup() -> CreationStage {
 }
 
 pub const fn after_recovery_acknowledgement() -> CreationStage {
+    CreationStage::AddressType
+}
+
+/// A restored recovery phrase is asked the same question before storage.
+pub const fn after_address_type() -> CreationStage {
     CreationStage::StorageFinalize
 }
 

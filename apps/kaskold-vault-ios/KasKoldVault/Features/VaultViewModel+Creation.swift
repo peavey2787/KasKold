@@ -135,7 +135,19 @@ extension VaultViewModel {
         createFromCreationSession(passphrase: value)
     }
 
-    func acknowledgeCreationBackup() { screen = .creationStorageFinalize }
+    func acknowledgeCreationBackup() { screen = .addressType(.creationStorageFinalize) }
+
+    /// Restored words are asked the address type they already used; new words are recommended one.
+    var restoringWallet: Bool { creationSession == nil }
+
+    /// A new wallet is saved only once its storage is chosen, so only a restored one is saved here.
+    func chooseAddressType(hiddenKey: Bool, next: Screen) {
+        perform(returnTo: .addressType(next)) {
+            _ = try runtime.workflowText("set_address_type", input: ["hiddenKey": hiddenKey])
+            if restoringWallet { try persistUnlocked() }
+            return next
+        }
+    }
 
     func creationStorageChoice(save: Bool) {
         if save { screen = .creationStorageProtection }

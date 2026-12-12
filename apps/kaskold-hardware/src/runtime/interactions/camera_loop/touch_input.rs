@@ -7,16 +7,7 @@ use super::AppData;
 /// The event loop is the sole touch transport/gesture owner. Camera capture
 /// code never polls the touchscreen directly.
 pub(crate) fn route_camera_back(ad: &mut AppData) {
-    if ad.signing.multisig.creating.n > 0
-        && ad.signing.multisig.draft == crate::runtime::data::MultisigDraft::Assembling
-    {
-        let mut key_idx = 0u8;
-        for index in 0..ad.signing.multisig.creating.n {
-            if ad.signing.multisig.creating.slot_empty(index as usize) {
-                key_idx = index;
-                break;
-            }
-        }
+    if let Some(key_idx) = ad.signing.multisig.assembling_key() {
         crate::runtime::effects::route(ad, crate::runtime::navigation::route!(MultisigAddKey { key_idx }));
     } else if ad.signing.covenant.phase.awaiting_reveal() {
         ad.signing.covenant.reset();

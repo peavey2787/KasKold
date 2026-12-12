@@ -9,6 +9,7 @@ fn native_wallet_fetch_boundary_is_not_a_successful_empty_selection() {
         change_addresses: Vec::new(),
         next_receive_index: 0,
         next_change_index: 0,
+        ..crate::account::bip32::WalletData::default()
     };
     assert_eq!(
         ready(fetch_selected_wallet_utxos("ws://unused", &wallet, ""))

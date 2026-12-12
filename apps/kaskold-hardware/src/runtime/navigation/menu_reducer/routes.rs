@@ -76,8 +76,7 @@ fn wallet_advanced(state: AppState, index: u8) -> Option<AppState> {
         (WalletAdvancedMenu, 1) => SignMsgChoice,
         (WalletAdvancedMenu, 2) => CommitRevealType,
         (WalletAdvancedMenu, 3) => DecryptSecretScan,
-        (WalletAdvancedMenu, 4) => ShowAddress,
-        (WalletAdvancedMenu, 5) => SdKpubFilename,
+        (WalletAdvancedMenu, 4) => SdKpubFilename,
         _ => return None,
     })
 }

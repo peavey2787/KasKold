@@ -3,6 +3,7 @@
 #[cfg(test)]
 extern crate std;
 
+pub mod address_scheme;
 pub mod covenant_backup;
 pub mod creation_flow;
 pub mod credential_policy;

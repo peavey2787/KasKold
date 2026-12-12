@@ -25,6 +25,7 @@ fn wallet() -> WalletData {
         )],
         next_receive_index: 0,
         next_change_index: 0,
+        ..WalletData::default()
     }
 }
 

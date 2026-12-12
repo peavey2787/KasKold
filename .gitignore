@@ -3,9 +3,6 @@
 /release/
 /release.tmp.[0-9]*/
 
-# QA generated state
-/qa/fuzz/Cargo.lock
-
 # Generated web/runtime dependencies
 **/node_modules/
 /apps/kaskold-companion-web/web/pkg/

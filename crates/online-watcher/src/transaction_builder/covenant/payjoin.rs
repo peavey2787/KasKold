@@ -1,21 +1,57 @@
+//! PayJoin claims: the beneficiary spends the covenant together with coins of
+//! its own wallet, so the transaction mixes distinct script owners.
+
 use super::{
     execution::{execution_for, SpendPath},
     redeem::{decode_redeem_script, require_redeem_for_address},
 };
 use crate::{
-    account::{address, utxo::UtxoEntry},
-    network,
+    account::{address, bip32::WalletData, utxo::UtxoEntry},
+    network::queries::utxos::fetch_for_address,
+    serialization::input::parse_json,
     transaction_builder::pskb::{
-        encode_wire, CovenantInputPolicy, PskbGlobalPlan, PskbInputPlan, PskbOutputPlan, PskbPlan,
+        encode_wire, CovenantExecution, CovenantInputPolicy, PskbGlobalPlan, PskbInputPlan,
+        PskbOutputPlan, PskbPlan,
     },
+};
+use kaspa_portal::{
+    transaction::{
+        builder::{
+            model::PlannedInput,
+            planning::{
+                amounts::{storage_mass_estimate, utxo_plurality},
+                wallet_coins::{wallet_input_shape, wallet_inputs, with_address_siblings},
+            },
+        },
+        mass::{SignedInputShape, MAX_STORAGE_MASS},
+    },
+    wallet::account::AddressFormat,
 };
 
 const MAX_COVENANT_INPUTS: usize = 4;
+
+/// What the beneficiary asks for: the covenant to claim, where to pay it,
+/// and the wallet address whose coins join the claim.
+pub(crate) struct ClaimRequest<'a> {
+    pub(crate) covenant_address: &'a str,
+    pub(crate) destination_address: &'a str,
+    pub(crate) redeem_script_hex: &'a str,
+    pub(crate) wallet_json: &'a str,
+    pub(crate) mixing_address: &'a str,
+    pub(crate) requested_fee: u64,
+}
+
+/// The coins a claim spends: covenant coins and the wallet's mixing coins.
+pub(crate) struct ClaimCoins {
+    pub(crate) covenant: Vec<UtxoEntry>,
+    pub(crate) mixing: Vec<UtxoEntry>,
+}
 
 pub(crate) struct PayjoinClaim {
     pub(crate) wire: String,
     pub(crate) input_count: usize,
     pub(crate) covenant_input_count: usize,
+    pub(crate) wallet_input_count: usize,
     pub(crate) total: u64,
     pub(crate) send: u64,
     pub(crate) change: u64,
@@ -23,58 +59,35 @@ pub(crate) struct PayjoinClaim {
 }
 
 pub(crate) async fn create(
-    covenant_address: &str,
-    destination_address: &str,
-    redeem_script_hex: &str,
-    mixing_address: &str,
-    requested_fee: u64,
+    request: &ClaimRequest<'_>,
     websocket_url: &str,
 ) -> Result<PayjoinClaim, String> {
-    let covenant = fetch_covenant_utxos(websocket_url, covenant_address).await?;
-    let mixing = fetch_smallest_mixing_utxo(websocket_url, mixing_address).await?;
-    let claim = build_claim(
-        covenant_address,
-        destination_address,
-        redeem_script_hex,
-        mixing_address,
-        requested_fee,
-        covenant,
-        mixing,
-    )?;
-    Ok(claim)
+    let covenant = fetch_covenant_utxos(websocket_url, request.covenant_address).await?;
+    let mixing = fetch_for_address(websocket_url, request.mixing_address).await?;
+    build_claim(request, ClaimCoins { covenant, mixing })
 }
 
 pub(crate) fn build_claim(
-    covenant_address: &str,
-    destination_address: &str,
-    redeem_script_hex: &str,
-    mixing_address: &str,
-    requested_fee: u64,
-    covenant_utxos: Vec<UtxoEntry>,
-    mixing_utxo: UtxoEntry,
+    request: &ClaimRequest<'_>,
+    coins: ClaimCoins,
 ) -> Result<PayjoinClaim, String> {
-    if covenant_utxos.is_empty() {
-        return Err("No UTXOs at covenant address".to_string());
-    }
-    let redeem_script = decode_redeem_script(redeem_script_hex)?;
-    require_redeem_for_address(covenant_address, &redeem_script)?;
-    let amounts = calculate_amounts(&covenant_utxos, &mixing_utxo, requested_fee)?;
-    let scripts = Scripts::new(covenant_address, destination_address, mixing_address)?;
-    let inputs = build_inputs(&covenant_utxos, &mixing_utxo, &scripts, &redeem_script)?;
+    let plan = ClaimPlan::new(request, coins)?;
+    let inputs = build_inputs(&plan.covenant, &plan.wallet.inputs);
     let input_count = inputs.len();
     let wire = encode_wire(&PskbPlan {
         global: PskbGlobalPlan::standard(),
         inputs,
-        outputs: build_outputs(&scripts, amounts.send, amounts.change),
+        outputs: build_outputs(&plan.wallet, &plan.destination, &plan.amounts),
     })?;
     Ok(PayjoinClaim {
         wire,
         input_count,
-        covenant_input_count: covenant_utxos.len(),
-        total: amounts.total,
-        send: amounts.send,
-        change: amounts.change,
-        fee: amounts.fee,
+        covenant_input_count: plan.covenant.coins.len(),
+        wallet_input_count: plan.wallet.inputs.len(),
+        total: plan.amounts.total,
+        send: plan.amounts.send,
+        change: plan.amounts.change,
+        fee: plan.amounts.fee,
     })
 }
 
@@ -82,7 +95,7 @@ pub(crate) async fn fetch_covenant_utxos(
     websocket_url: &str,
     address: &str,
 ) -> Result<Vec<UtxoEntry>, String> {
-    let mut utxos = network::queries::utxos::fetch_for_address(websocket_url, address).await?;
+    let mut utxos = fetch_for_address(websocket_url, address).await?;
     if utxos.is_empty() {
         return Err("No UTXOs at covenant address".to_string());
     }
@@ -91,15 +104,101 @@ pub(crate) async fn fetch_covenant_utxos(
     Ok(utxos)
 }
 
-pub(crate) async fn fetch_smallest_mixing_utxo(
-    websocket_url: &str,
-    address: &str,
-) -> Result<UtxoEntry, String> {
-    network::queries::utxos::fetch_for_address(websocket_url, address)
-        .await?
-        .into_iter()
+/// A verified claim: both sides, where the claim pays, and how much.
+struct ClaimPlan {
+    covenant: CovenantSide,
+    wallet: WalletSide,
+    destination: Vec<u8>,
+    amounts: ClaimAmounts,
+}
+
+impl ClaimPlan {
+    fn new(request: &ClaimRequest<'_>, coins: ClaimCoins) -> Result<Self, String> {
+        let covenant = CovenantSide::new(request, coins.covenant)?;
+        let wallet = WalletSide::new(request, coins.mixing)?;
+        let destination = address::address_to_script_pubkey(request.destination_address)?;
+        let compute_fee = required_fee(covenant.coins.len(), wallet.inputs.len(), wallet.shape)?;
+        let amounts = settle_amounts(
+            &covenant,
+            &wallet,
+            &destination,
+            compute_fee.max(request.requested_fee),
+        )?;
+        Ok(Self {
+            covenant,
+            wallet,
+            destination,
+            amounts,
+        })
+    }
+}
+
+/// The covenant coins and the beneficiary path that unlocks them.
+struct CovenantSide {
+    coins: Vec<UtxoEntry>,
+    script: Vec<u8>,
+    redeem_script: Vec<u8>,
+    execution: CovenantExecution,
+}
+
+impl CovenantSide {
+    fn new(request: &ClaimRequest<'_>, coins: Vec<UtxoEntry>) -> Result<Self, String> {
+        if coins.is_empty() {
+            return Err("No UTXOs at covenant address".to_string());
+        }
+        let redeem_script = decode_redeem_script(request.redeem_script_hex)?;
+        require_redeem_for_address(request.covenant_address, &redeem_script)?;
+        Ok(Self {
+            execution: execution_for(&redeem_script, SpendPath::Key(1))?,
+            script: address::address_to_script_pubkey(request.covenant_address)?,
+            coins,
+            redeem_script,
+        })
+    }
+}
+
+/// The wallet's mixing coins as signed inputs, and where its change goes.
+struct WalletSide {
+    inputs: Vec<PlannedInput>,
+    shape: SignedInputShape,
+    change: Vec<u8>,
+}
+
+impl WalletSide {
+    fn new(request: &ClaimRequest<'_>, at_address: Vec<UtxoEntry>) -> Result<Self, String> {
+        let wallet: WalletData = parse_json(request.wallet_json, "Bad wallet JSON")?;
+        let change = change_address(&wallet, request.mixing_address)?;
+        Ok(Self {
+            change: address::address_to_script_pubkey(change)?,
+            inputs: wallet_inputs(&wallet, mixing_coins(&wallet, at_address)?)?,
+            shape: wallet_input_shape(&wallet),
+        })
+    }
+}
+
+/// The smallest coin at the mixing address, plus every other coin there when
+/// the wallet is hidden-key: spending one reveals the address's key.
+fn mixing_coins(wallet: &WalletData, at_address: Vec<UtxoEntry>) -> Result<Vec<UtxoEntry>, String> {
+    let smallest = at_address
+        .iter()
         .min_by_key(|utxo| utxo.amount)
-        .ok_or("No UTXOs at your address for mixing — PayJoin requires your own inputs".to_string())
+        .cloned()
+        .ok_or("No UTXOs at your address for mixing — PayJoin requires your own inputs")?;
+    Ok(with_address_siblings(wallet, vec![smallest], &at_address))
+}
+
+/// Where the wallet's change goes: back to the mixing address for a standard
+/// wallet, and to a fresh change address for a hidden-key wallet, whose
+/// mixing address has just revealed its key.
+fn change_address<'a>(wallet: &'a WalletData, mixing_address: &'a str) -> Result<&'a str, String> {
+    if wallet.format == AddressFormat::Standard {
+        return Ok(mixing_address);
+    }
+    wallet
+        .change_addresses
+        .get(wallet.next_change_index)
+        .map(String::as_str)
+        .ok_or_else(|| "No more change addresses. Extend the wallet's addresses.".to_string())
 }
 
 struct ClaimAmounts {
@@ -109,42 +208,84 @@ struct ClaimAmounts {
     fee: u64,
 }
 
-fn calculate_amounts(
-    covenant_utxos: &[UtxoEntry],
-    mixing_utxo: &UtxoEntry,
-    requested_fee: u64,
+/// Each pass raises the fee to pay for the storage mass of the outputs the
+/// previous fee left. Near storage-dust the steps shrink, so the bound is
+/// generous; every pass is arithmetic only.
+const MAX_FEE_PASSES: usize = 256;
+
+/// The amounts once the fee pays for both the compute mass (`floor`) and the
+/// KIP-9 storage mass of the outputs it leaves, as Portal prices other sends.
+fn settle_amounts(
+    covenant: &CovenantSide,
+    wallet: &WalletSide,
+    destination: &[u8],
+    floor: u64,
 ) -> Result<ClaimAmounts, String> {
-    let covenant_total = covenant_utxos.iter().try_fold(0u64, |total, utxo| {
-        total
-            .checked_add(utxo.amount)
-            .ok_or("Covenant balance overflows u64".to_string())
-    })?;
+    let mut fee = floor;
+    for _ in 0..MAX_FEE_PASSES {
+        let amounts = calculate_amounts(covenant, wallet, fee)?;
+        let storage_fee = storage_mass(covenant, wallet, destination, &amounts)?
+            .checked_mul(FEE_PER_MASS)
+            .ok_or("PayJoin fee overflow")?;
+        if storage_fee <= fee {
+            return Ok(amounts);
+        }
+        fee = storage_fee;
+    }
+    Err("PayJoin storage-mass fee did not settle".to_string())
+}
+
+/// The claim's KIP-9 storage mass; an output small enough to push it past
+/// the consensus limit is refused here rather than by the node.
+fn storage_mass(
+    covenant: &CovenantSide,
+    wallet: &WalletSide,
+    destination: &[u8],
+    amounts: &ClaimAmounts,
+) -> Result<u64, String> {
+    let inputs = covenant
+        .coins
+        .iter()
+        .chain(wallet.inputs.iter().map(|input| &input.utxo))
+        .map(|utxo| {
+            let plurality =
+                utxo_plurality(utxo.script_public_key.len(), utxo.covenant_id.is_some());
+            (utxo.amount, plurality)
+        })
+        .collect::<Vec<_>>();
+    let outputs = build_outputs(wallet, destination, amounts)
+        .iter()
+        .map(|output| {
+            let plurality = utxo_plurality(output.script_public_key.len(), false);
+            (output.amount, plurality)
+        })
+        .collect::<Vec<_>>();
+    within_storage_mass_limit(storage_mass_estimate(&inputs, &outputs)?)
+}
+
+/// A storage mass the network accepts; consensus allows exactly the maximum.
+fn within_storage_mass_limit(mass: u64) -> Result<u64, String> {
+    if mass > MAX_STORAGE_MASS {
+        return Err("PayJoin would leave an output too small to spend (storage mass)".to_string());
+    }
+    Ok(mass)
+}
+
+fn calculate_amounts(
+    covenant: &CovenantSide,
+    wallet: &WalletSide,
+    fee: u64,
+) -> Result<ClaimAmounts, String> {
+    let covenant_total = sum(&covenant.coins).ok_or("Covenant balance overflows u64")?;
+    let mixing_total =
+        sum(wallet.inputs.iter().map(|input| &input.utxo)).ok_or("Mixing balance overflows u64")?;
     let total = covenant_total
-        .checked_add(mixing_utxo.amount)
-        .ok_or("PayJoin total overflows u64".to_string())?;
-    let input_count = covenant_utxos
-        .len()
-        .checked_add(1)
-        .ok_or("PayJoin input count overflow".to_string())?;
-    let fee = requested_fee.max(required_fee(input_count)?);
+        .checked_add(mixing_total)
+        .ok_or("PayJoin total overflows u64")?;
     if total <= fee {
         return Err("Balance too low to cover fee".to_string());
     }
-    let covenant_fee = fee
-        .checked_mul(3)
-        .ok_or("PayJoin fee split overflow".to_string())?
-        / 4;
-    let mixing_fee = fee
-        .checked_sub(covenant_fee)
-        .ok_or("PayJoin fee split underflow".to_string())?;
-    let send = covenant_total
-        .checked_sub(covenant_fee)
-        .filter(|value| *value > 0)
-        .ok_or("Covenant balance too low".to_string())?;
-    let change = mixing_utxo
-        .amount
-        .checked_sub(mixing_fee)
-        .ok_or("Mixing UTXO is too small to cover its fee share".to_string())?;
+    let (send, change) = split_fee(covenant_total, mixing_total, fee)?;
     Ok(ClaimAmounts {
         total,
         send,
@@ -153,69 +294,91 @@ fn calculate_amounts(
     })
 }
 
-fn required_fee(input_count: usize) -> Result<u64, String> {
-    let input_count = input_count as u64;
-    let compute_mass = input_count
-        .checked_mul(1_300)
-        .and_then(|value| value.checked_add(429))
+/// The covenant pays three quarters of the fee and the wallet's coins the
+/// rest; what remains goes to the destination and back as change.
+fn split_fee(covenant_total: u64, mixing_total: u64, fee: u64) -> Result<(u64, u64), String> {
+    let covenant_fee = fee.checked_mul(3).ok_or("PayJoin fee split overflow")? / 4;
+    let mixing_fee = fee
+        .checked_sub(covenant_fee)
+        .ok_or("PayJoin fee split underflow")?;
+    let send = covenant_total
+        .checked_sub(covenant_fee)
+        .filter(|value| *value > 0)
+        .ok_or("Covenant balance too low")?;
+    let change = mixing_total
+        .checked_sub(mixing_fee)
+        .ok_or("Mixing coins are too small to cover their fee share")?;
+    Ok((send, change))
+}
+
+fn sum<'a>(utxos: impl IntoIterator<Item = &'a UtxoEntry>) -> Option<u64> {
+    utxos
+        .into_iter()
+        .try_fold(0u64, |total, utxo| total.checked_add(utxo.amount))
+}
+
+/// Compute mass per covenant or P2PK input; a wallet input pays for its
+/// longer signature script on top.
+const MASS_PER_INPUT: u64 = 1_300;
+const BASE_MASS: u64 = 429;
+const FEE_PER_MASS: u64 = 115;
+
+fn required_fee(
+    covenant_inputs: usize,
+    wallet_inputs: usize,
+    wallet_input: SignedInputShape,
+) -> Result<u64, String> {
+    let count = |value: usize| u64::try_from(value).map_err(|error| error.to_string());
+    let wallet_input_mass = wallet_input
+        .signature_script_len
+        .checked_sub(SignedInputShape::P2PK.signature_script_len)
+        .and_then(|extra| extra.checked_add(MASS_PER_INPUT))
+        .ok_or("PayJoin mass overflow".to_string())?;
+    let compute_mass = count(covenant_inputs)?
+        .checked_mul(MASS_PER_INPUT)
+        .zip(count(wallet_inputs)?.checked_mul(wallet_input_mass))
+        .and_then(|(covenant, wallet)| covenant.checked_add(wallet))
+        .and_then(|value| value.checked_add(BASE_MASS))
         .ok_or("PayJoin mass overflow".to_string())?;
     compute_mass
-        .checked_mul(115)
+        .checked_mul(FEE_PER_MASS)
         .ok_or("PayJoin fee overflow".to_string())
 }
 
-struct Scripts {
-    covenant: Vec<u8>,
-    destination: Vec<u8>,
-    mixing: Vec<u8>,
-}
-
-impl Scripts {
-    fn new(covenant: &str, destination: &str, mixing: &str) -> Result<Self, String> {
-        Ok(Self {
-            covenant: address::address_to_script_pubkey(covenant)?,
-            destination: address::address_to_script_pubkey(destination)?,
-            mixing: address::address_to_script_pubkey(mixing)?,
-        })
-    }
-}
-
-fn build_inputs(
-    covenant_utxos: &[UtxoEntry],
-    mixing_utxo: &UtxoEntry,
-    scripts: &Scripts,
-    redeem_script: &[u8],
-) -> Result<Vec<PskbInputPlan>, String> {
-    let execution = execution_for(redeem_script, SpendPath::Key(1))?;
-    let mut inputs = covenant_utxos
+/// The covenant inputs with the wallet's inputs placed second, where the
+/// covenant looks for a distinct script owner.
+fn build_inputs(covenant: &CovenantSide, wallet_inputs: &[PlannedInput]) -> Vec<PskbInputPlan> {
+    let mut inputs = covenant
+        .coins
         .iter()
         .map(|utxo| {
             PskbInputPlan::covenant(
                 utxo.clone(),
-                &scripts.covenant,
-                redeem_script,
+                &covenant.script,
+                &covenant.redeem_script,
                 CovenantInputPolicy {
                     sequence: 0,
                     sig_op_count: 1,
                     minimum_signatures: 1,
                     proprietaries: serde_json::json!({}),
                     min_time: Some(0),
-                    execution: Some(execution),
+                    execution: Some(covenant.execution),
                 },
             )
         })
         .collect::<Vec<_>>();
-    inputs.insert(
-        1,
-        PskbInputPlan::p2pk(mixing_utxo.clone(), &scripts.mixing, serde_json::json!({})),
-    );
-    Ok(inputs)
+    inputs.splice(1..1, wallet_inputs.iter().map(PskbInputPlan::wallet));
+    inputs
 }
 
-fn build_outputs(scripts: &Scripts, send: u64, change: u64) -> Vec<PskbOutputPlan> {
-    let mut outputs = vec![PskbOutputPlan::plain(send, &scripts.destination)];
-    if change > 0 {
-        outputs.push(PskbOutputPlan::plain(change, &scripts.mixing));
+fn build_outputs(
+    wallet: &WalletSide,
+    destination: &[u8],
+    amounts: &ClaimAmounts,
+) -> Vec<PskbOutputPlan> {
+    let mut outputs = vec![PskbOutputPlan::plain(amounts.send, destination)];
+    if amounts.change > 0 {
+        outputs.push(PskbOutputPlan::plain(amounts.change, &wallet.change));
     }
     outputs
 }

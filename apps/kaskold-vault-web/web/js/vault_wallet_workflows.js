@@ -1,22 +1,17 @@
-import { downloadBytes, nonNegativeInteger, readFile, requireMatchingPasswords } from './vault_bytes.js';
+import { downloadBytes, nonNegativeInteger, readFile, requireMatchingCredentials } from './vault_bytes.js';
 import { normalizeRecoveryPhraseInput } from './workflows/vault_recovery_words.js';
 import { showQrSvg } from './ui/qr.js';
+import { activeVaultWallet } from './workflows/vault_connect.js';
 
 export function installWalletWorkflows(ctx) {
-  const { $, api, parse, show, status, renderSecretText, renderReview, renderHome, openScanner, stopCamera, openWalletPicker, applyStagedRestoreName = () => {} } = ctx;
+  const { $, api, parse, show, status, renderSecretText, renderReview, renderHome, openScanner, stopCamera, openWalletPicker, applyStagedRestoreName = () => {}, chooseRestoredAddressType = next => next() } = ctx;
   let pendingRecoveryBytes = null;
   let latestPublicImport = null;
 
 
-  function activeWallet() {
-    const wallets = parse(api('kaskold_vault_wallets')());
-    return wallets.find(wallet => wallet.active);
-  }
-
   function renderReceive() {
     try {
-      const wallet = activeWallet();
-      if (!wallet) throw new Error('No active wallet.');
+      const wallet = activeVaultWallet(api, parse);
       const raw = wallet.kind === 'Raw Private Key';
       if (raw) {
         $('receive-chain').value = '0';
@@ -28,9 +23,7 @@ export function installWalletWorkflows(ctx) {
       $('receive-next').disabled = raw;
       const index = nonNegativeInteger($('receive-index').value, 'Address index');
       const chain = $('receive-chain').value === '1';
-      const hidden = $('receive-format').value === 'kip22';
-      const derive = hidden ? 'kaskold_vault_kip22_address' : 'kaskold_vault_receive_address';
-      const result = parse(api(derive)($('receive-network').value, chain, index));
+      const result = parse(api('kaskold_vault_receive_address')($('receive-network').value, chain, index));
       $('receive-address').textContent = result.address;
       showQrSvg($('receive-qr'), result.svg, 'Receive address QR');
       show('receive');
@@ -41,7 +34,6 @@ export function installWalletWorkflows(ctx) {
   $('wallet-receive').onclick = renderReceive;
   $('receive-network').onchange = renderReceive;
   $('receive-chain').onchange = renderReceive;
-  $('receive-format').onchange = renderReceive;
   $('receive-index').onchange = renderReceive;
   $('receive-prev').onclick = () => {
     const index = nonNegativeInteger($('receive-index').value, 'Address index');
@@ -78,8 +70,7 @@ export function installWalletWorkflows(ctx) {
       applyStagedRestoreName();
       $('recovery-material').value = '';
       $('recovery-passphrase').value = '';
-      renderHome();
-      status('Recovery words restored and selected.');
+      chooseRestoredAddressType(() => { renderHome(); status('Recovery words restored and selected.'); });
     } catch (error) { status(String(error), true); }
   };
 
@@ -89,8 +80,7 @@ export function installWalletWorkflows(ctx) {
     if ($(passphraseId)) $(passphraseId).value = '';
     pendingRecoveryBytes = null;
     $('recovery-seedqr-text').value = '';
-    renderHome();
-    status(success);
+    chooseRestoredAddressType(() => { renderHome(); status(success); });
   };
 
   function stageRecoveryScan(bytes, label = 'SeedQR') {
@@ -154,8 +144,7 @@ export function installWalletWorkflows(ctx) {
       api('kaskold_vault_restore_stego')(bytes, $('recovery-stego-password').value);
       applyStagedRestoreName();
       $('recovery-stego-password').value = '';
-      renderHome();
-      status('Steganographic backup authenticated, restored, and selected.');
+      chooseRestoredAddressType(() => { renderHome(); status('Steganographic backup authenticated, restored, and selected.'); });
     } catch (error) { status(String(error), true); }
   };
   $('recovery-raw-submit').onclick = () => {
@@ -285,7 +274,7 @@ export function installWalletWorkflows(ctx) {
   $('backup-encrypted-sd').onclick = () => show('portable-backup');
   $('portable-download').onclick = () => {
     try {
-      const password = requireMatchingPasswords($('portable-password').value, $('portable-password-confirm').value);
+      const password = requireMatchingCredentials($('portable-password').value, $('portable-password-confirm').value);
       const bytes = api('kaskold_vault_portable_backup')(password);
       downloadBytes(bytes, 'kaskold-vault-backup.kwp');
       $('portable-password').value = '';
@@ -298,7 +287,7 @@ export function installWalletWorkflows(ctx) {
   $('stego-download').onclick = async () => {
     try {
       const carrier = await readFile($('stego-carrier'), 'a baseline JPEG carrier');
-      const password = requireMatchingPasswords($('stego-password').value, $('stego-password-confirm').value);
+      const password = requireMatchingCredentials($('stego-password').value, $('stego-password-confirm').value);
       const encoded = api('kaskold_vault_stego_backup')(carrier, password);
       downloadBytes(encoded, 'kaskold-steganographic-backup.jpg', 'image/jpeg');
       $('stego-password').value = '';

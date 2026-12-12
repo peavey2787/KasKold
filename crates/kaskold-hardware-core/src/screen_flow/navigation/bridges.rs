@@ -66,8 +66,14 @@ pub(super) fn add_wallet_persistence_bridge(from_state: AppState, to_state: AppS
     use AppState::*;
     matches!(
         (from_state, to_state),
-        (StorageRecoveryAcknowledgement, StorageProtectionChoice)
-            | (StorageProtectionChoice, StorageRecoveryAcknowledgement)
+        (StorageRecoveryAcknowledgement, AddressTypeChoice)
+            | (AddressTypeChoice, StorageRecoveryAcknowledgement)
+            | (AddressTypeChoice, StorageProtectionChoice)
+            | (StorageProtectionChoice, AddressTypeChoice)
+            | (WalletNameEntry { purpose: 3 }, AddressTypeChoice)
+            | (AddressTypeChoice, WalletNameEntry { purpose: 3 })
+            | (AddressTypeChoice, StorageFinalizeChoice)
+            | (StorageFinalizeChoice, AddressTypeChoice)
             | (WalletNameEntry { purpose: 3 }, StorageFinalizeChoice)
             | (StorageFinalizeChoice, WalletNameEntry { purpose: 3 })
             | (StorageFinalizeChoice, PassphraseChoice)

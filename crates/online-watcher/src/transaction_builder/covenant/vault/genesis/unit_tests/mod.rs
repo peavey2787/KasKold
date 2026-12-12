@@ -14,6 +14,7 @@ fn vault_genesis_wire_uses_real_builder_boundary() {
             change_addresses: vec![change_address.clone()],
             next_receive_index: 0,
             next_change_index: 0,
+            ..WalletData::default()
         },
         change_address,
     };

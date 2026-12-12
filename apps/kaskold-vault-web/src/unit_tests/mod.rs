@@ -1,6 +1,7 @@
 use super::{
-    hex_encode, kaskold_vault_export_kpub, kaskold_vault_is_unlocked, kaskold_vault_lock,
-    kaskold_vault_restore, qr_svg,
+    hex_encode, kaskold_vault_backup_words, kaskold_vault_create_12, kaskold_vault_export_kpub,
+    kaskold_vault_input_claims, kaskold_vault_is_unlocked, kaskold_vault_load_input_claims,
+    kaskold_vault_lock, kaskold_vault_restore, qr_svg,
 };
 
 const MNEMONIC: &str =
@@ -23,6 +24,32 @@ fn restore_export_and_lock_keep_the_web_shell_public_only() {
 
     kaskold_vault_lock();
     assert!(!kaskold_vault_is_unlocked());
+}
+
+#[test]
+fn secrets_reach_the_page_in_the_json_shape_it_reads() {
+    kaskold_vault_lock();
+    let created = kaskold_vault_create_12().expect("a new wallet is created");
+    let created: serde_json::Value = serde_json::from_str(&created).expect("creation JSON");
+    let words = created["recoveryPhrase"]
+        .as_str()
+        .expect("the recovery phrase is text");
+    assert_eq!(words.split_whitespace().count(), 12);
+
+    kaskold_vault_lock();
+    kaskold_vault_restore(MNEMONIC, "").expect("known mnemonic restores");
+    let backup = kaskold_vault_backup_words().expect("an unlocked wallet shows its words");
+    let backup: serde_json::Value = serde_json::from_str(&backup).expect("backup JSON");
+    assert_eq!(backup, serde_json::json!({ "value": MNEMONIC }));
+    kaskold_vault_lock();
+}
+
+#[test]
+fn the_page_saves_and_restores_the_input_claim_ledger_whole() {
+    let saved = kaskold_vault_input_claims();
+    assert!(!saved.is_empty());
+    assert!(kaskold_vault_load_input_claims(&saved).is_ok());
+    assert_eq!(kaskold_vault_input_claims(), saved);
 }
 
 #[test]

@@ -53,7 +53,7 @@ let merged = response.merge_into(&request.original_pskt_hex, request.network)?;
 
 ## Privacy pairing
 
-Privacy requests carry explicit receive/change ranges plus a wallet-generated nonce. Responses echo the request and include a stable account fingerprint. Returned entries are typed `DerivedAddress { address, branch, index }` values. The signer stores no per-host address cursor.
+Privacy requests name an `AddressFormat` (`Standard` P2PK or `HiddenKey` KIP-22 P2SH) and carry explicit receive/change ranges plus a wallet-generated nonce; the signer answers only for its own wallet's format. Responses echo the request and include a stable account fingerprint. Returned entries are typed `DerivedAddress { address, branch, index, public_key }` values, where `public_key` is the x-only key (hex) behind the address. `PrivacyAddressBatch::hidden_key_batch` checks every hidden-key address against its key and index and returns the `HiddenKeyBatch` Kaspa Portal imports as a watch-only hidden-key wallet. The signer stores no per-host address cursor.
 
 Use `attach_input_derivation` / `attach_output_derivation` rather than hand-authoring KasKold proprietary PSKT fields. KSPT v1 treats an input derivation as untrusted and verifies the derived key against the UTXO script before signing.
 

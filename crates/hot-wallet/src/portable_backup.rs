@@ -10,7 +10,7 @@ use offline_signer::crypto::password_kdf::{
     derive_key_32_with_params, encode_metadata, parse_metadata, PasswordKdfParams,
     PasswordKdfPurpose, METADATA_SIZE, SALT_SIZE,
 };
-use shared_signer::credential_policy::{validate, CredentialPolicyKind};
+use shared_signer::credential_policy::validate_pin_or_password;
 use zeroize::Zeroize;
 
 use crate::entropy::fill_random;
@@ -46,7 +46,7 @@ impl HotWallet {
     }
 
     fn portable_backup_source(&self, password: &str) -> Result<Vec<u8>, HotWalletError> {
-        validate(CredentialPolicyKind::Password, password.as_bytes())
+        validate_pin_or_password(password.as_bytes())
             .map_err(HotWalletError::WeakBackupPassword)?;
         let parameters = PasswordKdfParams::host();
         let metadata =

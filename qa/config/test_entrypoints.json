@@ -74,6 +74,22 @@
     },
     {
       "commands": [
+        "make android-qa"
+      ],
+      "path": "apps/kaskold-vault-android/app/src/test/java/com/kaskold/vault/security/AtomicPrivateFileTest.kt",
+      "role": "test",
+      "step": "android-qa"
+    },
+    {
+      "commands": [
+        "make android-qa"
+      ],
+      "path": "apps/kaskold-vault-android/app/src/test/java/com/kaskold/vault/security/InputClaimRecordTest.kt",
+      "role": "test",
+      "step": "android-qa"
+    },
+    {
+      "commands": [
         "make qa"
       ],
       "path": "qa/benches/protocol_throughput.rs",
@@ -902,6 +918,14 @@
         "make qa"
       ],
       "path": "qa/checks/web/wallet/web_generation_vault_deep_paths.test.mjs",
+      "role": "test",
+      "step": "preflight.crap-check"
+    },
+    {
+      "commands": [
+        "make qa"
+      ],
+      "path": "qa/checks/web/wallet/web_hidden_key_wallets.test.mjs",
       "role": "test",
       "step": "preflight.crap-check"
     },

@@ -45,6 +45,12 @@ fi
   echo "ERROR: expected cargo-fuzz $VERSION, received: $actual" >&2
   exit 2
 }
+# cargo-fuzz has no --locked; refuse a build that would re-resolve the committed graph.
+rustup run "$INSTALLER_TOOLCHAIN" cargo metadata --manifest-path qa/fuzz/Cargo.toml \
+  --format-version 1 --locked >/dev/null || {
+  echo "ERROR: qa/fuzz/Cargo.lock is stale; reconcile it (cargo metadata --manifest-path qa/fuzz/Cargo.toml) and commit it" >&2
+  exit 2
+}
 
 target_list="$(python3 qa/checks/security/fuzz_targets.py --validate)" || exit $?
 mapfile -t targets <<<"$target_list"

@@ -295,6 +295,8 @@ def ensure_fuzz_toolchain(dry: bool) -> None:
 
 def run_fuzz(ns: argparse.Namespace) -> None:
     ensure_fuzz_toolchain(ns.dry_run)
+    # cargo-fuzz has no --locked; check the committed graph before it builds.
+    reconcile_lock(ROOT / "qa/fuzz", "Cargo.toml", ns.repair_lockfiles, ns.dry_run)
     if ns.fuzz_target:
         targets = [ns.fuzz_target]
     elif ns.dry_run:
@@ -858,18 +860,28 @@ def ensure_resume_prerequisites(ns: argparse.Namespace, selected: list[tuple[str
     run_step("preflight.crap-check", ns)
 
 
+def try_lock(path: Path) -> IO[bytes]|None:
+    """Open and lock the workflow lock, or None while another workflow holds it.
+
+    A reproducible release opens the file exclusively, so on Windows the open
+    itself is refused while it runs; another QA run holds a byte lock instead.
+    """
+    if sys.platform!="win32": return open(path,"a+b")
+    import msvcrt
+    try: handle=open(path,"a+b")
+    except PermissionError: return None
+    try: msvcrt.locking(handle.fileno(),msvcrt.LK_NBLCK,1)
+    except OSError: handle.close(); return None
+    return handle
+
+
 def acquire_lock() -> IO[bytes]|None:
     marker=os.environ.get("KASKOLD_QA_RUN_ALL_LOCK_ROOT")
     if marker and Path(marker).resolve()==ROOT.resolve(): return None
-    state=ROOT/"target/qa/state"; state.mkdir(parents=True,exist_ok=True); path=state/"release-workflow.lock"; handle=open(path,"a+b")
-    if sys.platform=="win32":
-        import msvcrt
-        try: msvcrt.locking(handle.fileno(),msvcrt.LK_NBLCK,1)
-        except OSError:
-            print("Another KasKold QA/reproducible-release workflow is active; waiting for it to finish.")
-            while True:
-                try: msvcrt.locking(handle.fileno(),msvcrt.LK_NBLCK,1); break
-                except OSError: time.sleep(0.5)
+    state=ROOT/"target/qa/state"; state.mkdir(parents=True,exist_ok=True); path=state/"release-workflow.lock"
+    handle=try_lock(path)
+    if handle is None: print("Another KasKold QA/reproducible-release workflow is active; waiting for it to finish.",flush=True)
+    while handle is None: time.sleep(0.5); handle=try_lock(path)
     os.environ["KASKOLD_QA_RUN_ALL_LOCK_ROOT"]=str(ROOT)
     return handle
 
@@ -999,7 +1011,10 @@ def main(argv: list[str]) -> int:
     if ns.list_only:
         _print_step_list()
         return 0
-    load_toolchains(); os.environ["KASKOLD_QA_CATALOG_ACTIVE"]="1"; lock=acquire_lock()
+    load_toolchains(); os.environ["KASKOLD_QA_CATALOG_ACTIVE"]="1"
+    # As on Linux, a dry run only prints the catalog, so it never queues behind
+    # a release or QA run; real executions serialize on the workflow lock.
+    lock=None if ns.dry_run else acquire_lock()
     ids=[x[2] for x in STEPS]
     if ns.only and ns.only not in ids: p.error(f"unknown exact step ID: {ns.only}")
     selected=_select_steps(ns, _resolve_resume_start(ns, p))

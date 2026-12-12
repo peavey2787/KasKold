@@ -88,7 +88,7 @@ async fn create_global_spending_limit_topup_core(request_json: &str) -> Result<S
     let request: TopupApiRequest =
         parse_request_string(request_json, "spending-limit top-up request")?;
     create_topup(
-        request.request(GlobalThreadFamily::SpendingLimit)?,
+        request.request(GlobalThreadFamily::SpendingLimit),
         "Global spending-limit",
     )
     .await

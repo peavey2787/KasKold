@@ -1,4 +1,7 @@
-//! Loaded account-key material prepared for multi-input and multisig signing.
+//! Loaded account-key material prepared for multi-input, multisig and
+//! hidden-key (KIP-22) signing.
+
+use offline_signer::transaction::kspt::AccountSets;
 
 use crate::wallet::seed_manager::{self, SeedManager};
 
@@ -10,6 +13,7 @@ type SigningAccount = ([u8; 65], bool);
 pub(super) struct LoadedSigningAccounts {
     entries: [SigningAccount; MAX_SIGN_SLOTS],
     ms45_entries: [SigningAccount; MAX_SIGN_SLOTS],
+    hidden_key_entries: [SigningAccount; MAX_SIGN_SLOTS],
     count: usize,
     active_index: Option<usize>,
 }
@@ -20,6 +24,7 @@ impl LoadedSigningAccounts {
         let mut loaded = Self {
             entries: [([0u8; 65], false); MAX_SIGN_SLOTS],
             ms45_entries: [([0u8; 65], false); MAX_SIGN_SLOTS],
+            hidden_key_entries: [([0u8; 65], false); MAX_SIGN_SLOTS],
             count: 0,
             active_index: None,
         };
@@ -46,6 +51,7 @@ impl LoadedSigningAccounts {
             checkpoint();
             let account = offline_signer::derivation::bip32::derive_account_key(&seed.bytes);
             let ms45 = offline_signer::derivation::bip32::derive_multisig_account_key(&seed.bytes, 0);
+            let hidden_key = offline_signer::derivation::kip22::derive_account_key(&seed.bytes, 0);
             zeroize_seed(&mut seed.bytes);
             checkpoint();
             let Ok(account) = account else {
@@ -54,6 +60,9 @@ impl LoadedSigningAccounts {
             self.entries[self.count] = (account.to_raw(), true);
             if let Ok(ms45) = ms45 {
                 self.ms45_entries[self.count] = (ms45.to_raw(), true);
+            }
+            if let Ok(hidden_key) = hidden_key {
+                self.hidden_key_entries[self.count] = (hidden_key.to_raw(), true);
             }
         } else {
             let Ok(account) = derive_slot_account_key_with_checkpoint(slot, checkpoint) else {
@@ -65,12 +74,13 @@ impl LoadedSigningAccounts {
         self.count += 1;
     }
 
-    pub(super) fn entries(&self) -> &[SigningAccount] {
-        &self.entries[..self.count]
-    }
-
-    pub(super) fn ms45_entries(&self) -> &[SigningAccount] {
-        &self.ms45_entries[..self.count]
+    /// Every loaded account, in the form Portal's account-set signers take.
+    pub(super) fn sets(&self) -> AccountSets<'_> {
+        AccountSets {
+            accounts: &self.entries[..self.count],
+            multisig: &self.ms45_entries[..self.count],
+            hidden_key: &self.hidden_key_entries[..self.count],
+        }
     }
 
     pub(super) fn active_index(&self) -> Option<usize> {
@@ -78,11 +88,9 @@ impl LoadedSigningAccounts {
     }
 
     pub(super) fn zeroize(&mut self) {
-        for (account, present) in &mut self.entries {
-            shared_signer::bytes::zeroize_bytes(account);
-            *present = false;
-        }
-        for (account, present) in &mut self.ms45_entries {
+        for (account, present) in
+            self.entries.iter_mut().chain(&mut self.ms45_entries).chain(&mut self.hidden_key_entries)
+        {
             shared_signer::bytes::zeroize_bytes(account);
             *present = false;
         }

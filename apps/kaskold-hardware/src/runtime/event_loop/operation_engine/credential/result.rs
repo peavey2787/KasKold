@@ -297,8 +297,6 @@ const fn is_credential_rejection(error: PersistError) -> bool {
             | PersistError::PinNotNumeric
             | PersistError::PasswordTooShort
             | PersistError::PasswordTooLong
-            | PersistError::PasswordNeedsLetter
-            | PersistError::PasswordNeedsDigit
     )
 }
 

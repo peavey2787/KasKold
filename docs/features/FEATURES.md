@@ -20,6 +20,8 @@ KasKold 2.0.0 combines an air-gapped ESP32-S3 signer, the Companion watch-only c
 KasKold supports up to 16 active wallet slots:
 
 - **Mnemonic (12/24 words)** — full BIP39 wallet; supports HD addresses, BIP85, signing, kpub/XPrv, and SeedQR.
+  Its address type is chosen once. A new wallet picks **Hidden Key** (KIP-22 `kaspa:p…`, recommended) or **Standard** (`kaspa:q…`). A restore is asked which type the wallet already used and recommends neither, because its coins are only at addresses of that type. Wallets from other apps, KasKold wallets made before hidden keys, and BIP85 child wallets are Standard. See [hidden-key wallets](../companion/WATCH_ONLY_MODEL.md#hidden-key-wallets).
+  The hidden-key recipe is open, so recovering such a wallet does not depend on KasKold software. Each address takes the x-only public key `P` of the BIP32 key at `m/22'/111111'/0'/change/index` (change 0 for receive, 1 for change) from the BIP39 seed and passphrase. It pays to the Kaspa P2SH of the redeem script `<P> OP_CHECKSIG` (bytes `0x20 ‖ P ‖ 0xac`), whose script public key is `OP_BLAKE2B <BLAKE2b-256 of the redeem script> OP_EQUAL`. A spend signs with Schnorr as a standard address does and reveals the redeem script.
 - **Account XPrv** — account-level extended private key with preserved derivation metadata; mnemonic-only operations are unavailable.
 - **Raw private key** — a single 32-byte secp256k1 scalar controlling one matching address. Imported as 64 hex characters via the on-device hex keypad or compatible file workflow. **Compatible with KasWare-style raw-key exports.**
 

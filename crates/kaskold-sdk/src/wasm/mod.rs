@@ -79,13 +79,18 @@ impl KasKold {
     #[wasm_bindgen(js_name = createPrivacyPairingRequest)]
     pub fn create_privacy_pairing_request(
         &mut self,
+        address_format: &str,
         receive_start: u32,
         receive_count: u8,
         change_start: u32,
         change_count: u8,
     ) -> Result<String, JsValue> {
+        let address_format = kaskold_protocol::parse_address_format(address_format)
+            .map_err(SdkError::from)
+            .map_err(js_error)?;
         self.inner
             .create_privacy_pairing_request(
+                address_format,
                 receive_start,
                 receive_count,
                 change_start,

@@ -68,19 +68,7 @@ fn transaction_screen(ad: &AppData) -> Option<TransactionScreen> {
 }
 
 fn scan_return(ad: &AppData) -> ScanReturn {
-    if ad.signing.multisig.creating.n > 0
-        && ad.signing.multisig.draft == crate::runtime::data::MultisigDraft::Assembling
-    {
-        ScanReturn::MultisigAddKey(first_empty_multisig_slot(ad))
-    } else {
-        ScanReturn::MainMenu
-    }
-}
-
-fn first_empty_multisig_slot(ad: &AppData) -> u8 {
-    (0..ad.signing.multisig.creating.n)
-        .find(|index| ad.signing.multisig.creating.slot_empty(*index as usize))
-        .unwrap_or(0)
+    ad.signing.multisig.assembling_key().map_or(ScanReturn::MainMenu, ScanReturn::MultisigAddKey)
 }
 
 fn apply_decision(

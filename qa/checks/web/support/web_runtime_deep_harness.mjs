@@ -92,6 +92,8 @@ export async function setupDeepHarness() {
   state.walletState.fundedChangeIndices = [0];
   state.walletState.usedReceiveIndices = new Set([0]);
   state.walletState.usedChangeIndices = new Set([0]);
+  state.walletState.spentAddresses = new Set();
+  state.walletState.exposureChecks = new Map();
   state.covenantState.lastCovenantResult = covenantResult();
   state.covenantState._covPayloadHex = 'aa'.repeat(16);
   state.stealthState.stealthAnnouncementsR = [PK3];

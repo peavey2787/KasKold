@@ -91,7 +91,7 @@ export function installScanWorkflows(ctx) {
   }
 
   function routePrivacyPairing(bytes) {
-    if (!(hasMagic(bytes, 'KSPR') && bytes.length === 31)) return false;
+    if (!(hasMagic(bytes, 'KSPR') && bytes.length === 32)) return false;
     renderBinaryResponse(
       'Privacy Pairing Response',
       'Return this KSPB address-batch response to the requesting watch-only wallet.',

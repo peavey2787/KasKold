@@ -14,4 +14,10 @@ export {
     uploadManagedKpubImage,
     useKpubOnce,
 } from './controller.js';
+export {
+    cancelKasKoldPairing,
+    extendPairedWallet,
+    scanKasKoldPairing,
+    startKasKoldPairing,
+} from './pairing.js';
 export { createKpubRepository, kpubRepository } from './repository.js';

@@ -12,6 +12,11 @@ mod address_cache;
 #[cfg(all(feature = "m5stack", not(feature = "hardware-tests")))]
 pub(crate) use address_cache::install_worker_address_cache;
 
+mod address_account;
+pub(crate) use address_account::{
+    derive_active_address_account_with_checkpoint, derive_slot_address_account_with_checkpoint,
+};
+
 #[cfg(feature = "m5stack")]
 mod checkpoint;
 #[cfg(all(feature = "m5stack", not(feature = "hardware-tests")))]
@@ -23,6 +28,9 @@ pub use crate::services::wallet_keys::derive_active_seed_with_checkpoint;
 #[cfg(any(feature = "workflow-test-auto", feature = "hardware-tests"))]
 pub(crate) use crate::services::wallet_keys::derive_slot_seed;
 pub(crate) use crate::services::wallet_keys::{derive_slot_seed_with_checkpoint, zeroize_seed};
+
+/// The refusal a hidden-key wallet gives to an XPrv export.
+const HIDDEN_KEY_HAS_NO_XPRV: &str = "Hidden-key wallet has no XPrv";
 
 /// Parse and validate an imported account XPrv slot without mnemonic KDF work.
 fn parse_account_slot_key(slot: &SeedSlot) -> Result<offline_signer::derivation::bip32::ExtendedPrivKey, &'static str> {
@@ -53,32 +61,6 @@ pub(super) fn derive_slot_account_key(
         return result;
     }
     Err("Wallet source has no account key")
-}
-
-/// The KIP-22 receive address at the selected index. Only a mnemonic reaches
-/// m/22'/111111'/0'; other wallet types are refused rather than given a P2PK.
-pub(crate) fn derive_active_kip22_address(
-    ad: &AppData,
-    checkpoint: &mut (impl FnMut() + ?Sized),
-) -> Result<alloc::string::String, &'static str> {
-    use offline_signer::derivation::kip22;
-    let slot = ad.wallet.seeds.seed_mgr.active_slot().ok_or("No active wallet")?;
-    if !slot.is_mnemonic() {
-        return Err("Needs a recovery phrase");
-    }
-    let prefix = ad.wallet.seeds.seed_mgr.network().kaspa_network().hrp().ok_or("Unknown network")?;
-    let mut seed = derive_slot_seed_with_checkpoint(slot, checkpoint)?;
-    let account = kip22::derive_account_key(&seed.bytes, 0);
-    zeroize_seed(&mut seed.bytes);
-    checkpoint();
-    let mut account = account.map_err(|_| "Address derivation failed")?;
-    let key =
-        kip22::derive_address_key(&account, kip22::Chain::Receive, u32::from(ad.wallet.addresses.current_addr_index));
-    account.zeroize();
-    let mut key = key.map_err(|_| "Address derivation failed")?;
-    let xonly = key.public_key_x_only();
-    key.zeroize();
-    Ok(kip22::address(&xonly.map_err(|_| "Address derivation failed")?, prefix))
 }
 
 /// Signing-time account derivation with fixed BIP39 liveness checkpoints.
@@ -207,7 +189,7 @@ pub fn derive_slot_pubkeys_with_checkpoint(
         return Ok(());
     }
 
-    let account = derive_slot_account_key_with_checkpoint(slot, checkpoint)?;
+    let account = derive_slot_address_account_with_checkpoint(slot, checkpoint)?;
     checkpoint();
     account_key_raw.copy_from_slice(&account.to_raw());
 
@@ -228,7 +210,9 @@ pub fn derive_slot_pubkeys_with_checkpoint(
     Ok(())
 }
 
-/// Derive one active receive-chain private key with explicit liveness. Raw-key wallets support index 0.
+/// Derive the private key behind one active receive address with explicit
+/// liveness: a hidden-key wallet's key comes from its KIP-22 account. Raw-key
+/// wallets support index 0.
 #[inline(never)]
 pub fn derive_active_private_key_with_checkpoint(
     ad: &AppData,
@@ -248,7 +232,7 @@ pub fn derive_active_private_key_with_checkpoint(
         checkpoint();
         return Ok(private_key);
     }
-    let account = derive_slot_account_key_with_checkpoint(slot, checkpoint)?;
+    let account = derive_slot_address_account_with_checkpoint(slot, checkpoint)?;
     checkpoint();
     let key = offline_signer::derivation::bip32::derive_address_key(&account, u32::from(address_index))
         .map(|key| *key.private_key_bytes())
@@ -258,12 +242,16 @@ pub fn derive_active_private_key_with_checkpoint(
 }
 
 /// Serialize the active account XPrv, whether it came from a mnemonic or import.
+/// A hidden-key wallet has none: its BIP44 XPrv holds none of its coins.
 pub fn serialize_active_xprv_with_checkpoint(
     ad: &AppData,
     output: &mut [u8; offline_signer::derivation::xpub::XPRV_MAX_LEN],
     checkpoint: &mut (impl FnMut() + ?Sized),
 ) -> Result<usize, &'static str> {
     let slot = ad.wallet.seeds.seed_mgr.active_slot().ok_or("No active wallet")?;
+    if slot.address_scheme.is_hidden_key() {
+        return Err(HIDDEN_KEY_HAS_NO_XPRV);
+    }
     if slot.is_account_key() {
         let account = derive_slot_account_key_with_checkpoint(slot, checkpoint)?;
         return offline_signer::derivation::xpub::serialize_account_key_xprv(

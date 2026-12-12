@@ -368,6 +368,11 @@ fn clear_abandoned_workflow(ad: &mut AppData) {
     crate::runtime::event_loop::operation_engine::cancel_abandoned(ad);
     crate::runtime::presentation::clear_recoverable_modal(ad);
     ad.navigation.app.end_review();
+    // An unfinished Add Wallet is abandoned too, so a later import cannot
+    // continue it into a slot it reserved long ago.
+    if ad.wallet.seeds.has_pending_add_wallet() {
+        ad.wallet.seeds.clear_pending_add_wallet();
+    }
     ad.wallet.seeds.pp_input.reset();
     ad.wallet.seeds.touch_collector.reset();
     ad.wallet.seeds.clear_pending_seed_entropy();

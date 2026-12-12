@@ -119,6 +119,12 @@ class ChromiumCommandTests(unittest.TestCase):
         with patch.dict(harness.os.environ, environment, clear=True):
             self.assertEqual(harness.browser_environment(), {"PATH": "/bin"})
 
+    def test_browser_environment_drops_an_inherited_windows_compatibility_layer(self):
+        harness = load_harness()
+        environment = {"__COMPAT_LAYER": "DetectorsAppHealth", "PATH": "/bin"}
+        with patch.dict(harness.os.environ, environment, clear=True):
+            self.assertEqual(harness.browser_environment(), {"PATH": "/bin"})
+
 
 class DevToolsTargetTests(unittest.TestCase):
     def test_target_creation_is_a_loopback_put_with_an_encoded_url(self):

@@ -174,13 +174,16 @@ pub(super) fn choose_no_passphrase(ctx: &mut RestoreIo<'_, '_, '_>) -> bool {
         && ctx.base.ad.navigation.app.state == (AppState::WalletNameEntry { purpose: 3 })
 }
 
+/// A named restore reaches Address Type asked which type its words used.
 pub(super) fn name_restored_wallet(ctx: &mut RestoreIo<'_, '_, '_>, name: &[u8]) -> bool {
     ctx.base.ad.wallet.seeds.pp_input.reset();
     for byte in name {
         ctx.base.ad.wallet.seeds.pp_input.push_char(*byte);
     }
     ctx.base.seed_touch(TouchInput::new(KEY_OK.0, KEY_OK.1, false)) == Some(true)
-        && ctx.base.ad.navigation.app.state == AppState::StorageFinalizeChoice
+        && ctx.base.ad.navigation.app.state == AppState::AddressTypeChoice
+        && crate::runtime::interactions::persistence::restoring_recovery_phrase(ctx.base.ad)
+        && super::choose_address_type(&mut ctx.base, true, AppState::StorageFinalizeChoice)
 }
 
 pub(super) fn finish_restored_session(ctx: &mut RestoreIo<'_, '_, '_>, word_count: u8) -> bool {
@@ -190,12 +193,16 @@ pub(super) fn finish_restored_session(ctx: &mut RestoreIo<'_, '_, '_>, word_coun
     if crate::runtime::interactions::persistence::workflow_handle_finalize_choice(
         TouchInput::new(BUTTON_X, 142, false),
         ctx.base.ad,
+        ctx.base.display,
+        ctx.base.delay,
     ) != Some(true)
     {
         return false;
     }
+    // The staged words took the chosen hidden-key type when they were stored.
     ctx.base.ad.wallet.seeds.seed_loaded
         && ctx.base.ad.wallet.seeds.active_source.mnemonic_word_count() == Some(word_count)
+        && super::active_wallet_is_hidden_key(ctx.base.ad)
         && super::super::root::home_ok(ctx.base.ad)
 }
 

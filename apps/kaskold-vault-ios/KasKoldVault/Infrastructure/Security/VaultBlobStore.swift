@@ -44,7 +44,12 @@ final class VaultBlobStore {
         }
     }
 
-    private func storageURL() throws -> URL {
+    private func storageURL() throws -> URL { try VaultStorageDirectory.url(for: fileName) }
+}
+
+/// The app-private folder every saved Vault file lives in, under complete data protection.
+enum VaultStorageDirectory {
+    static func url(for fileName: String) throws -> URL {
         let base = try FileManager.default.url(
             for: .applicationSupportDirectory,
             in: .userDomainMask,
@@ -120,8 +125,4 @@ enum VaultStorageError: Error {
     case invalidSealedWallet
     case randomFailure(OSStatus)
     case keychainFailure(OSStatus)
-}
-
-private extension Data.WritingOptions {
-    static let completeFileProtection: Data.WritingOptions = .completeFileProtectionUnlessOpen
 }

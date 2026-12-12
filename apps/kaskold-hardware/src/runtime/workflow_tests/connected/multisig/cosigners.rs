@@ -92,7 +92,10 @@ fn scanned_third(ctx: &mut MultisigContext<'_, '_, '_>) -> bool {
         return false;
     };
     crate::runtime::interactions::camera_loop::dispatch::workflow_process_kpub_payload(&duplicate, ctx.ad);
-    if ctx.ad.navigation.app.state != AppState::ScanQR || !ctx.ad.signing.multisig.creating.slot_empty(2) {
+    if ctx.ad.navigation.app.state != AppState::ScanQR
+        || !ctx.ad.signing.multisig.creating.slot_empty(2)
+        || !super::seed_restore::exercise(ctx, 2)
+    {
         return false;
     }
     let Some(valid) = kpub_for_slot(ctx.ad, 2) else {

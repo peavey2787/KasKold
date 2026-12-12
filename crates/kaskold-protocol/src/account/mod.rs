@@ -5,13 +5,14 @@ use serde::{Deserialize, Serialize};
 
 use crate::{error::ProtocolError, Network};
 
-pub use derivation::{
-    decode_kpub_text, extend_addresses, import_kpub, import_kpub_raw, WalletData,
-};
+pub use derivation::{decode_kpub_text, extend_addresses, import_kpub_raw, WalletData};
 pub use kaspa_portal::primitives::address::{
     address_to_script_pubkey, decode_address, encode_p2pk_address, encode_p2sh_address,
 };
 use kaspa_portal::wallet::account::derivation;
+use kaspa_portal::wallet::account::hidden_key;
+pub use kaspa_portal::wallet::account::{AddressFormat, HiddenKeyBatch};
+use kaspa_portal::wallet::derivation::kip22;
 
 const ADDRESS_PREFIXES: [&str; 4] = ["kaspa", "kaspatest", "kaspasim", "kaspadev"];
 
@@ -26,6 +27,37 @@ pub fn encode_address(payload: &[u8; 32], version: u8, prefix: &str) -> String {
         0x00 => encode_p2pk_address(payload, prefix),
         0x08 => encode_p2sh_address(payload, prefix),
         _ => String::new(),
+    }
+}
+
+/// The address `format` gives the x-only `key` under `prefix`: P2PK for a
+/// standard wallet, the KIP-22 P2SH over `<key> OP_CHECKSIG` for a hidden-key
+/// one.
+#[must_use]
+pub fn format_address(key: &[u8; 32], format: AddressFormat, prefix: &str) -> String {
+    match format {
+        AddressFormat::Standard => encode_p2pk_address(key, prefix),
+        AddressFormat::HiddenKey => kip22::address(key, prefix),
+    }
+}
+
+/// The address scheme the signer wire names for `format`.
+#[must_use]
+pub const fn wire_scheme(format: AddressFormat) -> shared_signer::address_scheme::AddressScheme {
+    match format {
+        AddressFormat::Standard => shared_signer::address_scheme::AddressScheme::Standard,
+        AddressFormat::HiddenKey => shared_signer::address_scheme::AddressScheme::HiddenKey,
+    }
+}
+
+/// Import watch-key text: `kpub1:` text (or an account-level xpub) watches a
+/// standard wallet, `hkpub1:` text a hidden-key (KIP-22) one.
+pub fn import_kpub(kpub_text: &str, prefix: &str) -> Result<WalletData, String> {
+    match shared_signer::address_scheme::decode_watch_key_text(kpub_text.as_bytes()) {
+        Some((scheme, payload)) if scheme.is_hidden_key() => {
+            hidden_key::import_hidden_key_kpub_raw(&payload, prefix)
+        }
+        _ => derivation::import_kpub(kpub_text, prefix),
     }
 }
 
@@ -68,6 +100,8 @@ pub struct DerivedAddress {
     pub address: String,
     pub branch: AddressBranch,
     pub index: u32,
+    /// The x-only key (hex) behind the address.
+    pub public_key: String,
 }
 
 #[non_exhaustive]
@@ -155,11 +189,12 @@ pub fn derive_addresses(
     (0..u32::from(count))
         .map(|offset| {
             let index = start + offset;
-            let child = chain.derive_child(index)?;
+            let key = chain.derive_child(index)?.x_only_bytes();
             Ok(DerivedAddress {
-                address: encode_p2pk_address(&child.x_only_bytes(), network.address_prefix()),
+                address: encode_p2pk_address(&key, network.address_prefix()),
                 branch,
                 index,
+                public_key: hex::encode(key),
             })
         })
         .collect()
@@ -167,13 +202,15 @@ pub fn derive_addresses(
 
 pub fn derive_public_batch(
     keys: impl IntoIterator<Item = ([u8; 32], AddressBranch, u32)>,
+    format: AddressFormat,
     network: Network,
 ) -> Vec<DerivedAddress> {
     keys.into_iter()
         .map(|(key, branch, index)| DerivedAddress {
-            address: encode_p2pk_address(&key, network.address_prefix()),
+            address: format_address(&key, format, network.address_prefix()),
             branch,
             index,
+            public_key: hex::encode(key),
         })
         .collect()
 }

@@ -187,6 +187,33 @@ internal fun CreationRecoveryAcknowledgementScreen(onDone: () -> Unit) {
     Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) { Text("I Backed Up My Words") }
 }
 
+/**
+ * Every recovery-phrase wallet answers this before it is used. New words are recommended hidden keys;
+ * restored words are asked which type they already used, since their coins are only at addresses of that type.
+ */
+@Composable
+internal fun AddressTypeScreen(restoring: Boolean, onChoose: (Boolean) -> Unit) {
+    var explained by remember { mutableStateOf(false) }
+    Text("Address Type", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+    if (restoring) {
+        Text(
+            "Choose the type this wallet already used, because its coins are only at addresses of that type. Hidden-key addresses start with kaspa:p and standard ones with kaspa:q (kaspatest:p and kaspatest:q on testnet). Wallets from other apps, and KasKold wallets made before hidden keys, are standard.",
+        )
+        OutlinedButton(onClick = { onChoose(true) }, modifier = Modifier.fillMaxWidth()) { Text("Hidden Key (kaspa:p…)") }
+        OutlinedButton(onClick = { onChoose(false) }, modifier = Modifier.fillMaxWidth()) { Text("Standard (kaspa:q…)") }
+    } else {
+        Text("Hidden-key addresses keep each public key off the chain until you spend from that address. Write the type you choose down with your recovery words.")
+        Button(onClick = { onChoose(true) }, modifier = Modifier.fillMaxWidth()) { Text("Hidden Key (Recommended)") }
+        OutlinedButton(onClick = { onChoose(false) }, modifier = Modifier.fillMaxWidth()) { Text("Standard") }
+    }
+    OutlinedButton(onClick = { explained = !explained }, modifier = Modifier.fillMaxWidth()) { Text("?") }
+    if (explained) {
+        Text(
+            "A hidden-key address (kaspa:p…) commits only to a hash of a script that holds its key, so nobody sees the key until you first spend from that address. Every receive and change address of this wallet uses the type you choose, and all coins at one address are spent together. Companion watches a hidden-key wallet best from a batch of addresses it pairs for: its watch key reveals every hidden key. A standard address (kaspa:q…) shows its key as soon as coins arrive. The same words hold different coins under each type, so restore with the type you chose.",
+        )
+    }
+}
+
 @Composable
 internal fun CreationStorageFinalizeScreen(onSave: () -> Unit, onSession: () -> Unit) {
     Text("Storage", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)

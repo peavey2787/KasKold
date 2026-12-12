@@ -7,8 +7,9 @@
 pub use covenant_signing::{CovenantMode, CovenantPhase, CovenantReview};
 pub use hot_wallet::{PrivateSwapMode, PrivateSwapReview, WalletKind};
 pub use kaskold_protocol::{QrFrame, QrProgress};
+pub use shared_signer::address_scheme::AddressScheme;
 
-use hot_wallet::{HotWallet, HotWalletError, TransactionReview};
+use hot_wallet::{HotWallet, HotWalletError, InputClaimLedger, TransactionReview};
 use kaskold_protocol::QrDecoder;
 use shared_signer::{
     advanced_policy::SigningPolicy,
@@ -18,7 +19,8 @@ use zeroize::{Zeroize, Zeroizing};
 
 pub use creation_flow::creation_flow_json;
 pub use wallet_tools::{
-    MultisigResult, SecretCommitment, SignedMessage, WalletSummary, MAX_SOFTWARE_WALLETS,
+    address_type_label, MultisigResult, SecretCommitment, SignedMessage, WalletSummary,
+    MAX_SOFTWARE_WALLETS,
 };
 
 /// Wallet creation result. The recovery phrase is displayed by the explicit
@@ -124,6 +126,7 @@ pub struct VaultRuntime {
     private_swap: private_swap::PrivateSwapState,
     covenant: covenant_signing::CovenantSession,
     signing_policy: SigningPolicy,
+    input_claims: Box<InputClaimLedger>,
 }
 
 impl Default for VaultRuntime {
@@ -147,6 +150,7 @@ impl VaultRuntime {
             private_swap: private_swap::PrivateSwapState::new(),
             covenant: covenant_signing::CovenantSession::new(),
             signing_policy: SigningPolicy::disabled(),
+            input_claims: Box::default(),
         }
     }
 
@@ -275,6 +279,8 @@ pub enum VaultRuntimeError {
     SigningBlockedWeeklyWindow,
     SigningBlockedClockRollback,
     SigningBlockedClockInvalid,
+    /// A saved input-claim ledger that no Vault could have written.
+    InvalidInputClaims,
     Custody(HotWalletError),
     Protocol(kaskold_protocol::ProtocolError),
 }
@@ -282,6 +288,7 @@ pub enum VaultRuntimeError {
 mod anti_klepto;
 mod covenant_signing;
 mod creation_flow;
+mod input_claims;
 mod inventory_seal;
 mod private_swap;
 mod signing_policy;

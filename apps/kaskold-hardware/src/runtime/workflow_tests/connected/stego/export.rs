@@ -133,7 +133,8 @@ fn portable_password_entry(ctx: &mut StegoContext<'_, '_, '_>) -> bool {
     {
         return false;
     }
-    ctx.set_text(b"short1");
+    // One character under the 6-character password minimum.
+    ctx.set_text(b"short");
     if ctx.touch(TouchInput::new(290, 215, false), true) != Some(true)
         || ctx.ad.navigation.app.state != AppState::StegoPortablePassword
     {

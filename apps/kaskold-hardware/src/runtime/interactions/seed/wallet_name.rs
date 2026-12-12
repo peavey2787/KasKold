@@ -102,10 +102,17 @@ fn create_additional_wallet(ad: &mut AppData, name: &[u8]) {
     }
 }
 
+/// A restored recovery phrase chooses its address type next; an installed
+/// account key has only standard addresses and goes straight to storage.
 fn name_imported_wallet(ad: &mut AppData, name: &[u8]) {
     if ad.wallet.seeds.stage_wallet_name(name) {
         ad.wallet.seeds.pp_input.reset();
-        crate::runtime::effects::route(ad, crate::runtime::navigation::route!(StorageFinalizeChoice));
+        let route = if ad.wallet.seeds.pending_add_wallet_has_installed_source() {
+            crate::runtime::navigation::route!(StorageFinalizeChoice)
+        } else {
+            crate::runtime::navigation::route!(AddressTypeChoice)
+        };
+        crate::runtime::effects::route(ad, route);
     }
 }
 

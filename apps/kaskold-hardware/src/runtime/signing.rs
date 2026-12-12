@@ -17,13 +17,13 @@ mod output;
 mod pskt;
 mod qr;
 mod review;
-pub(crate) use derivation::derive_active_kip22_address;
 mod signature_status;
 mod strategy;
 mod verification;
 mod workflow;
 #[cfg(feature = "workflow-test-auto")]
 mod workflow_test;
+pub(crate) use derivation::derive_active_address_account_with_checkpoint;
 #[cfg(feature = "workflow-test-auto")]
 pub(crate) use derivation::derive_slot_seed;
 #[cfg(all(feature = "workflow-test-auto", not(feature = "workflow-runtime-auto")))]

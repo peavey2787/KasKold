@@ -4,7 +4,10 @@
 from __future__ import annotations
 
 from pathlib import Path
+import re
+import subprocess
 import sys
+import tomllib
 import unittest
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -18,6 +21,7 @@ from workspace.check_lockfile import (  # noqa: E402
     validate_reachability,
     validate_lock,
     validate_manifest_lock_alignment,
+    validate_portal_commit_alignment,
 )
 
 
@@ -190,6 +194,47 @@ class LockfilePolicyTests(unittest.TestCase):
 
     def test_repository_lockfiles_match_authored_manifests(self) -> None:
         self.assertEqual(validate_manifest_lock_alignment(), [])
+
+    def test_rejects_a_workspace_left_on_another_portal_commit(self) -> None:
+        portal = "git+https://example.invalid/kaspa-portal.git#"
+        locks = {
+            ROOT / name: {"package": [{"name": "kaspa-portal", "version": "0.1.0", "source": portal + commit}]}
+            for name, commit in (("Cargo.lock", "aaaa"), ("apps/kaskold-hardware/Cargo.lock", "aaaa"))
+        }
+        locks[ROOT / "external/rqrr-nostd/Cargo.lock"] = {"package": [{"name": "rqrr", "version": "0.1.0"}]}
+        self.assertEqual(validate_portal_commit_alignment(locks), [])
+        locks[ROOT / "apps/kaskold-hardware/Cargo.lock"]["package"][0]["source"] = portal + "bbbb"
+        errors = validate_portal_commit_alignment(locks)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("apps/kaskold-hardware/Cargo.lock", errors[0].replace("\\", "/"))
+        self.assertIn(portal + "bbbb", errors[0])
+
+    def test_every_cargo_workspace_commits_a_checked_lockfile(self) -> None:
+        # A workspace without a committed lock (the fuzz harness once was one)
+        # resolves whatever the registry serves on the day CI runs it.
+        tracked = subprocess.run(
+            ["git", "ls-files", "*Cargo.toml"], cwd=ROOT, capture_output=True, text=True, check=True
+        ).stdout.split()
+        workspaces = {
+            (ROOT / manifest).parent
+            for manifest in tracked
+            if "workspace" in tomllib.loads((ROOT / manifest).read_text(encoding="utf-8"))
+        }
+        self.assertEqual(workspaces, {lock.parent for lock in WORKSPACES})
+
+    def test_release_reconcilers_converge_every_checked_lockfile(self) -> None:
+        # A lockfile QA checks but a release reconciler skips is never
+        # converged before a release build on that platform.
+        expected = {lock.relative_to(ROOT).as_posix() for lock in WORKSPACES}
+        windows = (ROOT / "scripts/windows/lib/cargo_locks.ps1").read_text(encoding="utf-8")
+        linux = (ROOT / "scripts/linux/lib/cargo_locks.sh").read_text(encoding="utf-8")
+        reconciled = {
+            "windows": set(re.findall(r"Repair-KasKoldOneHostLock \$Root '[^']+' '[^']+' '([^']+)'", windows)),
+            "linux": set(re.findall(r'kaskold_reconcile_one_host_lock "\$root" "[^"]+" "[^"]+" "([^"]+)"', linux)),
+        }
+        for platform, locks in reconciled.items():
+            with self.subTest(platform=platform):
+                self.assertEqual(locks, expected)
 
 
 if __name__ == "__main__":

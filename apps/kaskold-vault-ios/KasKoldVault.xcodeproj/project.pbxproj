@@ -16,6 +16,7 @@
 		A1000000000000000000000A /* VaultRuntimeBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000B /* VaultRuntimeBridge.swift */; };
 		A1000000000000000000000B /* CreationFlowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000C /* CreationFlowView.swift */; };
 		A1000000000000000000000C /* VaultViewModel+Creation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000D /* VaultViewModel+Creation.swift */; };
+		A1000000000000000000000D /* InputClaimRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000E /* InputClaimRecord.swift */; };
 		A10000000000000000000004 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000004 /* Assets.xcassets */; };
 		A10000000000000000000005 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000005 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
@@ -34,6 +35,7 @@
 		B1000000000000000000000B /* VaultRuntimeBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KasKoldVault/Infrastructure/Runtime/VaultRuntimeBridge.swift; sourceTree = "<group>"; };
 		B1000000000000000000000C /* CreationFlowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KasKoldVault/Features/CreationFlowView.swift; sourceTree = "<group>"; };
 		B1000000000000000000000D /* VaultViewModel+Creation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "KasKoldVault/Features/VaultViewModel+Creation.swift"; sourceTree = "<group>"; };
+		B1000000000000000000000E /* InputClaimRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KasKoldVault/Infrastructure/Security/InputClaimRecord.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -52,6 +54,7 @@
 			B1000000000000000000000B,
 			B1000000000000000000000C,
 			B1000000000000000000000D,
+			B1000000000000000000000E,
 			B10000000000000000000004,
 			B10000000000000000000005,
 			D10000000000000000000002,
@@ -76,7 +79,7 @@
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		C10000000000000000000002 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001, A10000000000000000000002, A10000000000000000000003, A10000000000000000000006, A10000000000000000000007, A10000000000000000000008, A10000000000000000000009, A1000000000000000000000A, A1000000000000000000000B, A1000000000000000000000C); runOnlyForDeploymentPostprocessing = 0; };
+		C10000000000000000000002 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001, A10000000000000000000002, A10000000000000000000003, A10000000000000000000006, A10000000000000000000007, A10000000000000000000008, A10000000000000000000009, A1000000000000000000000A, A1000000000000000000000B, A1000000000000000000000C, A1000000000000000000000D); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */

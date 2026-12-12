@@ -8,7 +8,7 @@
 use zeroize::Zeroizing;
 
 use super::{NativeVault, OK};
-use crate::{MultisigResult, WalletKind, WalletSummary};
+use crate::{address_type_label, MultisigResult, WalletKind, WalletSummary};
 use secret_json::SecretJson;
 
 impl NativeVault {
@@ -54,7 +54,7 @@ impl NativeVault {
         input: &serde_json::Value,
     ) -> Result<String, String> {
         match operation {
-            "creation_flow" | "receive_address" | "kip22_address" | "add_create_12"
+            "creation_flow" | "receive_address" | "set_address_type" | "add_create_12"
             | "add_create_24" | "add_restore" | "wallets" | "switch_wallet" | "set_wallet_name"
             | "delete_wallet" => self.dispatch_inventory_text(operation, input),
             "import_raw_key" | "import_xprv" | "multisig_kpub" | "normalize_kpub"
@@ -97,7 +97,7 @@ impl NativeVault {
     ) -> Result<String, String> {
         match operation {
             "receive_address" => self.receive_address(input),
-            "kip22_address" => self.kip22_address(input),
+            "set_address_type" => self.set_address_type(input),
             "add_create_12" => self.add_create(12),
             "add_create_24" => self.add_create(24),
             "add_restore" => self.add_restore(input),
@@ -158,6 +158,8 @@ impl NativeVault {
             | "restore_portable"
             | "stego_backup"
             | "restore_stego" => self.dispatch_backup_bytes(operation, input, data),
+            "input_claims" => Ok(NativeWorkflowResult::Bytes(self.runtime.input_claims())),
+            "load_input_claims" => self.load_input_claims(data),
             _ => Err("unsupported native Vault byte workflow operation".to_owned()),
         }
     }
@@ -264,6 +266,7 @@ fn wallet_summary_json(summary: &WalletSummary) -> serde_json::Value {
         "name": summary.name,
         "active": summary.active,
         "kind": wallet_kind_label(summary.kind),
+        "addressType": address_type_label(summary.address_scheme),
         "fingerprint": summary.fingerprint,
         "kpub": summary.kpub,
     })

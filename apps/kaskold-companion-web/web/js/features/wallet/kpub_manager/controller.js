@@ -7,7 +7,8 @@ import { renderBrowserConnectivity } from '../../../core/ui/connectivity_status.
 import { setScreenReturn, takeScreenReturn, visibleScreenName } from '../../../core/ui/screen_dom.js';
 import { toast } from '../../../core/ui/toast.js';
 import { startScanner, stopScanner } from '../../stealth/index/camera.js';
-import { activateKpubWallet, deriveKpubQrWallet, deriveKpubWallet } from '../core/kpub_import.js';
+import { acceptWatchKeyText, activateKpubWallet, deriveKpubQrWallet, deriveKpubWallet } from '../core/kpub_import.js';
+import { isPairedWallet } from '../core/paired_wallet.js';
 import { decodeKpubQrImage } from '../core/kpub_image_import.js';
 import { clearWalletSession, consumeSkipAutoLoadOnce, hardenedWalletCleanup } from '../state_reset.js';
 import { syncWalletUnloadAction } from '../reset.js';
@@ -20,7 +21,9 @@ function networkLabel(network) {
     return network;
 }
 
-function keyPreview(kpub) {
+function keyPreview(entry) {
+    if (entry.wallet) return `Paired with KasKold · ${entry.wallet.receive_addresses.length} receive addresses`;
+    const { kpub } = entry;
     if (kpub.length <= 42) return kpub;
     return `${kpub.slice(0, 24)}…${kpub.slice(-14)}`;
 }
@@ -50,7 +53,7 @@ function visibleEntriesForSelectedNetwork() {
     return kpubRepository.list().filter(entry => entry.network === networkState.network);
 }
 
-function clearForWalletSwitch() {
+export function clearForWalletSwitch() {
     if (walletSession.hasWallet()) hardenedWalletCleanup();
     else clearWalletSession();
 }
@@ -70,6 +73,7 @@ function revealImportForm(options = {}) {
 
 function concealImportForm() {
     elementById('kpub-import-form').classList.add('hidden');
+    byId('kpub-pairing-panel')?.classList.add('hidden');
     clearImportForm();
 }
 
@@ -83,6 +87,7 @@ function populateImportCandidate(derived, message) {
 function renderCurrentStatus() {
     const status = elementById('kpub-current-status');
     syncWalletUnloadAction();
+    byId('btn-extend-paired')?.classList.toggle('hidden', !isPairedWallet(walletSession.current()));
     if (!walletSession.hasWallet()) {
         status.textContent = 'No wallet is currently loaded.';
         return;
@@ -119,6 +124,10 @@ export function renderWelcomeKpubs() {
 }
 
 export function showCurrentKpub() {
+    if (isPairedWallet(walletSession.current())) {
+        toast('This wallet is paired with KasKold and has no watch key to show', 'info', 3500);
+        return false;
+    }
     const kpub = String(walletSession.kpub() || '').trim();
     if (!walletSession.hasWallet() || !kpub) {
         toast('Load a wallet before viewing its kpub', 'error', 2500);
@@ -200,8 +209,8 @@ function renderEntry(entry, autoLoadId, activeId) {
     header.appendChild(makeElement('span', 'kpub-entry-network', networkLabel(entry.network)));
     item.appendChild(header);
 
-    const key = makeElement('p', 'kpub-entry-key', keyPreview(entry.kpub));
-    key.title = entry.kpub;
+    const key = makeElement('p', 'kpub-entry-key', keyPreview(entry));
+    key.title = entry.kpub || key.textContent;
     item.appendChild(key);
 
     const badges = makeElement('div', 'kpub-entry-badges');
@@ -282,6 +291,7 @@ export function useKpubOnce() {
         toast(`Could not load wallet: ${error}`, 'error', 5000);
         return false;
     }
+    if (!acceptWatchKeyText(kpubInput.value)) return false;
     if (walletSession.hasWallet() && !confirm(
         'Switch to this one-time wallet? Any in-progress transaction/session state will be discarded.',
     )) return false;
@@ -324,6 +334,7 @@ export function saveManagedKpub() {
     const kpubInput = inputById('input-managed-kpub');
     const autoLoad = inputById('chk-new-kpub-auto-load').checked;
     const friendlyName = nameInput.value.trim();
+    if (!acceptWatchKeyText(kpubInput.value)) return false;
     showLoading(friendlyName ? `Loading wallet “${friendlyName}”…` : 'Loading wallet…');
     try {
         const derived = deriveKpubWallet(kpubInput.value, networkState.network);
@@ -362,11 +373,16 @@ function syncNetworkForEntry(entry) {
     renderBrowserConnectivity();
 }
 
+function savedWalletData(entry) {
+    if (entry.wallet) return JSON.stringify(entry.wallet);
+    return deriveKpubWallet(entry.kpub, entry.network).walletData;
+}
+
 function activateSavedKpub(entry, options) {
-    const derived = deriveKpubWallet(entry.kpub, entry.network);
+    const walletData = savedWalletData(entry);
     clearForWalletSwitch();
     syncNetworkForEntry(entry);
-    activateKpubWallet(derived.walletData, {
+    activateKpubWallet(walletData, {
         profile: entry,
         successScreen: 'dashboard',
     });

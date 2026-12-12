@@ -10,7 +10,11 @@ The Web Vault home screen reuses the M5 Connect, Scan QR, Wallet, Settings, and 
 
 Vault Web depends on the shared Rust `vault-runtime` and does **not** depend on `online-watcher` or `kaskold-sdk`. Its authored UI contains no node resolver, balance lookup, blockchain REST/RPC/WebSocket client, or transaction broadcast path.
 
-Vault Web does not silently persist private custody across page unload. Treat the recovery phrase as the durable recovery mechanism and lock/close the Vault when finished.
+Vault Web does not silently persist private custody across page unload. Treat the recovery phrase, with its address type, as the durable recovery mechanism and lock/close the Vault when finished.
+
+A wallet you choose to save is encrypted in this browser's storage. A save is reported only after the browser commits it, and the Vault then asks the browser for persistent storage so that it is not cleared automatically when the disk runs low. A browser may refuse that request, and clearing site data always removes saved wallets, so keep the recovery phrase as the backup.
+
+The Vault also keeps its record of signed input amounts ([air-gap model](AIR_GAP_MODEL.md)) in this browser's storage. It holds no keys, outpoints or amounts. Each approval starts from the saved record, so signings in another tab count, and the signed response is shown only after the browser commits the updated record; if it cannot, the signature is withdrawn. Erasing saved wallets keeps the record, while clearing site data removes it.
 
 ## Local browser use
 

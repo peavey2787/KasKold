@@ -1,4 +1,4 @@
-import { requireMatchingPasswords } from './vault_bytes.js';
+import { requireMatchingCredentials } from './vault_bytes.js';
 import {
   deleteEncryptedWallet, deleteSavedWalletIdentity, loadEncryptedWallet,
   saveEncryptedWallet, updateEncryptedWalletIdentity,
@@ -72,12 +72,42 @@ export function installOnboarding({ $, api, parse, show, status, showCreatedPhra
         : 'kaskold_vault_create_with_entropy';
       const created = parse(api(create)(wordCount, diceRolls.join(''), touch, passphrase));
       api('kaskold_vault_set_wallet_name')(parse(api('kaskold_vault_wallets')()).find(wallet => wallet.active).index, walletName);
-      showCreatedPhrase(created.recoveryPhrase, () => show('storage-finalize', false));
+      showCreatedPhrase(created.recoveryPhrase, () => askAddressType(() => show('storage-finalize', false), false));
     } finally {
       touch.fill(0);
       resetEntropy();
     }
   }
+
+  let addressTypeContinuation = null;
+
+  // Every recovery-phrase wallet answers this before it is used. New words are
+  // recommended hidden keys; restored words are asked which type they already
+  // used, since their coins are only at addresses of that type.
+  function askAddressType(next, restoring) {
+    const active = parse(api('kaskold_vault_wallets')()).find(wallet => wallet.active);
+    if (active?.kind !== 'Mnemonic') return next();
+    addressTypeContinuation = next;
+    const screen = $('screen-address-type');
+    for (const node of screen.querySelectorAll('.address-type-new')) node.classList.toggle('hidden', restoring);
+    for (const node of screen.querySelectorAll('.address-type-restored')) node.classList.toggle('hidden', !restoring);
+    $('address-type-hidden').classList.toggle('primary', !restoring);
+    $('address-type-explanation').classList.add('hidden');
+    show('address-type', false);
+  }
+
+  function answerAddressType(hiddenKey) {
+    try {
+      api('kaskold_vault_set_address_type')(hiddenKey);
+      const next = addressTypeContinuation;
+      addressTypeContinuation = null;
+      if (next) next();
+    } catch (error) { status(String(error), true); }
+  }
+
+  $('address-type-hidden').onclick = () => answerAddressType(true);
+  $('address-type-standard').onclick = () => answerAddressType(false);
+  $('address-type-help').onclick = () => $('address-type-explanation').classList.toggle('hidden');
 
   async function refreshSavedWalletList() {
     const section = $('saved-wallets');
@@ -94,7 +124,7 @@ export function installOnboarding({ $, api, parse, show, status, showCreatedPhra
         const name = document.createElement('span');
         name.textContent = wallet?.name || `Wallet ${index + 1}`;
         const action = document.createElement('small');
-        action.textContent = 'Unlock with password';
+        action.textContent = 'Unlock with PIN or password';
         button.append(name, action);
         button.onclick = () => {
           selectedSavedWalletId = wallet.id;
@@ -230,14 +260,17 @@ export function installOnboarding({ $, api, parse, show, status, showCreatedPhra
 
   $('storage-session').onclick = finishCreationStorage;
   $('storage-save').onclick = () => show('storage-protection');
-  function chooseStoragePassword(title) {
+  function chooseStorageCredential(title, inputMode) {
     $('storage-credential-title').textContent = title;
+    $('storage-credential').inputMode = inputMode;
+    $('storage-credential-confirm').inputMode = inputMode;
     show('storage-credential');
   }
-  $('storage-use-password').onclick = () => chooseStoragePassword('Save Wallet Password');
+  $('storage-use-pin').onclick = () => chooseStorageCredential('Save Wallet PIN', 'numeric');
+  $('storage-use-password').onclick = () => chooseStorageCredential('Save Wallet Password', 'text');
   $('storage-credential-submit').onclick = async () => {
     try {
-      const credential = requireMatchingPasswords($('storage-credential').value, $('storage-credential-confirm').value);
+      const credential = requireMatchingCredentials($('storage-credential').value, $('storage-credential-confirm').value);
       const summaries = parse(api('kaskold_vault_wallets')());
       const active = summaries.find(wallet => wallet.active);
       if (!active) throw new Error('No active wallet is available to save.');
@@ -329,5 +362,6 @@ export function installOnboarding({ $, api, parse, show, status, showCreatedPhra
     startCreation: (next = null) => startCreation('add', 'choice', next),
     startRestore,
     applyStagedRestoreName,
+    chooseRestoredAddressType: next => askAddressType(next, true),
   };
 }

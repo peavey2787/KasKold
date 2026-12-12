@@ -55,6 +55,31 @@ pub(crate) fn pin_pad_action(x: u16, y: u16) -> Option<PinPadAction> {
     }
 }
 
+/// The labels of one Address Type screen; its buttons keep their places.
+struct AddressTypeCopy {
+    hidden_key: &'static str,
+    hidden_key_hint: &'static str,
+    standard: &'static str,
+    standard_hint: &'static str,
+    footer: &'static str,
+}
+
+const NEW_WALLET_ADDRESS_TYPE: AddressTypeCopy = AddressTypeCopy {
+    hidden_key: "Hidden Key (Recommended)",
+    hidden_key_hint: "Keys stay private until spent.",
+    standard: "Standard",
+    standard_hint: "Every address shows its public key.",
+    footer: "Write this type down with your words.",
+};
+
+const RESTORED_WALLET_ADDRESS_TYPE: AddressTypeCopy = AddressTypeCopy {
+    hidden_key: "Hidden Key (kaspa:p...)",
+    hidden_key_hint: "Only if it was made with hidden keys.",
+    standard: "Standard (kaspa:q...)",
+    standard_hint: "Other apps and older KasKold wallets.",
+    footer: "Choose the type this wallet used.",
+};
+
 impl<'a> BootDisplay<'a> {
     pub fn draw_storage_mode_choice(&mut self) {
         self.draw_wallet_choice(false);
@@ -84,6 +109,20 @@ impl<'a> BootDisplay<'a> {
         self.draw_centered_hint("Protected by this signer device.", 96);
         self.draw_storage_button(125, "Use for This Session Only");
         self.draw_centered_hint("Wallet is cleared when power is removed.", 179);
+    }
+
+    /// New words are offered hidden keys as recommended. Restored words are
+    /// asked which type they already used, since their coins are only at
+    /// addresses of that type, so neither is recommended.
+    pub fn draw_address_type_choice(&mut self, restoring: bool) {
+        let copy = if restoring { &RESTORED_WALLET_ADDRESS_TYPE } else { &NEW_WALLET_ADDRESS_TYPE };
+        self.clear_keep_nav();
+        self.draw_storage_header("ADDRESS TYPE");
+        self.draw_storage_button(42, copy.hidden_key);
+        self.draw_centered_hint(copy.hidden_key_hint, 96);
+        self.draw_storage_button(125, copy.standard);
+        self.draw_centered_hint(copy.standard_hint, 179);
+        self.draw_centered_hint(copy.footer, 200);
     }
 
     pub fn draw_restore_word_12_detected(&mut self) {
@@ -149,10 +188,8 @@ impl<'a> BootDisplay<'a> {
         self.draw_storage_header("PIN OR PASSWORD");
         self.draw_storage_button(48, "Use PIN");
         self.draw_storage_button(96, "Use Password");
-        self.draw_centered_hint("Weak credentials are easier to crack.", 151);
-        self.draw_centered_hint("PIN: 6-12 digits.", 169);
-        self.draw_centered_hint("Password: 8+ with a letter + number.", 187);
-        self.draw_centered_hint("12+ mixed characters recommended.", 205);
+        self.draw_centered_hint("PIN: 4-12 digits.", 160);
+        self.draw_centered_hint("Password: 6+ characters.", 178);
     }
 
     pub fn draw_storage_pin_entry(

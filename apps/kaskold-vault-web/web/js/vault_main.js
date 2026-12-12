@@ -7,9 +7,10 @@ import { installOnboarding } from './vault_onboarding.js';
 import { installCovenantWorkflows } from './vault_covenant_workflows.js';
 import { installPrivateSwapWorkflows } from './vault_private_swap_workflows.js';
 import { installScanWorkflows } from './vault_scan_workflows.js';
-import { downloadBytes, downloadText, requireMatchingPasswords } from './vault_bytes.js';
+import { downloadBytes, downloadText, requireMatchingCredentials } from './vault_bytes.js';
 import { createRecoveryWordPager } from './workflows/vault_recovery_words.js';
 import { installFrameHexInput } from './workflows/vault_frame_hex_input.js';
+import { activeVaultWallet, installConnect } from './workflows/vault_connect.js';
 import { showQrSvg } from './ui/qr.js';
 import { refuseFramedVault } from './ui/vault_frame_guard.js';
 let runtime = null;
@@ -165,19 +166,12 @@ function renderHome(push = true) {
   homeReached = true;
   show('home', push);
 }
-function renderConnect() {
-  const { kpub } = parse(api('kaskold_vault_export_kpub')());
-  $('home-kpub').textContent = kpub;
-  showQrSvg($('kpub-qr'), api('kaskold_vault_kpub_qr_svg')(), 'kpub QR');
-  show('connect');
-}
 function renderWalletDetails() {
-  const wallets = parse(api('kaskold_vault_wallets')());
-  const wallet = wallets.find(entry => entry.active);
-  if (!wallet) throw new Error('No active wallet.');
+  const wallet = activeVaultWallet(api, parse);
   $('details-name').textContent = wallet.name;
   $('details-name-input').value = wallet.name;
   $('details-kind').textContent = wallet.kind;
+  $('details-address-type').textContent = wallet.addressType === 'hiddenKey' ? 'Hidden key' : 'Standard';
   $('details-fingerprint').textContent = wallet.fingerprint || 'Unavailable';
   $('details-kpub').textContent = wallet.kpub || '';
   $('details-kpub-panel').classList.toggle('hidden', !wallet.kpub);
@@ -276,7 +270,7 @@ async function boot() {
     if (next) next(); else renderHome(false);
   };
 
-  $('home-connect').onclick = renderConnect;
+  const renderConnect = installConnect({ $, api, parse, show, status });
   $('home-wallet').onclick = () => show('wallet');
   $('home-settings').onclick = () => show('settings');
   $('copy-kpub').onclick = async () => {
@@ -340,7 +334,7 @@ async function boot() {
   $('xprv-encrypt-sd').onclick = () => show('xprv-encrypt');
   $('xprv-download').onclick = () => {
     try {
-      const password = requireMatchingPasswords($('xprv-password').value, $('xprv-password-confirm').value);
+      const password = requireMatchingCredentials($('xprv-password').value, $('xprv-password-confirm').value);
       downloadBytes(api('kaskold_vault_portable_xprv_backup')(password), 'kaskold-account-xprv-backup.kwp');
       $('xprv-password').value = '';
       $('xprv-password-confirm').value = '';
@@ -371,6 +365,8 @@ async function boot() {
     $, api, parse, show, status, renderSecretText, renderReview: transactionWorkflows.renderReview,
     showCreatedPhrase, renderHome, lockVault, openScanner, stopCamera,
     applyStagedRestoreName: onboarding.applyStagedRestoreName,
+    chooseRestoredAddressType: onboarding.chooseRestoredAddressType,
+    renderConnect,
     openWalletPicker: onboarding.openWalletPicker,
   };
   installWalletWorkflows(workflowContext);

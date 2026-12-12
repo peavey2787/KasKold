@@ -57,6 +57,7 @@ impl SeedManager {
         }
 
         let slot_idx = self.find_free()?;
+        let scheme = core::mem::take(&mut self.pending_address_scheme);
         let slot = &mut self.slots[slot_idx];
         slot.zeroize();
         slot.network = self.selected_network;
@@ -72,6 +73,7 @@ impl SeedManager {
         slot.passphrase_len = passphrase_len;
         slot.fingerprint = tmp.fingerprint;
         slot.transient = transient;
+        slot.address_scheme = scheme;
         if !transient {
             self.mark_changed();
         }

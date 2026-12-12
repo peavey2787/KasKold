@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -323,6 +325,7 @@ internal fun SettingsWorkflowMenuScreen(
     onDelete: () -> Unit,
     onBack: () -> Unit,
 ) {
+    var confirmingErase by remember { mutableStateOf(false) }
     Text("Settings", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
     listOf(
         "Security" to onSecurity,
@@ -332,8 +335,34 @@ internal fun SettingsWorkflowMenuScreen(
         OutlinedButton(onClick = action, modifier = Modifier.fillMaxWidth()) { Text(label) }
     }
     OutlinedButton(onClick = onLock, modifier = Modifier.fillMaxWidth()) { Text("Lock Vault") }
-    OutlinedButton(onClick = onDelete, modifier = Modifier.fillMaxWidth()) { Text("Delete local Vault wallet") }
+    OutlinedButton(onClick = { confirmingErase = true }, modifier = Modifier.fillMaxWidth()) { Text("Delete Saved Wallets") }
     OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Back") }
+    if (confirmingErase) {
+        EraseSavedWalletsDialog(
+            onErase = {
+                confirmingErase = false
+                onDelete()
+            },
+            onCancel = { confirmingErase = false },
+        )
+    }
+}
+
+/** Erasing every saved wallet cannot be undone, so it takes a second, explicit tap. */
+@Composable
+private fun EraseSavedWalletsDialog(onErase: () -> Unit, onCancel: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text("Erase all saved wallets?") },
+        text = {
+            Text(
+                "This permanently erases every wallet saved in this app on this device. " +
+                    "Wallets without a separate recovery backup cannot be restored.",
+            )
+        },
+        confirmButton = { TextButton(onClick = onErase) { Text("Erase All Saved Wallets") } },
+        dismissButton = { TextButton(onClick = onCancel) { Text("Cancel") } },
+    )
 }
 @Composable
 internal fun XprvExportMenuScreen(onShowQr: () -> Unit, onEncrypt: () -> Unit, onBack: () -> Unit) {

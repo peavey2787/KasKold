@@ -237,6 +237,33 @@ struct CreationRecoveryAcknowledgementView: View {
     }
 }
 
+/// Every recovery-phrase wallet answers this before it is used. New words are recommended hidden keys;
+/// restored words are asked which type they already used, since their coins are only at addresses of that type.
+struct AddressTypeView: View {
+    let restoring: Bool
+    let onChoose: (Bool) -> Void
+    @State private var explained = false
+
+    var body: some View {
+        Group {
+            Text("Address Type").font(.title2.bold()).frame(maxWidth: .infinity, alignment: .center).multilineTextAlignment(.center)
+            if restoring {
+                Text("Choose the type this wallet already used, because its coins are only at addresses of that type. Hidden-key addresses start with kaspa:p and standard ones with kaspa:q (kaspatest:p and kaspatest:q on testnet). Wallets from other apps, and KasKold wallets made before hidden keys, are standard.")
+                Button("Hidden Key (kaspa:p…)") { onChoose(true) }.buttonStyle(.bordered)
+                Button("Standard (kaspa:q…)") { onChoose(false) }.buttonStyle(.bordered)
+            } else {
+                Text("Hidden-key addresses keep each public key off the chain until you spend from that address. Write the type you choose down with your recovery words.")
+                Button("Hidden Key (Recommended)") { onChoose(true) }.buttonStyle(.borderedProminent)
+                Button("Standard") { onChoose(false) }.buttonStyle(.bordered)
+            }
+            Button("?") { explained.toggle() }.buttonStyle(.bordered)
+            if explained {
+                Text("A hidden-key address (kaspa:p…) commits only to a hash of a script that holds its key, so nobody sees the key until you first spend from that address. Every receive and change address of this wallet uses the type you choose, and all coins at one address are spent together. Companion watches a hidden-key wallet best from a batch of addresses it pairs for: its watch key reveals every hidden key. A standard address (kaspa:q…) shows its key as soon as coins arrive. The same words hold different coins under each type, so restore with the type you chose.").font(.caption)
+            }
+        }
+    }
+}
+
 struct CreationStorageFinalizeView: View {
     let onSave: () -> Void
     let onSession: () -> Void

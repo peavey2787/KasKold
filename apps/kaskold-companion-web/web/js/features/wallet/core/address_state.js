@@ -1,6 +1,7 @@
 // @ts-check
 import { networkState, walletSession, walletState, extend_addresses } from '../boundary.js';
 import { GAP_EXPAND_CHANGE, GAP_EXPAND_RECEIVE } from '../../../core/config/network.js';
+import { PAIRED_ADDRESSES_USED, isPairedWallet } from './paired_wallet.js';
 
 function standardChangeReservations() {
     if (!(walletState.standardChangeReservations instanceof Map)) {
@@ -95,9 +96,13 @@ function firstUnskippedIndex(addresses, skipSet) {
     return -1;
 }
 
-function nextUnusedIndex(addresses, skipSet) {
+// A paired wallet never reuses an address: when KasKold's batch is used up,
+// only a new pairing gives fresh ones.
+function nextUnusedIndex(wallet, addresses, skipSet) {
     const i = firstUnskippedIndex(addresses, skipSet);
-    return i === -1 ? addresses.length - 1 : i;
+    if (i !== -1) return i;
+    if (isPairedWallet(wallet)) throw new Error(PAIRED_ADDRESSES_USED);
+    return addresses.length - 1;
 }
 
 function addressListGrew(addresses, before, extra) {
@@ -120,6 +125,7 @@ function applyAddressExpansion(beforeReceive, beforeChange, extraRcv, extraChg) 
 export function expandAddressesIfNeeded() {
     if (!walletSession.hasWallet()) return false;
     const wallet = walletSession.current();
+    if (isPairedWallet(wallet)) return false;
     const needReceive = firstUnskippedIndex(wallet.receive_addresses, receiveSkipSet()) === -1;
     const needChange = firstUnskippedIndex(wallet.change_addresses, changeSkipSet()) === -1;
     if (!needReceive && !needChange) return false;
@@ -139,14 +145,14 @@ function getNextChangeIndex() {
     if (!walletSession.hasWallet()) return 0;
     expandAddressesIfNeeded();
     const wallet = walletSession.current();
-    return nextUnusedIndex(wallet.change_addresses, changeSkipSet());
+    return nextUnusedIndex(wallet, wallet.change_addresses, changeSkipSet());
 }
 
 export function getNextReceiveIndex() {
     if (!walletSession.hasWallet()) return 0;
     expandAddressesIfNeeded();
     const wallet = walletSession.current();
-    return nextUnusedIndex(wallet.receive_addresses, receiveSkipSet());
+    return nextUnusedIndex(wallet, wallet.receive_addresses, receiveSkipSet());
 }
 
 export function walletWithFreshIndices() {

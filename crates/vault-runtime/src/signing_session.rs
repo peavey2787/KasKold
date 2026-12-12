@@ -53,12 +53,9 @@ impl VaultRuntime {
         let Some(mut request) = complete else {
             return Ok(ScanResult::Progress(self.decoder.progress()));
         };
-        let review_wire = shared_signer::anti_klepto::parse_request(&request)
-            .map(|anti| anti.transaction)
-            .unwrap_or(&request);
         let review = self
             .active_wallet()?
-            .review_transaction(review_wire)
+            .review_transaction(request_transaction(&request))
             .map(VaultReview::from)
             .map_err(VaultRuntimeError::Custody)?;
         self.pending_request = Some(Zeroizing::new(core::mem::take(&mut request)));
@@ -78,21 +75,21 @@ impl VaultRuntime {
             .pending_request
             .as_ref()
             .ok_or(VaultRuntimeError::NoPendingReview)?;
-        let review_wire = shared_signer::anti_klepto::parse_request(request)
-            .map(|anti| anti.transaction)
-            .unwrap_or(request);
         wallet
-            .review_transaction(review_wire)
+            .review_transaction(request_transaction(request))
             .map(VaultReview::from)
             .map_err(VaultRuntimeError::Custody)
     }
 
     /// Explicitly approve the reviewed request and generate session-bound QR
     /// response frames. This is the only operation that signs a scanned request.
+    /// Its input amounts are admitted into the input-claim ledger first, so a
+    /// request contradicting an earlier signing is consumed without a signature.
     pub fn approve(&mut self, now_unix: u64) -> Result<&[QrFrame], VaultRuntimeError> {
         self.check_session_signing_policy(now_unix)?;
         self.ensure_unlocked_for_approval()?;
         let request = self.take_pending_request()?;
+        self.admit_input_claims(request_transaction(&request))?;
         let response = self.sign_approved_request(&request)?;
         self.signed_response_frames = anti_klepto::frames_for_response(&response)?;
         self.signed_response_wire = Some(response);
@@ -250,4 +247,11 @@ impl VaultRuntime {
         self.private_swap.reset_active();
         self.covenant.reset_active();
     }
+}
+
+/// The transaction a signing request carries; an anti-klepto request wraps one.
+fn request_transaction(request: &[u8]) -> &[u8] {
+    shared_signer::anti_klepto::parse_request(request)
+        .map(|anti| anti.transaction)
+        .unwrap_or(request)
 }

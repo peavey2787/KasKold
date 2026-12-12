@@ -40,6 +40,16 @@ impl NativeVault {
         ))
     }
 
+    /// Restore the input-claim ledger the shell saved after an earlier
+    /// approval; see `VaultRuntime::input_claims`.
+    pub(super) fn load_input_claims(
+        &mut self,
+        data: &[u8],
+    ) -> Result<NativeWorkflowResult, String> {
+        self.runtime.load_input_claims(data).map_err(debug_error)?;
+        Ok(NativeWorkflowResult::Text("{}".to_owned()))
+    }
+
     pub(super) fn transaction_file(&mut self, data: &[u8]) -> Result<NativeWorkflowResult, String> {
         let review = self
             .runtime

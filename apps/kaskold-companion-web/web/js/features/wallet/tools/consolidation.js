@@ -6,7 +6,6 @@ import {
     walletState,
     create_consolidate_pskb,
     create_send_pskb_selected,
-    decode_address,
 } from '../boundary.js';
 import { hideLoading, showLoading } from '../../../app/navigation.js';
 import { toast } from '../../../core/ui/toast.js';
@@ -15,8 +14,8 @@ import { getNextReceiveIndex, walletWithFreshIndices, withNodeRetry } from '../c
 import { consolidationFee } from '../../transactions/send/compose/fees.js';
 import { openSendScreenWithSelectedUtxos } from '../../transactions/send/compose/send_form.js';
 import { utxoId } from '../../transactions/shared/utxo_selection.js';
+import { utxoAddress } from '../core/utxo_address.js';
 
-import { hexToBytes } from '../../../core/bytes.js';
 import { elementById } from '../../../core/dom.js';
 import { exactUnsigned } from '../../../core/exact.js';
 transactionState.consolidateSelection = new Set();
@@ -122,22 +121,15 @@ function trimHistoryEntries() {
     if (walletState.historyEntries.length > 100) walletState.historyEntries.length = 100;
 }
 
-function scriptMatchesAddress(address, spkJson) {
-    try {
-        const decoded = JSON.parse(decode_address(address));
-        // P2PK script: [0x20, ...32 bytes..., 0xAC]
-        const spk = [0x20, ...Array.from(hexToBytes(decoded.payload)), 0xAC];
-        return JSON.stringify(spk) === spkJson;
-    } catch {
-        return false;
-    }
-}
-
+// A spent coin's address is used, and a hidden-key address's key is now on
+// chain for anything still or later sent there.
 function markSpentAddressUsed(wallet, u) {
-    const spkJson = JSON.stringify(u.script_public_key);
-    const receiveIdx = wallet.receive_addresses.findIndex(addr => scriptMatchesAddress(addr, spkJson));
+    const address = utxoAddress(u);
+    if (!address) return;
+    walletState.spentAddresses.add(address);
+    const receiveIdx = wallet.receive_addresses.indexOf(address);
     if (receiveIdx >= 0) walletState.usedReceiveIndices.add(receiveIdx);
-    const changeIdx = wallet.change_addresses.findIndex(addr => scriptMatchesAddress(addr, spkJson));
+    const changeIdx = wallet.change_addresses.indexOf(address);
     if (changeIdx >= 0) walletState.usedChangeIndices.add(changeIdx);
 }
 

@@ -56,7 +56,6 @@ fn covers_every_validation_stage_and_both_families() {
         redeem_script_hex: &spending_hex,
         covenant_id_hex: &covenant_id,
         thread_utxo_json: &thread,
-        fee: 1,
     })));
     assert_eq!(spending_error, BROWSER_ONLY);
 
@@ -86,7 +85,6 @@ fn covers_every_validation_stage_and_both_families() {
         redeem_script_hex: &malformed_csv,
         covenant_id_hex: &covenant_id,
         thread_utxo_json: &thread,
-        fee: 1,
     })));
     assert_eq!(invalid_csv, "Truncated script item");
 

@@ -9,4 +9,6 @@ export const walletState = Object.seal({
     'standardChangeReservations': undefined,
     'historyEntries': undefined,
     'addressHistoryEnabled': undefined,
+    'spentAddresses': undefined,
+    'exposureChecks': undefined,
 });

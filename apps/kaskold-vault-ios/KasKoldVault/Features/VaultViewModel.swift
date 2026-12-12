@@ -3,11 +3,16 @@ import LocalAuthentication
 import SwiftUI
 
 struct NativeWalletSummary: Identifiable {
+    /// The `kind` and `addressType` labels of vault-runtime's `wallets` workflow.
+    static let mnemonicKind = "mnemonic"
+    static let hiddenKeyAddressType = "hiddenKey"
+
     let index: Int
     let name: String
     let active: Bool
     let kind: String
     let kpub: String?
+    let hiddenKey: Bool
     var id: Int { index }
 }
 
@@ -34,9 +39,12 @@ final class VaultViewModel: ObservableObject {
         case creationPassphraseChoice
         case creationPassphrase
         case creationRecoveryAcknowledgement
+        /// The address-type question every recovery-phrase wallet answers, then the screen it holds.
+        indirect case addressType(Screen)
         case creationStorageFinalize
         case creationStorageProtection
-        case connect(String)
+        /// A nil watch key is a hidden-key wallet whose watch key waits behind its warning.
+        case connect(String?)
         case walletMenu
         case backup(String)
         case backupMethods
@@ -46,7 +54,7 @@ final class VaultViewModel: ObservableObject {
         case xprvExport
         case secretText(String, String, String)
         case exportKey
-        case walletDetails(String)
+        case walletDetails(String?, Bool)
         case walletAdvanced
         case settings
         case recoveryMenu
@@ -81,6 +89,7 @@ final class VaultViewModel: ObservableObject {
 
     let runtime: VaultRuntimeBridge
     let blobStore = VaultBlobStore()
+    let inputClaims = InputClaimRecord()
     let keyStore = VaultWrappingKeyStore()
     let creationFlow: CreationFlowConfig
     var creationSession: CreationSession?
@@ -153,7 +162,7 @@ final class VaultViewModel: ObservableObject {
         try persistUnlocked()
         let destination: Screen = restoreAddsWallet ? .walletMenu : .mainMenu
         restoreAddsWallet = false
-        return destination
+        return .addressType(destination)
     } }
 
     func finishBackup() {
@@ -191,8 +200,13 @@ final class VaultViewModel: ObservableObject {
         screen = restoreReturn
     }
 
-    func connect() { perform { .connect(try runtime.exportPublicAccount()) } }
-    func walletDetails() { perform(returnTo: .walletMenu) { .walletDetails(try runtime.exportPublicAccount()) } }
+    /// A hidden-key wallet's watch key is shown only after its warning, through `showWatchKey`.
+    func connect() { perform { try activeWallet().hiddenKey ? .connect(nil) : .connect(runtime.exportPublicAccount()) } }
+    func showWatchKey() { perform { .connect(try runtime.exportPublicAccount()) } }
+    func walletDetails() { perform(returnTo: .walletMenu) {
+        let wallet = try activeWallet()
+        return .walletDetails(wallet.kpub, wallet.hiddenKey)
+    } }
     func revealWords() { perform(returnTo: .backupMethods) { .recoveryWords(try runtime.backupWords()) } }
 
     func advancedBackup(fromCreation: Bool) {
@@ -271,7 +285,7 @@ final class VaultViewModel: ObservableObject {
         } catch { fail(error.localizedDescription, returnTo: .mainMenu) }
     }
 
-    func approve() { perform(returnTo: .mainMenu) { .response(try runtime.approve()) } }
+    func approve() { perform(returnTo: .mainMenu) { .response(try inputClaims.approve(runtime)) } }
     func reject() { runtime.reject(); screen = .mainMenu }
     func finishResponse() { reject() }
     func lock() {

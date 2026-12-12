@@ -261,8 +261,10 @@ Coverage levels used by the generated manifest:
 - [ ] **E2E-032-05** — Export Key.
 - [ ] **E2E-032-06** — Back.
 
-## E2E-033 — Hidden Key Address
-- [ ] **E2E-033-01** — Wallet Advanced Hidden Key Addr shows the KIP-22 P2SH address and the same address as a QR; Back returns to Advanced and Receive still shows the P2PK address.
+## E2E-033 — Hidden-Key Wallet
+- [ ] **E2E-033-01** — A hidden-key wallet's Receive shows the KIP-22 P2SH address over its m/22' key and the same address as a QR; a standard wallet's shows its P2PK address.
+- [ ] **E2E-033-02** — Address Type follows the recovery words (create) or the wallet name (restore). New words are offered Hidden Key (Recommended) or Standard; restored words are asked which type they used, Hidden Key (kaspa:p...) or Standard (kaspa:q...), with neither recommended. Either choice reaches the stored wallet, and Back returns to the previous step.
+- [ ] **E2E-033-03** — A hidden-key wallet's watch key waits behind a warning: Pair Instead returns Home and Show Anyway shows the key.
 
 ## E2E-034 — BIP85 Child Wallet
 - [ ] **E2E-034-01** — Mnemonic-required/raw-key rejection.
@@ -287,7 +289,7 @@ This retired user-facing workflow remains reserved so the stable E2E section num
 - [ ] **E2E-038-03** — Invalid index/derivation failure.
 
 ## E2E-039 — Wallet Advanced Menu
-- [ ] **E2E-039-01** — BIP85 Child Wallet, Sign Message, Commit Secret, Decrypt Secret, Hidden Key Addr, kpub to SD, Back.
+- [ ] **E2E-039-01** — BIP85 Child Wallet, Sign Message, Commit Secret, Decrypt Secret, kpub to SD, Back.
 - [ ] **E2E-039-02** — Seed-required actions fail closed without signing key.
 
 ## E2E-040 — Transaction Signing Entry

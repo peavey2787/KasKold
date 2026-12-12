@@ -44,6 +44,7 @@ MNEMONIC_LIMITS = {
 SEED_LIMITS = {
     "mod.rs": 80,
     "account_key_store.rs": 100,
+    "address_type.rs": 60,
     "slot.rs": 180,
     "source.rs": 100,
     "manager.rs": 220,

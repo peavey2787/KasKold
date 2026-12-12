@@ -76,6 +76,13 @@ class QaOrchestrationCatalogTests(unittest.TestCase):
         self.assertTrue(any("orphaned registered test/check entrypoints" in error for error in errors))
         self.assertTrue(any("qa/checks/example_orphan.py" in error for error in errors))
 
+    def test_vault_android_tests_are_discovered_like_companion_tests(self) -> None:
+        discovered = load_checker().discover_entrypoints()
+        self.assertIn(
+            "apps/kaskold-vault-android/app/src/test/java/com/kaskold/vault/security/AtomicPrivateFileTest.kt",
+            discovered,
+        )
+
     def test_crap_then_core_ci_precede_the_contiguous_make_test_catalog(self) -> None:
         catalog = rows()
         self.assertEqual(catalog[0][0], "qa")
@@ -157,6 +164,22 @@ class QaOrchestrationCatalogTests(unittest.TestCase):
                 self.assertEqual(mutation, ["mutation.repository-security-fresh", "mutation.repository-crypto-certification"] if expect_mutation else [])
                 self.assertEqual(len(selected) == len(mutation), expect_mutation)
                 self.assertEqual("integration.funded-testnet-e2e" in selected, not expect_mutation)
+
+    def test_linux_and_windows_fuzz_check_the_committed_lock_before_building(self) -> None:
+        # cargo-fuzz has no --locked, so both runners verify qa/fuzz/Cargo.lock
+        # under Cargo's own --locked check before the first fuzz build.
+        commands = (
+            [qa_bash_executable(), LINUX_RUN_ALL, "--profile", "full", "--dry-run", "--category", "fuzz"],
+            [sys.executable, str(ROOT / "qa/windows/runner/run_all.py"), "--profile", "full", "--dry-run", "--category", "fuzz"],
+        )
+        for command in commands:
+            output = run_linux_qa(*command[2:]) if command[0] == qa_bash_executable() else subprocess.run(command, cwd=ROOT, text=True, capture_output=True, check=True).stdout
+            lines = output.splitlines()
+            locked = [i for i, line in enumerate(lines) if "cargo metadata --manifest-path Cargo.toml --format-version 1 --locked" in line]
+            builds = [i for i, line in enumerate(lines) if "cargo fuzz run" in line]
+            self.assertEqual(len(locked), 1, output)
+            self.assertTrue(builds, output)
+            self.assertLess(locked[0], builds[0])
 
 
     def test_core_ci_reuses_complete_local_pinned_toolchain_before_installing(self) -> None:

@@ -82,7 +82,8 @@ fn privacy_response_requires_pending_request_and_is_one_shot() {
 #[test]
 fn privacy_pairing_replay_is_rejected_after_success() {
     let request =
-        protocol::create_privacy_pairing_request([0x21; 16], 10, 1, 20, 1).expect("request");
+        protocol::create_privacy_pairing_request([0x21; 16], AddressFormat::Standard, 10, 1, 20, 1)
+            .expect("request");
     let response = pairing_response(&request, [0x31; 16]);
     let mut signer = KasKold::new();
     signer.pending_pairing = Some(request);
@@ -102,7 +103,8 @@ fn privacy_pairing_replay_is_rejected_after_success() {
 #[test]
 fn privacy_pairing_rejects_a_different_account_on_later_batch() {
     let first_request =
-        protocol::create_privacy_pairing_request([0x41; 16], 0, 1, 0, 1).expect("first request");
+        protocol::create_privacy_pairing_request([0x41; 16], AddressFormat::Standard, 0, 1, 0, 1)
+            .expect("first request");
     let mut signer = KasKold::new();
     signer.pending_pairing = Some(first_request.clone());
     signer
@@ -113,7 +115,8 @@ fn privacy_pairing_rejects_a_different_account_on_later_batch() {
         .expect("first account batch");
 
     let second_request =
-        protocol::create_privacy_pairing_request([0x42; 16], 50, 1, 50, 1).expect("second request");
+        protocol::create_privacy_pairing_request([0x42; 16], AddressFormat::Standard, 50, 1, 50, 1)
+            .expect("second request");
     signer.pending_pairing = Some(second_request.clone());
     let error = signer
         .pair_privacy(
@@ -223,14 +226,41 @@ fn sdk_error_names_and_protocol_mapping_cover_every_stable_category() {
 fn sdk_privacy_pairing_request_uses_runtime_randomness_and_tracks_pending_session() {
     let mut signer = KasKold::new();
     let request = signer
-        .create_privacy_pairing_request(7, 2, 19, 3)
+        .create_privacy_pairing_request(AddressFormat::HiddenKey, 7, 2, 19, 3)
         .expect("runtime privacy pairing request");
+    assert_eq!(request.address_format, AddressFormat::HiddenKey);
     let wire = request.wire_request().expect("wire request");
+    assert!(wire.scheme.is_hidden_key());
     assert_eq!(wire.receive_start, 7);
     assert_eq!(wire.receive_count, 2);
     assert_eq!(wire.change_start, 19);
     assert_eq!(wire.change_count, 3);
     assert_eq!(signer.pending_pairing.as_ref(), Some(&request));
+}
+
+#[test]
+fn a_paired_hidden_key_account_hands_over_its_checked_batch() {
+    let mut signer = KasKold::new();
+    let request = signer
+        .create_privacy_pairing_request(AddressFormat::HiddenKey, 3, 1, 8, 1)
+        .expect("hidden-key request");
+    let paired = signer
+        .pair_privacy(
+            &hex::encode(pairing_response(&request, [0x61; 16])),
+            Network::Mainnet,
+        )
+        .expect("hidden-key answer");
+    assert!(paired.receive_addresses[0].address.starts_with("kaspa:p"));
+    let batch = paired.hidden_key_batch().expect("a checked batch");
+    assert_eq!((batch.receive_start, batch.change_start), (3, 8));
+    assert_eq!(batch.receive_keys, [hex::encode([1u8; 32])]);
+
+    let mut altered = paired.clone();
+    altered.change_addresses[0].address = paired.receive_addresses[0].address.clone();
+    assert_eq!(
+        altered.hidden_key_batch().unwrap_err().kind(),
+        SdkErrorKind::PairingMismatch
+    );
 }
 
 #[test]

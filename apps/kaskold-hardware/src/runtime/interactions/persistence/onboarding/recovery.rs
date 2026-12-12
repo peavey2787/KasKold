@@ -46,8 +46,7 @@ pub(super) fn handle_recovery_acknowledgement(
             return Some(true);
         }
         ad.storage.persistence.recovery_words_acknowledged = true;
-        ad.wallet.seeds.clear_pending_wallet_protection();
-        crate::runtime::effects::route(ad, crate::runtime::navigation::route!(StorageProtectionChoice));
+        crate::runtime::effects::route(ad, crate::runtime::navigation::route!(AddressTypeChoice));
         return Some(true);
     }
 
@@ -99,7 +98,7 @@ fn complete_recovery_ack(ad: &mut AppData, intent: DeviceStorageIntent) {
     match intent {
         DeviceStorageIntent::StartFresh | DeviceStorageIntent::CreateInternal => {
             ad.storage.persistence.device_storage_intent = DeviceStorageIntent::StartFresh;
-            crate::runtime::effects::route(ad, crate::runtime::navigation::route!(StorageFinalizeChoice));
+            crate::runtime::effects::route(ad, crate::runtime::navigation::route!(AddressTypeChoice));
         }
         DeviceStorageIntent::EnableSd => {
             ad.storage.persistence.device_storage_intent = DeviceStorageIntent::None;

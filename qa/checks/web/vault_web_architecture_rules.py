@@ -242,7 +242,7 @@ def _check_workflow_exports(errors: list[str], rust: str) -> None:
         rust,
         (
             "kaskold_vault_receive_address",
-            "kaskold_vault_kip22_address",
+            "kaskold_vault_set_address_type",
             "kaskold_vault_open_transaction_file",
             "kaskold_vault_normalize_kpub",
             "kaskold_vault_validate_address",

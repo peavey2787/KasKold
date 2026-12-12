@@ -56,7 +56,7 @@ impl VaultRuntime {
         let (active, count) = parse_inventory_header(body)?;
         let (wallets, names) = decode_inventory_slots(body, count, wrapping_key)?;
 
-        let kpub = wallets[active].export_kpub().ok();
+        let kpub = crate::wallet_tools::listed_watch_key(&wallets[active]);
         self.install_inventory(wallets, names, active);
         Ok(kpub)
     }

@@ -10,12 +10,21 @@ import { hideLoading, showScreen } from '../../../app/navigation.js';
 import { isWasmReady, wasmRuntimeStatus } from '../../../wasm/runtime.js';
 import { refreshBalance } from './balance.js';
 import { syncWalletUnloadAction } from '../reset.js';
-import { isSupportedKpubText, normalizeKpubText } from './kpub_qr_payload.js';
+import { isHiddenKeyWatchKeyText, isSupportedKpubText, normalizeKpubText } from './kpub_qr_payload.js';
 
-const INVALID_KPUB_MESSAGE = 'Invalid account key — expected canonical kpub1 text or an account-level xpub';
+const INVALID_KPUB_MESSAGE = 'Invalid account key — expected canonical kpub1 or hkpub1 text or an account-level xpub';
+export const HIDDEN_KEY_WATCH_KEY_WARNING =
+    'Warning: this is a hidden-key watch key (hkpub1). Anyone who sees it can link every address of this wallet, '
+    + 'which undoes the privacy hidden-key addresses give. “Pair with KasKold” watches the wallet without it. '
+    + 'Load this watch key anyway?';
 const COMPACT_ACCOUNT_KEY_LENGTH = 79;
 const COMPACT_ACCOUNT_KEY_VERSION = 0x01;
 const RAW_ACCOUNT_KEY_LENGTH = 78;
+
+/** True unless `text` is a hidden-key watch key the user declines after the explicit warning. */
+export function acceptWatchKeyText(text) {
+    return !isHiddenKeyWatchKeyText(text) || confirm(HIDDEN_KEY_WATCH_KEY_WARNING);
+}
 
 function runtimeUnavailableMessage() {
     const status = wasmRuntimeStatus();

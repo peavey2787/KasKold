@@ -163,4 +163,19 @@ pub(crate) mod test_support {
             .to_sec1_point(true);
         hex::encode(&point.as_bytes()[1..])
     }
+
+    /// A mainnet hidden-key (KIP-22) wallet watched by its account key.
+    pub(crate) fn hidden_key_wallet() -> crate::account::bip32::WalletData {
+        use kaspa_portal::wallet::{
+            account::hidden_key::import_hidden_key_kpub,
+            key::xpub::{derive_and_serialize_kip22_kpub, KPUB_MAX_LEN},
+        };
+        let mut kpub = [0u8; KPUB_MAX_LEN];
+        let len = derive_and_serialize_kip22_kpub(&[0x52; 64], &mut kpub).expect("KIP-22 kpub");
+        import_hidden_key_kpub(
+            core::str::from_utf8(&kpub[..len]).expect("kpub text"),
+            "kaspa",
+        )
+        .expect("hidden-key wallet")
+    }
 }

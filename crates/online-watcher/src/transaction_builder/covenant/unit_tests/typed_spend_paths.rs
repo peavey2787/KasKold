@@ -192,19 +192,29 @@ fn a_payjoin_claim_is_signed_on_both_its_inputs_by_the_beneficiary() {
     let mixing_utxo = UtxoEntry {
         tx_id: "64".repeat(32),
         index: 1,
-        amount: 2_000_000,
+        amount: 100_000_000,
         script_public_key: address_to_script_pubkey(&mixing).expect("mixing script"),
         block_daa_score: 0,
         covenant_id: None,
     };
+    let covenant = covenant_address(&redeem);
+    let destination = destination();
+    let redeem_hex = hex::encode(&redeem);
+    let wallet_json =
+        serde_json::to_string(&crate::account::bip32::WalletData::default()).expect("wallet");
     let claim = payjoin::build_claim(
-        &covenant_address(&redeem),
-        &destination(),
-        &hex::encode(&redeem),
-        &mixing,
-        FEE,
-        vec![covenant_utxo(&redeem)],
-        mixing_utxo,
+        &payjoin::ClaimRequest {
+            covenant_address: &covenant,
+            destination_address: &destination,
+            redeem_script_hex: &redeem_hex,
+            wallet_json: &wallet_json,
+            mixing_address: &mixing,
+            requested_fee: FEE,
+        },
+        payjoin::ClaimCoins {
+            covenant: vec![covenant_utxo(&redeem)],
+            mixing: vec![mixing_utxo],
+        },
     )
     .expect("payjoin claim");
     let merged = device_signs(&claim.wire, 2);

@@ -1,9 +1,10 @@
 use std::vec;
 
+use crate::address_scheme::AddressScheme;
 use crate::pairing::{
     account_fingerprint, encode_request, encode_response_header, parse_request, parse_response,
     AddressBatchRequest, PairingError, ACCOUNT_FINGERPRINT_LEN, MAX_BATCH_PER_CHAIN, NONCE_LEN,
-    REQUEST_LEN, RESPONSE_HEADER_LEN, SOFT_INDEX_LIMIT,
+    REQUEST_LEN, RESPONSE_HEADER_LEN, SOFT_INDEX_LIMIT, VERSION,
 };
 
 fn request(
@@ -156,4 +157,40 @@ fn pairing_codecs_reject_each_size_magic_version_and_batch_boundary() {
     assert!(parsed.receive_key(2).is_none());
     assert!(parsed.change_key(0).is_some());
     assert!(parsed.change_key(1).is_none());
+}
+
+#[test]
+fn the_address_scheme_travels_in_request_and_response() {
+    let hidden = request(4, 2, 1, 1).with_scheme(AddressScheme::HiddenKey);
+    assert_eq!(request(4, 2, 1, 1).scheme, AddressScheme::Standard);
+    let mut wire = [0u8; REQUEST_LEN];
+    assert_eq!(encode_request(hidden, &mut wire), Ok(REQUEST_LEN));
+    assert_eq!(&wire[..6], b"KSPR");
+    assert_eq!(wire[4], VERSION);
+    assert_eq!(parse_request(&wire), Ok(hidden));
+
+    let mut response = vec![0u8; hidden.response_len()];
+    assert_eq!(
+        encode_response_header(hidden, [3; ACCOUNT_FINGERPRINT_LEN], &mut response),
+        Ok(RESPONSE_HEADER_LEN)
+    );
+    assert_eq!(&response[..6], b"KSPB");
+    assert_eq!(
+        parse_response(&response)
+            .map(|parsed| parsed.request())
+            .ok(),
+        Some(hidden)
+    );
+
+    for code in [2u8, 0xff] {
+        let mut unknown = wire;
+        unknown[5] = code;
+        assert_eq!(parse_request(&unknown), Err(PairingError::UnknownScheme));
+        let mut unknown_response = response.clone();
+        unknown_response[5] = code;
+        assert!(matches!(
+            parse_response(&unknown_response),
+            Err(PairingError::UnknownScheme)
+        ));
+    }
 }

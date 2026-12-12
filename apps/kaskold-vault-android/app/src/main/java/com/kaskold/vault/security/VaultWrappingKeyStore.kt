@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
+import java.io.File
 import java.security.GeneralSecurityException
 import java.security.KeyStore
 import java.security.SecureRandom
@@ -22,22 +23,22 @@ import javax.crypto.spec.GCMParameterSpec
  * handle by prompting and retrying. The random wrapping key
  * is decrypted only long enough to be passed to `vault-runtime`; callers must
  * zeroize the returned ByteArray immediately after the Rust call. Wallet seed
- * bytes never enter Kotlin.
+ * bytes never enter Kotlin. The wrapped key is written once and only whole
+ * ([AtomicPrivateFile]); a torn copy would lock every saved wallet.
  */
-class VaultWrappingKeyStore(private val context: Context) {
+class VaultWrappingKeyStore(context: Context) {
     private val alias = "kaskold-vault-wrapping-master-v1"
-    private val fileName = "vault-wrapping-key-v1.bin"
+    private val file = AtomicPrivateFile(File(context.filesDir, "vault-wrapping-key-v1.bin"))
 
     fun loadOrCreate(): ByteArray {
-        val file = context.getFileStreamPath(fileName)
-        if (file.isFile) return unwrap(file.readBytes())
+        file.readOrNull()?.let { return unwrap(it) }
 
         val wrappingKey = ByteArray(WRAPPING_KEY_LENGTH)
         SecureRandom().nextBytes(wrappingKey)
         try {
             val encoded = wrap(wrappingKey)
             try {
-                context.openFileOutput(fileName, Context.MODE_PRIVATE).use { it.write(encoded) }
+                file.write(encoded)
             } finally {
                 encoded.fill(0)
             }
@@ -48,7 +49,7 @@ class VaultWrappingKeyStore(private val context: Context) {
     }
 
     fun delete() {
-        context.deleteFile(fileName)
+        file.delete()
         val keyStore = androidKeyStore()
         if (keyStore.containsAlias(alias)) keyStore.deleteEntry(alias)
     }

@@ -3,29 +3,29 @@
     "actions": {
       "backlog": 0,
       "catalog": 0,
-      "connected": 121,
+      "connected": 122,
       "hil": 2,
       "manual-hil": 0,
       "qa": 80,
-      "total": 203
+      "total": 204
     },
     "menu_items": {
       "backlog": 0,
       "catalog": 0,
-      "connected": 44,
+      "connected": 43,
       "hil": 1,
       "manual-hil": 4,
       "qa": 9,
-      "total": 58
+      "total": 57
     },
     "states": {
       "backlog": 0,
       "catalog": 0,
-      "connected": 133,
+      "connected": 134,
       "hil": 2,
       "manual-hil": 6,
       "qa": 31,
-      "total": 172
+      "total": 173
     }
   },
   "definition_of_done_items": {
@@ -44,11 +44,11 @@
   "item_coverage_summary": {
     "backlog": 0,
     "catalog": 0,
-    "connected": 391,
+    "connected": 393,
     "hil": 42,
     "manual-hil": 32,
     "qa": 36,
-    "total": 501
+    "total": 503
   },
   "policy": "the frozen production surface is a CI ratchet; stable item IDs are authoritative for release qualification",
   "release_qualification": {
@@ -1561,7 +1561,24 @@
         "connected-receive-controls"
       ],
       "section": "E2E-033",
-      "text": "Wallet Advanced Hidden Key Addr shows the KIP-22 P2SH address and the same address as a QR; Back returns to Advanced and Receive still shows the P2PK address."
+      "text": "A hidden-key wallet's Receive shows the KIP-22 P2SH address over its m/22' key and the same address as a QR; a standard wallet's shows its P2PK address."
+    },
+    "E2E-033-02": {
+      "highest_level": "connected",
+      "implemented_scenarios": [
+        "connected-onboarding-create-core",
+        "connected-onboarding-restore-words"
+      ],
+      "section": "E2E-033",
+      "text": "Address Type follows the recovery words (create) or the wallet name (restore). New words are offered Hidden Key (Recommended) or Standard; restored words are asked which type they used, Hidden Key (kaspa:p...) or Standard (kaspa:q...), with neither recommended. Either choice reaches the stored wallet, and Back returns to the previous step."
+    },
+    "E2E-033-03": {
+      "highest_level": "connected",
+      "implemented_scenarios": [
+        "connected-receive-controls"
+      ],
+      "section": "E2E-033",
+      "text": "A hidden-key wallet's watch key waits behind a warning: Pair Instead returns Home and Show Anyway shows the key."
     },
     "E2E-034-01": {
       "highest_level": "connected",
@@ -1661,7 +1678,7 @@
         "connected-sign-message-tools"
       ],
       "section": "E2E-039",
-      "text": "BIP85 Child Wallet, Sign Message, Commit Secret, Decrypt Secret, Hidden Key Addr, kpub to SD, Back."
+      "text": "BIP85 Child Wallet, Sign Message, Commit Secret, Decrypt Secret, kpub to SD, Back."
     },
     "E2E-039-02": {
       "highest_level": "connected",
@@ -4407,7 +4424,6 @@
     },
     {
       "actions": [
-        "apps/kaskold-hardware/src/runtime/interactions/menu/wallet_tools.rs::open_hidden_key_address",
         "apps/kaskold-hardware/src/runtime/interactions/export/address.rs::handle_pure",
         "apps/kaskold-hardware/src/runtime/interactions/export/address.rs::handle_address_view",
         "apps/kaskold-hardware/src/runtime/interactions/export/address.rs::step_address_index",
@@ -4415,7 +4431,8 @@
         "apps/kaskold-hardware/src/runtime/interactions/export/address.rs::append_index_digit",
         "apps/kaskold-hardware/src/runtime/interactions/export/address.rs::clear_index_input",
         "apps/kaskold-hardware/src/runtime/interactions/export/address.rs::confirm_index",
-        "apps/kaskold-hardware/src/runtime/interactions/export/address.rs::leave_index_picker"
+        "apps/kaskold-hardware/src/runtime/interactions/export/address.rs::leave_index_picker",
+        "apps/kaskold-hardware/src/runtime/interactions/export/kpub.rs::handle_watch_key_warning"
       ],
       "id": "connected-receive-controls",
       "items": [
@@ -4438,12 +4455,12 @@
         "E2E-091-03",
         "E2E-091-04",
         "E2E-100-13",
-        "E2E-033-01"
+        "E2E-033-01",
+        "E2E-033-03"
       ],
       "level": "connected",
       "menu_items": [
-        "Receive",
-        "Hidden Key Addr"
+        "Receive"
       ],
       "requirements": [
         "E2E-020",
@@ -4458,6 +4475,7 @@
         "RECEIVE CHAIN TOGGLE OK",
         "RECEIVE INDEX STEP/BOUNDARY OK",
         "RECEIVE HIDDEN KEY OK",
+        "RECEIVE HIDDEN-KEY WATCH KEY WARNING OK",
         "RECEIVE CONTROLS PASS",
         "RECEIVE CUSTOM INDEX/QR JOURNEY OK"
       ],
@@ -4465,6 +4483,7 @@
         "ShowAddress",
         "ShowAddressQR",
         "AddrIndexPicker",
+        "ExportKpub",
         "MainMenu"
       ],
       "status": "implemented"
@@ -4968,6 +4987,7 @@
         "apps/kaskold-hardware/src/runtime/interactions/menu/seed_generation/additive.rs::handle_touch_choice",
         "apps/kaskold-hardware/src/runtime/interactions/onboarding/dice.rs::handle_dice_roll",
         "apps/kaskold-hardware/src/runtime/interactions/persistence/onboarding.rs::handle_seed_source_choice",
+        "apps/kaskold-hardware/src/runtime/interactions/persistence/onboarding/address_type.rs::handle_address_type_choice",
         "apps/kaskold-hardware/src/runtime/interactions/persistence/onboarding/recovery.rs::handle_recovery_acknowledgement",
         "apps/kaskold-hardware/src/runtime/interactions/seed/wallet_name.rs::handle_back",
         "apps/kaskold-hardware/src/runtime/interactions/seed/wallet_name.rs::handle_submitted"
@@ -5000,6 +5020,7 @@
         "E2E-009-02",
         "E2E-009-03",
         "E2E-009-04",
+        "E2E-033-02",
         "E2E-087-01",
         "E2E-087-02",
         "E2E-087-03",
@@ -5019,6 +5040,7 @@
         "E2E-007",
         "E2E-008",
         "E2E-009",
+        "E2E-033",
         "E2E-087",
         "E2E-091"
       ],
@@ -5044,6 +5066,7 @@
         "PassphraseEntry",
         "SeedBackup",
         "StorageRecoveryAcknowledgement",
+        "AddressTypeChoice",
         "StorageFinalizeChoice",
         "MainMenu"
       ],
@@ -5168,6 +5191,7 @@
         "E2E-015-03",
         "E2E-015-04",
         "E2E-015-05",
+        "E2E-033-02",
         "E2E-087-01",
         "E2E-087-02",
         "E2E-087-03",
@@ -5183,6 +5207,7 @@
       ],
       "requirements": [
         "E2E-015",
+        "E2E-033",
         "E2E-087",
         "E2E-091"
       ],
@@ -5774,6 +5799,7 @@
         "MULTISIG ADD-WALLET RETURN CONTINUATION PASS",
         "MULTISIG WALLET PICKER NON-DESTRUCTIVE SELECTION PASS",
         "MULTISIG DUPLICATE LOCAL COSIGNER REJECT PASS",
+        "MULTISIG SEEDQR RESTORE RESUMES KEY PASS",
         "MULTISIG SCANNED KPUB INVALID/DUPLICATE/VALID PASS",
         "MULTISIG ADDRESS FAMILY/CHAIN/INDEX CONTROLS PASS",
         "MULTISIG DESCRIPTOR INVALID-REJECT/EXPORT-IMPORT ROUND-TRIP PASS",
@@ -5789,6 +5815,10 @@
         "MultisigAddKey",
         "MultisigPickSeed",
         "ScanQR",
+        "PassphraseChoice",
+        "WalletNameEntry",
+        "AddressTypeChoice",
+        "StorageFinalizeChoice",
         "MultisigShowAddress",
         "MultisigShowAddressQR",
         "MultisigSaveAddrAsk",
@@ -6417,7 +6447,6 @@
         "apps/kaskold-hardware/src/runtime/interactions/menu/signing/multisig.rs::handle_root_menu",
         "apps/kaskold-hardware/src/runtime/interactions/menu/signing/multisig.rs::handle_without_storage",
         "apps/kaskold-hardware/src/runtime/interactions/menu/signing/multisig.rs::route_back",
-        "apps/kaskold-hardware/src/runtime/interactions/menu/wallet_tools.rs::open_hidden_key_address",
         "apps/kaskold-hardware/src/runtime/interactions/onboarding.rs::handle_onboarding_touch",
         "apps/kaskold-hardware/src/runtime/interactions/onboarding/dice.rs::handle_dice_roll",
         "apps/kaskold-hardware/src/runtime/interactions/persistence.rs::handle_unlock_touch",
@@ -6566,7 +6595,9 @@
         "apps/kaskold-hardware/src/runtime/interactions/tx/private_swap.rs::handle_key",
         "apps/kaskold-hardware/src/runtime/interactions/tx/private_swap.rs::handle_result",
         "apps/kaskold-hardware/src/runtime/interactions/tx/private_swap.rs::handle_review",
-        "apps/kaskold-hardware/src/runtime/interactions/tx/transaction.rs::handle_anti_klepto_reveal_guide"
+        "apps/kaskold-hardware/src/runtime/interactions/tx/transaction.rs::handle_anti_klepto_reveal_guide",
+        "apps/kaskold-hardware/src/runtime/interactions/persistence/onboarding/address_type.rs::handle_address_type_choice",
+        "apps/kaskold-hardware/src/runtime/interactions/export/kpub.rs::handle_watch_key_warning"
       ],
       "id": "qa-production-exhaustiveness-gate",
       "items": [
@@ -6578,7 +6609,6 @@
       ],
       "level": "qa",
       "menu_items": [
-        "Hidden Key Addr",
         "About",
         "Advanced",
         "Audio",
@@ -6645,6 +6675,7 @@
         "About",
         "AddWalletChoice",
         "AddrIndexPicker",
+        "AddressTypeChoice",
         "AdvancedDuressConfirm",
         "AdvancedDuressEntry",
         "AdvancedDuressWarning",
@@ -7962,6 +7993,15 @@
           "qa-production-exhaustiveness-gate"
         ]
       },
+      "apps/kaskold-hardware/src/runtime/interactions/export/kpub.rs::handle_watch_key_warning": {
+        "baseline": false,
+        "catalog_workflows": [],
+        "highest_level": "connected",
+        "implemented_scenarios": [
+          "connected-receive-controls",
+          "qa-production-exhaustiveness-gate"
+        ]
+      },
       "apps/kaskold-hardware/src/runtime/interactions/export/menus/mod.rs::handle_navigation_touch": {
         "baseline": true,
         "catalog_workflows": [],
@@ -8282,15 +8322,6 @@
           "qa-production-exhaustiveness-gate"
         ]
       },
-      "apps/kaskold-hardware/src/runtime/interactions/menu/wallet_tools.rs::open_hidden_key_address": {
-        "baseline": false,
-        "catalog_workflows": [],
-        "highest_level": "connected",
-        "implemented_scenarios": [
-          "connected-receive-controls",
-          "qa-production-exhaustiveness-gate"
-        ]
-      },
       "apps/kaskold-hardware/src/runtime/interactions/onboarding.rs::handle_onboarding_touch": {
         "baseline": true,
         "catalog_workflows": [],
@@ -8401,6 +8432,15 @@
         "highest_level": "connected",
         "implemented_scenarios": [
           "connected-onboarding-restore-menu",
+          "qa-production-exhaustiveness-gate"
+        ]
+      },
+      "apps/kaskold-hardware/src/runtime/interactions/persistence/onboarding/address_type.rs::handle_address_type_choice": {
+        "baseline": false,
+        "catalog_workflows": [],
+        "highest_level": "connected",
+        "implemented_scenarios": [
+          "connected-onboarding-create-core",
           "qa-production-exhaustiveness-gate"
         ]
       },
@@ -9819,15 +9859,6 @@
           "qa-production-exhaustiveness-gate"
         ]
       },
-      "Hidden Key Addr": {
-        "baseline": false,
-        "catalog_workflows": [],
-        "highest_level": "connected",
-        "implemented_scenarios": [
-          "connected-receive-controls",
-          "qa-production-exhaustiveness-gate"
-        ]
-      },
       "Import Raw Key": {
         "baseline": true,
         "catalog_workflows": [],
@@ -10184,6 +10215,23 @@
         "implemented_scenarios": [
           "connected-multisig-create-sign",
           "connected-receive-controls",
+          "qa-production-exhaustiveness-gate"
+        ]
+      },
+      "AddressTypeChoice": {
+        "baseline": false,
+        "catalog_workflows": [
+          "bound-create-password",
+          "bound-create-pin",
+          "fresh-create-12",
+          "fresh-create-24-additive",
+          "restore-words-12",
+          "restore-words-24"
+        ],
+        "highest_level": "connected",
+        "implemented_scenarios": [
+          "connected-multisig-create-sign",
+          "connected-onboarding-create-core",
           "qa-production-exhaustiveness-gate"
         ]
       },
@@ -10645,6 +10693,7 @@
         "highest_level": "connected",
         "implemented_scenarios": [
           "connected-multisig-create-sign",
+          "connected-receive-controls",
           "connected-sd-text-import",
           "qa-production-exhaustiveness-gate"
         ]
@@ -11070,6 +11119,7 @@
         "highest_level": "connected",
         "implemented_scenarios": [
           "connected-advanced-seed-tools",
+          "connected-multisig-create-sign",
           "connected-onboarding-create-core",
           "connected-onboarding-restore-seedqr",
           "connected-onboarding-restore-words",
@@ -12043,6 +12093,7 @@
         ],
         "highest_level": "connected",
         "implemented_scenarios": [
+          "connected-multisig-create-sign",
           "connected-onboarding-create-core",
           "connected-onboarding-restore-raw-key",
           "connected-onboarding-restore-seedqr",
@@ -12311,6 +12362,7 @@
         ],
         "highest_level": "connected",
         "implemented_scenarios": [
+          "connected-multisig-create-sign",
           "connected-onboarding-create-core",
           "connected-wallet-details-delete",
           "connected-wallet-switch-add",

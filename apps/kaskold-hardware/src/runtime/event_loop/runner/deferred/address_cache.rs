@@ -108,7 +108,8 @@ fn advance_seed(ad: &mut AppData, watchdog_feed: &mut impl FnMut()) -> bool {
         return true;
     };
     ad.wallet.addresses.cache_seed_derivation = None;
-    match kpub_worker::submit_address_seed(&mut seed) {
+    let scheme = ad.wallet.seeds.seed_mgr.active_address_scheme();
+    match kpub_worker::submit_address_seed(&mut seed, scheme) {
         Ok(generation) => {
             ad.wallet.addresses.cache_worker_generation = Some(generation);
             crate::log!("   ADDRESS PBKDF2 DONE; Core1 cache finalizer submitted");

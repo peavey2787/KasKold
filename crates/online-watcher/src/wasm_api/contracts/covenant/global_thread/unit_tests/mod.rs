@@ -1,11 +1,14 @@
 use serde_json::json;
 
 use super::planning::{GlobalThreadFamily, TopupRequest, WithdrawalRequest};
+use crate::account::bip32::WalletData;
 use crate::transaction_builder::pskb::{
     build_global_thread_topup as build_topup_core,
     build_global_thread_withdrawal as build_withdrawal_core, prepare_global_thread_topup_material,
     select_wallet_utxos,
 };
+use crate::wasm_api::test_support::hidden_key_wallet;
+use kaspa_portal::wallet::account::AddressFormat;
 
 #[cfg(not(target_arch = "wasm32"))]
 mod native_boundary;
@@ -54,7 +57,6 @@ fn topup_request<'a>(
         redeem_script_hex,
         covenant_id_hex,
         thread_utxo_json,
-        fee: 1,
         #[cfg(target_arch = "wasm32")]
         utxo_indices_csv: "0",
         #[cfg(target_arch = "wasm32")]
@@ -145,25 +147,26 @@ fn global_thread_topup_and_manual_selection_are_host_testable() {
         utxo(2, 20_000_000),
         utxo(3, 30_000_000),
     ];
-    let selected = select_wallet_utxos(&available, "2, 0").unwrap();
+    let standard = WalletData::default();
+    let selected = select_wallet_utxos(&standard, &available, "2, 0").unwrap();
     assert_eq!(selected[0].amount, 30_000_000);
     assert_eq!(selected[1].amount, 10_000_000);
     assert_eq!(
-        select_wallet_utxos(&available, "")
+        select_wallet_utxos(&standard, &available, "")
             .err()
             .map(|error| error.to_string())
             .as_deref(),
         Some("Select at least one wallet UTXO to fold into the thread")
     );
     assert_eq!(
-        select_wallet_utxos(&available, "bad")
+        select_wallet_utxos(&standard, &available, "bad")
             .err()
             .map(|error| error.to_string())
             .as_deref(),
         Some("Invalid UTXO index: invalid digit found in string")
     );
     assert_eq!(
-        select_wallet_utxos(&available, "9")
+        select_wallet_utxos(&standard, &available, "9")
             .err()
             .map(|error| error.to_string())
             .as_deref(),
@@ -188,13 +191,11 @@ fn global_thread_topup_and_manual_selection_are_host_testable() {
         redeem_script_hex: &redeem_hex,
         covenant_id_hex: &covenant_id,
         thread_utxo_json: &thread,
-        fee: 1_000_000,
         #[cfg(target_arch = "wasm32")]
         utxo_indices_csv: "0",
         #[cfg(target_arch = "wasm32")]
         websocket_url: "ws://unused",
     };
-    let fee = request.fee;
     let material = prepare_global_thread_topup_material(
         request.family,
         request.covenant_address,
@@ -203,7 +204,7 @@ fn global_thread_topup_and_manual_selection_are_host_testable() {
         request.thread_utxo_json,
     )
     .unwrap();
-    let prepared = build_topup_core(material, vec![utxo(7, 20_000_000)], fee).unwrap();
+    let prepared = build_topup_core(material, &standard, vec![utxo(7, 20_000_000)]).unwrap();
     assert_eq!(prepared.selected_count, 1);
     assert_eq!(prepared.thread_amount, 100_000_000);
     assert!(!prepared.wire.is_empty());
@@ -313,15 +314,12 @@ fn global_thread_wasm_boundaries_cover_withdraw_topup_and_api_conversion() {
         redeem_script_hex: "00".to_string(),
         covenant_id_hex: "00".to_string(),
         thread_utxo_json: "{}".to_string(),
-        fee: "1".to_string(),
         #[cfg(target_arch = "wasm32")]
         utxo_indices_csv: "0".to_string(),
         #[cfg(target_arch = "wasm32")]
         ws_url: "ws://unused".to_string(),
     };
-    let request = api
-        .request(GlobalThreadFamily::Allowance)
-        .expect("API conversion");
+    let request = api.request(GlobalThreadFamily::Allowance);
     assert_eq!(
         ready(super::create_topup(request, "test"))
             .err()
@@ -364,6 +362,27 @@ fn global_thread_wasm_boundaries_cover_withdraw_topup_and_api_conversion() {
         .as_deref(),
         Some("Bad spending-limit top-up request JSON: expected ident at line 1 column 2")
     );
+    let unreadable_wallet = serde_json::json!({
+        "wallet_json": "not-json",
+        "covenant_address": "",
+        "redeem_script_hex": "",
+        "covenant_id_hex": "",
+        "thread_utxo_json": "",
+    })
+    .to_string();
+    for result in [
+        ready(crate::wasm_api::create_global_allowance_topup(
+            &unreadable_wallet,
+        )),
+        ready(crate::wasm_api::create_global_spending_limit_topup(
+            &unreadable_wallet,
+        )),
+    ] {
+        assert!(result
+            .err()
+            .map(|error| error.to_string())
+            .is_some_and(|error| error.starts_with("Bad wallet JSON")));
+    }
     assert_eq!(
         ready(crate::wasm_api::create_global_allowance_withdraw(
             "bad", "bad", "00", "00", 1, 0, "not-json",
@@ -381,5 +400,78 @@ fn global_thread_wasm_boundaries_cover_withdraw_topup_and_api_conversion() {
         .map(|error| error.to_string())
         .as_deref(),
         Some("Unknown address prefix")
+    );
+}
+
+fn hidden_key_utxo(wallet: &WalletData, byte: u8, amount: u64) -> crate::account::utxo::UtxoEntry {
+    crate::account::utxo::UtxoEntry {
+        script_public_key: crate::account::address::address_to_script_pubkey(
+            &wallet.receive_addresses[0],
+        )
+        .expect("hidden-key script")
+        .to_vec(),
+        ..utxo(byte, amount)
+    }
+}
+
+#[test]
+fn a_hidden_key_topup_spends_the_whole_address_and_prices_its_inputs() {
+    let hidden = hidden_key_wallet();
+    assert_eq!(hidden.format, AddressFormat::HiddenKey);
+    let available = vec![
+        hidden_key_utxo(&hidden, 1, 10_000_000),
+        utxo(2, 20_000_000),
+        hidden_key_utxo(&hidden, 3, 30_000_000),
+    ];
+    let selected = select_wallet_utxos(&hidden, &available, "0").unwrap();
+    assert_eq!(
+        selected.iter().map(|coin| coin.index).collect::<Vec<_>>(),
+        vec![1, 3]
+    );
+
+    let redeem = crate::contracts::covenant::script::build_global_spending_limit_script(
+        &[0x31; 32],
+        50_000_000,
+        6,
+        &[0x45; 8],
+    );
+    let covenant = crate::protocol::script::p2sh::script_to_address(&redeem, "kaspa").unwrap();
+    let material = || {
+        prepare_global_thread_topup_material(
+            GlobalThreadFamily::SpendingLimit,
+            &covenant,
+            &hex::encode(&redeem),
+            &"66".repeat(32),
+            &thread_json(100_000_000),
+        )
+        .unwrap()
+    };
+    let hidden_topup = build_topup_core(material(), &hidden, selected.clone()).unwrap();
+    let standard_coins = selected
+        .iter()
+        .map(|coin| crate::account::utxo::UtxoEntry {
+            script_public_key: vec![0x51],
+            ..coin.clone()
+        })
+        .collect();
+    let standard_topup =
+        build_topup_core(material(), &WalletData::default(), standard_coins).unwrap();
+    assert_eq!(hidden_topup.selected_count, 2);
+    assert!(hidden_topup.fee > standard_topup.fee);
+    assert_eq!(
+        hidden_topup.continuation + hidden_topup.fee,
+        standard_topup.continuation + standard_topup.fee
+    );
+    assert_eq!(
+        build_topup_core(material(), &hidden, vec![utxo(2, 20_000_000)])
+            .err()
+            .as_deref(),
+        Some(
+            format!(
+                "UTXO {}:2 is not at an address of this wallet",
+                "02".repeat(32)
+            )
+            .as_str()
+        )
     );
 }

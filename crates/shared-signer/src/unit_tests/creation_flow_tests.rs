@@ -1,9 +1,10 @@
 use crate::creation_flow::{
-    after_credential_entry, after_credential_type, after_dice_choice, after_dice_rolls,
-    after_dice_target, after_passphrase_choice, after_passphrase_entry, after_protection_choice,
-    after_recovery_acknowledgement, after_seed_backup, after_storage_choice, after_touch_choice,
-    after_touch_entropy, after_wallet_name, after_word_count, first_stage, valid_dice_target,
-    CreationStage, DICE_ROLL_TARGETS, TOUCH_ENTROPY_TARGET,
+    after_address_type, after_credential_entry, after_credential_type, after_dice_choice,
+    after_dice_rolls, after_dice_target, after_passphrase_choice, after_passphrase_entry,
+    after_protection_choice, after_recovery_acknowledgement, after_seed_backup,
+    after_storage_choice, after_touch_choice, after_touch_entropy, after_wallet_name,
+    after_word_count, first_stage, valid_dice_target, CreationStage, DICE_ROLL_TARGETS,
+    TOUCH_ENTROPY_TARGET,
 };
 
 #[test]
@@ -25,10 +26,8 @@ fn creation_flow_matches_hardware_onboarding_order() {
     );
     assert_eq!(after_passphrase_entry(), CreationStage::SeedBackup);
     assert_eq!(after_seed_backup(), CreationStage::RecoveryAcknowledgement);
-    assert_eq!(
-        after_recovery_acknowledgement(),
-        CreationStage::StorageFinalize
-    );
+    assert_eq!(after_recovery_acknowledgement(), CreationStage::AddressType);
+    assert_eq!(after_address_type(), CreationStage::StorageFinalize);
     assert_eq!(after_storage_choice(false), CreationStage::Complete);
     assert_eq!(after_storage_choice(true), CreationStage::StorageProtection);
     assert_eq!(after_protection_choice(false), CreationStage::Complete);

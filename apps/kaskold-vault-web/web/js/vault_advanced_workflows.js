@@ -1,5 +1,6 @@
 import { showQrSvg } from './ui/qr.js';
 import { downloadBytes, hexToBytes } from './vault_bytes.js';
+import { activeVaultWallet } from './workflows/vault_connect.js';
 
 function indexValue(node, label) {
   const text = node.value.trim();
@@ -19,17 +20,15 @@ function decodeMessage(bytes) {
   return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
 }
 
-export function installAdvancedWorkflows({ $, api, parse, show, status, openScanner, renderHome }) {
+export function installAdvancedWorkflows({ $, api, parse, show, status, openScanner, renderHome, renderConnect }) {
   let reviewedMessage = '';
   let reviewedSecret = '';
   let signedMessagePayload = null;
 
-  $('advanced-kip22').onclick = () => {
-    $('receive-format').value = 'kip22';
-    $('wallet-receive').click();
-  };
   $('advanced-kpub-file').onclick = () => {
     try {
+      // A hidden-key watch key leaves only through Connect, behind its warning.
+      if (activeVaultWallet(api, parse).addressType === 'hiddenKey') return renderConnect();
       const { kpub } = parse(api('kaskold_vault_export_kpub')());
       downloadBytes(new TextEncoder().encode(`${kpub}\n`), 'kaskold-watch-only.kpub');
       status('Watch-only kpub saved.');

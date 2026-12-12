@@ -3,7 +3,9 @@
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
 
-use super::{hex_encode, json, qr_svg, vault_error, VAULT};
+use super::{
+    creation_response, hex_encode, json, qr_svg, secret_text, vault_error, KpubResponse, VAULT,
+};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -14,23 +16,12 @@ struct AddressResponse {
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct CreationResponse {
-    recovery_phrase: String,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct KpubResponse {
-    kpub: String,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
 pub(crate) struct WalletResponse {
     index: usize,
     name: String,
     active: bool,
     kind: &'static str,
+    address_type: &'static str,
     fingerprint: Option<String>,
     kpub: Option<String>,
 }
@@ -53,12 +44,6 @@ struct MultisigResponse {
     participants: u8,
     chain: u8,
     index: u32,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct SecretTextResponse {
-    value: String,
 }
 
 #[derive(Serialize)]
@@ -94,19 +79,20 @@ pub fn kaskold_vault_receive_address(
     })
 }
 
+/// Answer the creation/restore question for the active wallet: hidden-key
+/// (KIP-22) addresses when `hidden_key`, standard ones otherwise.
 #[wasm_bindgen]
-pub fn kaskold_vault_kip22_address(
-    network: &str,
-    change: bool,
-    index: u32,
-) -> Result<String, JsValue> {
+pub fn kaskold_vault_set_address_type(hidden_key: bool) -> Result<(), JsValue> {
+    let scheme = if hidden_key {
+        vault_runtime::AddressScheme::HiddenKey
+    } else {
+        vault_runtime::AddressScheme::Standard
+    };
     VAULT.with(|vault| {
-        let address = vault
-            .borrow()
-            .derive_kip22_address(network, change, index)
-            .map_err(vault_error)?;
-        let svg = qr_svg(address.as_bytes())?;
-        json(&AddressResponse { address, svg })
+        vault
+            .borrow_mut()
+            .set_address_scheme(scheme)
+            .map_err(vault_error)
     })
 }
 
@@ -114,9 +100,7 @@ pub fn kaskold_vault_kip22_address(
 pub fn kaskold_vault_add_create_12() -> Result<String, JsValue> {
     VAULT.with(|vault| {
         let created = vault.borrow_mut().add_wallet_12().map_err(vault_error)?;
-        json(&CreationResponse {
-            recovery_phrase: created.recovery_phrase.to_string(),
-        })
+        creation_response(&created)
     })
 }
 
@@ -124,9 +108,7 @@ pub fn kaskold_vault_add_create_12() -> Result<String, JsValue> {
 pub fn kaskold_vault_add_create_24() -> Result<String, JsValue> {
     VAULT.with(|vault| {
         let created = vault.borrow_mut().add_wallet_24().map_err(vault_error)?;
-        json(&CreationResponse {
-            recovery_phrase: created.recovery_phrase.to_string(),
-        })
+        creation_response(&created)
     })
 }
 
@@ -290,9 +272,7 @@ pub fn kaskold_vault_bip85(word_count: u8, index: u32) -> Result<String, JsValue
             .borrow()
             .derive_bip85_phrase(word_count, index)
             .map_err(vault_error)?;
-        json(&SecretTextResponse {
-            value: phrase.to_string(),
-        })
+        secret_text(&phrase)
     })
 }
 
@@ -340,9 +320,8 @@ pub fn kaskold_vault_decrypt_secret(payload_hex: &str) -> Result<String, JsValue
             .decrypt_secret(&payload)
             .map_err(vault_error)?;
         let value = core::str::from_utf8(&secret)
-            .map_err(|_| JsValue::from_str("Decrypted secret is not valid UTF-8."))?
-            .to_owned();
-        json(&SecretTextResponse { value })
+            .map_err(|_| JsValue::from_str("Decrypted secret is not valid UTF-8."))?;
+        secret_text(value)
     })
 }
 
@@ -352,6 +331,7 @@ pub(crate) fn wallet_response(wallet: vault_runtime::WalletSummary) -> WalletRes
         name: wallet.name,
         active: wallet.active,
         kind: wallet_kind_label(wallet.kind),
+        address_type: vault_runtime::address_type_label(wallet.address_scheme),
         fingerprint: wallet.fingerprint,
         kpub: wallet.kpub,
     }

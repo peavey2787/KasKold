@@ -327,6 +327,21 @@
     margin-top: 16px;
 }
 
+.kpub-pairing-help {
+    margin: 8px 0 0;
+    font-size: 14px;
+}
+
+.kpub-pairing-panel {
+    margin-top: 16px;
+    text-align: center;
+}
+
+.kpub-pairing-qr {
+    margin: 12px auto;
+    max-width: 280px;
+}
+
 @media (max-width: 420px) {
     .kpub-import-methods,
     .kpub-entry-actions {

@@ -66,15 +66,17 @@ export function nonNegativeInteger(value, label, max = 0x7fffffff) {
   return number;
 }
 
-// Mirrors the Rust custody policy so the form can explain a rejection; the
-// Rust runtime still enforces it on every new encryption.
-export function meetsPasswordPolicy(password) {
-  return password.length >= 12 && password.length <= 128 && /[A-Za-z]/.test(password) && /\d/.test(password);
+// Mirrors the Rust custody policy (shared-signer credential_policy) so the
+// form can explain a rejection; the Rust runtime still enforces it on every
+// new encryption. UX invariant: a PIN of 4-12 digits or a password of 6-128
+// characters, never a longer minimum (docs/security/CREDENTIAL_POLICY.md).
+export function meetsCredentialPolicy(secret) {
+  return /^\d{4,12}$/.test(secret) || (secret.length >= 6 && secret.length <= 128);
 }
 
-export function requireMatchingPasswords(password, confirmation) {
-  if (!password) throw new Error('Enter a password.');
-  if (password !== confirmation) throw new Error('Passwords do not match.');
-  if (!meetsPasswordPolicy(password)) throw new Error('Password must be 12-128 characters and contain a letter and number.');
-  return password;
+export function requireMatchingCredentials(secret, confirmation) {
+  if (!secret) throw new Error('Enter a PIN or password.');
+  if (secret !== confirmation) throw new Error('Entries do not match.');
+  if (!meetsCredentialPolicy(secret)) throw new Error('Use a PIN of at least 4 digits or a password of at least 6 characters.');
+  return secret;
 }

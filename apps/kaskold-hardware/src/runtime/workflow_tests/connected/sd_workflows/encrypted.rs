@@ -109,9 +109,15 @@ fn backup_round_trip(ctx: &mut SdWorkflowContext<'_, '_, '_>) -> bool {
     ) else {
         return false;
     };
-    let ok =
-        next == crate::runtime::navigation::continuation!(PassphraseChoice) && ctx.ad.wallet.seeds.word_count == count;
-    ctx.home();
+    // Opened outside a restore, the backup starts one: its words wait in RAM
+    // for the passphrase, name, address type and storage, so no slot is used
+    // yet, and leaving for Home abandons them.
+    let reserved = usize::from(ctx.ad.wallet.seeds.pending_add_wallet_slot);
+    let ok = next == crate::runtime::navigation::continuation!(PassphraseChoice)
+        && ctx.ad.wallet.seeds.word_count == count
+        && ctx.ad.wallet.seeds.pending_add_wallet_is_restore()
+        && ctx.ad.wallet.seeds.seed_mgr.find_free() == Some(reserved);
+    let ok = ctx.home() && ok && !ctx.ad.wallet.seeds.has_pending_add_wallet() && ctx.ad.wallet.seeds.word_count == 0;
     if ok {
         log!("KASKOLD_WORKFLOW_TESTS: SD DEVICE-BOUND SEED BACKUP WRONG/CORRECT PASSWORD ROUND-TRIP PASS");
     }

@@ -75,7 +75,7 @@ def _check_derivation_contracts(errors: list[str]) -> None:
         and "SeedDerivation" in checkpoint_derivation
         and "kpub_seed_derivation" in kpub_deferred
         and "work.advance(KPUB_PBKDF2_ROUNDS_PER_STEP)" in kpub_deferred
-        and "submit_seed(&mut seed)" in kpub_deferred
+        and "submit_seed(&mut seed, scheme)" in kpub_deferred
         and "serialize_account_kpub" in wallet_key_worker,
         "wallet recovery: cooperative PBKDF2 and canonical kpub finalization are missing",
     )

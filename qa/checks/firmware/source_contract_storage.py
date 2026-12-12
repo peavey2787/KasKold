@@ -351,6 +351,7 @@ def check_sd_persistence_security_contract(errors: list[str]) -> None:
     startup = read("apps/kaskold-hardware/src/services/persistent_wallet/startup.rs")
     read("apps/kaskold-hardware/src/services/persistent_wallet/mod.rs")
     seed_backup = read("apps/kaskold-hardware/src/runtime/interactions/export/seed_backup.rs")
+    address_type = read("apps/kaskold-hardware/src/runtime/interactions/persistence/onboarding/address_type.rs")
     require(
         errors,
         "DeviceStorageIntent::StartFresh" in persistence_controller
@@ -368,12 +369,14 @@ def check_sd_persistence_security_contract(errors: list[str]) -> None:
         "onboarding_imported_mnemonic" in persistence_controller
         and "onboarding_imported_mnemonic" in seed_passphrase
         and "route!(WalletNameEntry { purpose: 3 })" in seed_passphrase
-        and "route!(StorageFinalizeChoice)" in seed_passphrase
+        and "fn name_imported_wallet(ad: &mut AppData, name: &[u8])" in wallet_name
+        and "route!(AddressTypeChoice)" in wallet_name
+        and "route!(StorageFinalizeChoice)" in address_type
         and "recovery_words_acknowledged = true" in seed_passphrase
         and "route!(SeedBackup { word_idx: 0 })" in seed_passphrase
         and "route!(StorageRecoveryAcknowledgement)" in seed_backup
         and "ad.export.seed_backup_return = AppState::StorageRecoveryAcknowledgement" not in seed_passphrase,
-        "generated mnemonics must use backup acknowledgement while imported mnemonics skip redisplay and proceed through passphrase, naming, and storage choice",
+        "generated mnemonics must use backup acknowledgement while imported mnemonics skip redisplay and proceed through passphrase, naming, address type, and storage choice",
     )
     read("apps/kaskold-hardware/src/runtime/event_loop/dispatch.rs")
     navigation = read("apps/kaskold-hardware/src/runtime/interactions/persistence.rs")

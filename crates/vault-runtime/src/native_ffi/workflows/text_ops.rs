@@ -6,7 +6,7 @@ use super::{
     boolean, debug_error, hex_decode, hex_lower, multisig_json, text, u32_value, u8_value,
     usize_value, wallet_summary_json,
 };
-use crate::native_ffi::NativeVault;
+use crate::{native_ffi::NativeVault, AddressScheme};
 
 impl NativeVault {
     pub(super) fn add_create(&mut self, words: u8) -> Result<String, String> {
@@ -38,15 +38,17 @@ impl NativeVault {
         Ok(serde_json::json!({"address": address}).to_string())
     }
 
-    pub(super) fn kip22_address(&self, input: &serde_json::Value) -> Result<String, String> {
-        let network = text(input, "network")?;
-        let change = boolean(input, "change")?;
-        let index = u32_value(input, "index")?;
-        let address = self
-            .runtime
-            .derive_kip22_address(network, change, index)
+    /// `{"hiddenKey": bool}`: the creation/restore address-type answer.
+    pub(super) fn set_address_type(&mut self, input: &serde_json::Value) -> Result<String, String> {
+        let scheme = if boolean(input, "hiddenKey")? {
+            AddressScheme::HiddenKey
+        } else {
+            AddressScheme::Standard
+        };
+        self.runtime
+            .set_address_scheme(scheme)
             .map_err(debug_error)?;
-        Ok(serde_json::json!({"address": address}).to_string())
+        Ok(serde_json::json!({"addressType": crate::address_type_label(scheme)}).to_string())
     }
 
     pub(super) fn wallets(&self) -> Result<String, String> {

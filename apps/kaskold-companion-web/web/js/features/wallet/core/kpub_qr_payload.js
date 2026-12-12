@@ -1,5 +1,5 @@
 // @ts-check
-const ACCOUNT_KEY_TEXT_RE = /^kpub1:[0-9a-f]{156}$/;
+const ACCOUNT_KEY_TEXT_RE = /^h?kpub1:[0-9a-f]{156}$/;
 const BIP32_XPUB_RE = /^xpub[1-9A-HJ-NP-Za-km-z]+$/;
 const COMPACT_ACCOUNT_KEY_LENGTH = 79;
 const COMPACT_ACCOUNT_KEY_VERSION = 0x01;
@@ -28,6 +28,12 @@ export function normalizeKpubText(value) {
 
 export function isCanonicalKpubText(value) {
     return ACCOUNT_KEY_TEXT_RE.test(normalizeKpubText(value));
+}
+
+/** A hidden-key (KIP-22) watch key: it links every address of its wallet. */
+export function isHiddenKeyWatchKeyText(value) {
+    const text = normalizeKpubText(value);
+    return text.startsWith('hkpub1:') && isCanonicalKpubText(text);
 }
 
 export function isBip32XpubText(value) {

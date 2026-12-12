@@ -87,7 +87,7 @@ pub async fn create_global_allowance_withdraw(
 async fn create_global_allowance_topup_core(request_json: &str) -> Result<String, String> {
     let request: TopupApiRequest = parse_request_string(request_json, "allowance top-up request")?;
     create_topup(
-        request.request(GlobalThreadFamily::Allowance)?,
+        request.request(GlobalThreadFamily::Allowance),
         "Global allowance",
     )
     .await

@@ -6,11 +6,20 @@
 use hot_wallet::{HotWallet, WalletNetwork};
 use zeroize::Zeroizing;
 
-use super::{VaultCreation, VaultRuntime, VaultRuntimeError};
+use super::{AddressScheme, VaultCreation, VaultRuntime, VaultRuntimeError};
 
 mod conversions;
 
 pub const MAX_SOFTWARE_WALLETS: usize = 5;
+
+/// The JSON name of an address scheme, shared by every Vault shell.
+#[must_use]
+pub const fn address_type_label(scheme: AddressScheme) -> &'static str {
+    match scheme {
+        AddressScheme::Standard => "standard",
+        AddressScheme::HiddenKey => "hiddenKey",
+    }
+}
 pub const WALLET_NAME_MAX: usize = 64;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -19,7 +28,10 @@ pub struct WalletSummary {
     pub name: String,
     pub active: bool,
     pub kind: hot_wallet::WalletKind,
+    pub address_scheme: AddressScheme,
     pub fingerprint: Option<String>,
+    /// The standard watch key. A hidden-key wallet's watch key is shown only
+    /// through the warned Connect workflow, so it is absent here.
     pub kpub: Option<String>,
 }
 
@@ -129,24 +141,26 @@ impl VaultRuntime {
         if self.wallets.is_empty() {
             return Err(VaultRuntimeError::Locked);
         }
-        self.wallets
-            .iter()
-            .enumerate()
-            .map(|(index, wallet)| {
-                Ok(WalletSummary {
-                    index,
-                    name: self
-                        .wallet_names
-                        .get(index)
-                        .cloned()
-                        .unwrap_or_else(|| default_wallet_name(index)),
-                    active: self.active_wallet == Some(index),
-                    kind: wallet.wallet_kind(),
-                    fingerprint: wallet.fingerprint_hex().ok(),
-                    kpub: wallet.export_kpub().ok(),
-                })
-            })
-            .collect()
+        Ok((0..self.wallets.len())
+            .map(|index| self.wallet_summary(index))
+            .collect())
+    }
+
+    fn wallet_summary(&self, index: usize) -> WalletSummary {
+        let wallet = &self.wallets[index];
+        WalletSummary {
+            index,
+            name: self
+                .wallet_names
+                .get(index)
+                .cloned()
+                .unwrap_or_else(|| default_wallet_name(index)),
+            active: self.active_wallet == Some(index),
+            kind: wallet.wallet_kind(),
+            address_scheme: wallet.address_scheme(),
+            fingerprint: wallet.fingerprint_hex().ok(),
+            kpub: listed_watch_key(wallet),
+        }
     }
 
     pub fn set_wallet_name(&mut self, index: usize, name: &str) -> Result<(), VaultRuntimeError> {
@@ -172,7 +186,7 @@ impl VaultRuntime {
             .wallets
             .get(index)
             .ok_or(VaultRuntimeError::InvalidWalletIndex)?;
-        let kpub = wallet.export_kpub().ok();
+        let kpub = listed_watch_key(wallet);
         self.clear_all_sessions();
         self.active_wallet = Some(index);
         Ok(kpub)
@@ -207,14 +221,11 @@ impl VaultRuntime {
             .map_err(VaultRuntimeError::Custody)
     }
 
-    pub fn derive_kip22_address(
-        &self,
-        network: &str,
-        change: bool,
-        index: u32,
-    ) -> Result<String, VaultRuntimeError> {
-        self.active_wallet()?
-            .derive_kip22_address(parse_network(network)?, change, index)
+    /// Choose whether the active wallet receives at standard or hidden-key
+    /// addresses: the question every creation and restore flow asks.
+    pub fn set_address_scheme(&mut self, scheme: AddressScheme) -> Result<(), VaultRuntimeError> {
+        self.active_wallet_mut()?
+            .set_address_scheme(scheme)
             .map_err(VaultRuntimeError::Custody)
     }
 
@@ -370,15 +381,7 @@ impl VaultRuntime {
     ) -> Result<WalletSummary, VaultRuntimeError> {
         let index = self.wallets.len();
         self.install_new_wallet(wallet);
-        let wallet = &self.wallets[index];
-        Ok(WalletSummary {
-            index,
-            name: self.wallet_names[index].clone(),
-            active: true,
-            kind: wallet.wallet_kind(),
-            fingerprint: wallet.fingerprint_hex().ok(),
-            kpub: wallet.export_kpub().ok(),
-        })
+        Ok(self.wallet_summary(index))
     }
 
     /// Replace the whole inventory with `wallet` as its only, active slot.
@@ -422,4 +425,14 @@ pub(crate) fn validate_wallet_name(name: &str) -> Result<String, VaultRuntimeErr
 
 fn parse_network(network: &str) -> Result<WalletNetwork, VaultRuntimeError> {
     WalletNetwork::from_name(&network.to_ascii_lowercase()).ok_or(VaultRuntimeError::InvalidNetwork)
+}
+
+/// The watch key a listing may carry. A hidden-key wallet's watch key reveals
+/// every key behind its addresses, so it leaves only through an explicit
+/// export, never in a listing, unlock or switch result.
+pub(crate) fn listed_watch_key(wallet: &HotWallet) -> Option<String> {
+    if wallet.address_scheme().is_hidden_key() {
+        return None;
+    }
+    wallet.export_kpub().ok()
 }

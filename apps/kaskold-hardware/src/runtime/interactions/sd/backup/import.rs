@@ -89,6 +89,11 @@ fn import_seed(
     let result = (|| {
         let word_count = sd_backup::decrypt_backup_progress(input, password, backup_device, &mut indices)
             .map_err(|error| error.message())?;
+        // A seed backup opened outside a restore starts one, so its address
+        // type is asked like any other restore's.
+        if !crate::runtime::navigation::adopt_imported_words(ad) {
+            return Err(crate::services::wallet_session::SLOTS_FULL_MESSAGE);
+        }
         ad.wallet.seeds.mnemonic_indices = indices;
         ad.wallet.seeds.word_count = word_count;
         ad.wallet.seeds.pp_input.reset();

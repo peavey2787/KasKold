@@ -9,6 +9,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 import queue
+import re
 import signal
 import subprocess
 import threading
@@ -25,6 +26,9 @@ PANIC_MARKER = b"KASKOLD_PANIC"
 BOARD_MARKER = b"Board: ESP32-S3 QEMU"
 REQUIRED_MARKERS = (BOARD_MARKER, BEGIN_MARKER, UART_MARKER)
 TRACKED_MARKERS = (*REQUIRED_MARKERS, PASS_MARKER, FAIL_MARKER, PANIC_MARKER)
+# QEMU reports an option it ignored, such as a -global naming a device this
+# machine lacks, only as a warning; like any other warning it fails the run.
+EMULATOR_WARNING = re.compile(rb"qemu-system-xtensa(?:\.exe)?: warning: [^\r\n]*")
 OBSERVED_LIMIT = 65536
 OBSERVED_KEEP = 32768
 
@@ -37,6 +41,7 @@ class _GuestSession:
     seen: set[bytes] = field(default_factory=set)
     passed: bool = False
     stdout_eof: bool = False
+    emulator_warning: bytes | None = None
 
 
 def parse_args() -> argparse.Namespace:
@@ -58,8 +63,6 @@ def build_command(qemu: Path, image: Path) -> list[str]:
         "esp32s3",
         "-drive",
         f"file={image},if=mtd,format=raw",
-        "-global",
-        "driver=timer.esp32c3.timg,property=wdt_disable,value=true",
     ]
 
 
@@ -143,6 +146,9 @@ def _record_chunk(session: _GuestSession, chunk: bytes) -> None:
     for marker in TRACKED_MARKERS:
         if marker in session.observed:
             session.seen.add(marker)
+    if session.emulator_warning is None:
+        warning = EMULATOR_WARNING.search(session.observed)
+        session.emulator_warning = warning.group(0) if warning else None
 
 
 def _wait_for_event(output_queue: queue.Queue[tuple[str, object]]) -> tuple[str, object]:
@@ -186,6 +192,10 @@ def _drain_events(session: _GuestSession) -> int | None:
 
 
 def _guest_failure_code(session: _GuestSession) -> int | None:
+    if session.emulator_warning is not None:
+        print(f"\nERROR: QEMU warned: {session.emulator_warning.decode(errors='replace')}", file=sys.stderr)
+        stop_process(session.process)
+        return 1
     if PANIC_MARKER in session.seen:
         print("\nERROR: guest firmware panicked and reset.", file=sys.stderr)
         stop_process(session.process)

@@ -168,20 +168,7 @@ impl HotWallet {
         transaction: &Transaction,
         ownership: &mut [OutputOwnership],
     ) -> Result<(), HotWalletError> {
-        let mut derived_account = if self.account_key().is_none() {
-            Some(bip32::derive_account_key(self.seed_bytes()?)?)
-        } else {
-            None
-        };
-        let account = self
-            .account_key()
-            .or(derived_account.as_ref())
-            .ok_or(HotWalletError::InvalidToolInput)?;
-        let result = verify_account_hints(transaction, account, ownership);
-        if let Some(account) = derived_account.as_mut() {
-            account.zeroize();
-        }
-        result
+        self.with_account_key(|account| verify_account_hints(transaction, account, ownership))
     }
 }
 

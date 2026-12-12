@@ -3,7 +3,6 @@
 export {
     create_consolidate_pskb,
     create_send_pskb_selected,
-    decode_address,
     extend_addresses,
     fetch_balance,
     fetch_utxos,
@@ -12,7 +11,10 @@ export {
     generate_qr_svg_text,
     import_kpub,
     import_kpub_raw,
+    kaskold_pairing_request,
+    kaskold_pairing_wallet,
     reset_qr_decoder,
+    script_public_key_address,
 } from '../../wasm/api.js';
 export {
     commitRevealState,

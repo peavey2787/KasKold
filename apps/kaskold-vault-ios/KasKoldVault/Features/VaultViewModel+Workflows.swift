@@ -31,18 +31,33 @@ extension VaultViewModel {
     }
 
     func walletInventory() {
-        perform(returnTo: .walletMenu) {
-            let result = try runtime.workflowText("wallets")
-            guard let items = result["wallets"] as? [[String: Any]] else { throw VaultBridgeError.malformedResponse }
-            let wallets = try items.map { item -> NativeWalletSummary in
-                guard let index = item["index"] as? Int,
-                      let name = item["name"] as? String,
-                      let active = item["active"] as? Bool,
-                      let kind = item["kind"] as? String else { throw VaultBridgeError.malformedResponse }
-                return NativeWalletSummary(index: index, name: name, active: active, kind: kind, kpub: item["kpub"] as? String)
-            }
-            return .walletInventory(wallets)
+        perform(returnTo: .walletMenu) { .walletInventory(try walletSummaries()) }
+    }
+
+    func walletSummaries() throws -> [NativeWalletSummary] {
+        let result = try runtime.workflowText("wallets")
+        guard let items = result["wallets"] as? [[String: Any]] else { throw VaultBridgeError.malformedResponse }
+        return try items.map { item -> NativeWalletSummary in
+            guard let index = item["index"] as? Int,
+                  let name = item["name"] as? String,
+                  let active = item["active"] as? Bool,
+                  let kind = item["kind"] as? String,
+                  let addressType = item["addressType"] as? String else { throw VaultBridgeError.malformedResponse }
+            return NativeWalletSummary(
+                index: index, name: name, active: active, kind: kind,
+                kpub: item["kpub"] as? String, hiddenKey: addressType == NativeWalletSummary.hiddenKeyAddressType
+            )
         }
+    }
+
+    func activeWallet() throws -> NativeWalletSummary {
+        guard let wallet = try walletSummaries().first(where: { $0.active }) else { throw VaultBridgeError.malformedResponse }
+        return wallet
+    }
+
+    /// A restore that may have brought back recovery words asks their address type before `next`.
+    func addressTypeThen(_ next: Screen) throws -> Screen {
+        try activeWallet().kind == NativeWalletSummary.mnemonicKind ? .addressType(next) : next
     }
 
     func switchWallet(_ index: Int) {
@@ -134,7 +149,7 @@ extension VaultViewModel {
                 _ = try runtime.workflowTextWithBytes("recover_material", input: ["passphrase": workflowPassword], data: &data)
                 try persistUnlocked()
                 workflowPassword = ""
-                return .walletMenu
+                return try addressTypeThen(.walletMenu)
             case .walletBackup:
                 let text = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 if text.hasPrefix("kprv") {
@@ -155,7 +170,7 @@ extension VaultViewModel {
                 _ = try runtime.workflowTextWithBytes("restore_stego", input: ["password": workflowPassword], data: &data)
                 try persistUnlocked()
                 workflowPassword = ""
-                return .walletMenu
+                return try addressTypeThen(.walletMenu)
             case .transaction:
                 let result = try runtime.workflowTextWithBytes("transaction_file", data: &data)
                 return .review(try review(from: result))

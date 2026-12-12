@@ -81,6 +81,7 @@ fn a_deleted_wallet_stays_gone() {
     walk::tap_add_wallet(&device);
     walk::restore_words(&device, known::ABOUT_WORDS, "No Passphrase");
     walk::name_wallet_as(&device, SECOND_WALLET);
+    walk::choose_restored_addresses(&device, walk::RESTORED_STANDARD_ADDRESSES);
     device.tap("Save Securely on Device");
     device.tap("No PIN / Password");
     device.wait_for_text("WALLETS");
@@ -100,6 +101,7 @@ fn begin_restoring_a_second_wallet(device: &Device) {
     walk::type_words(device, &known::TWENTY_FOUR_WORDS);
     device.tap("No Passphrase");
     walk::name_wallet_as(device, SECOND_WALLET);
+    walk::choose_restored_addresses(device, walk::RESTORED_STANDARD_ADDRESSES);
 }
 
 /// Restores a second wallet up to the question of how it is protected.
@@ -155,6 +157,7 @@ fn add_the_kept_wallet_for_this_session() {
     walk::open_add_wallet(&device);
     walk::restore_words(&device, known::ABOUT_WORDS, "No Passphrase");
     walk::name_wallet_as(&device, SECOND_WALLET);
+    walk::choose_restored_addresses(&device, walk::RESTORED_STANDARD_ADDRESSES);
     device.tap("Use for This Session Only");
     device.settle();
     device.expect_was_shown("Wallet already exists");

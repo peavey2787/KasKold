@@ -45,7 +45,6 @@
     },
     {
       "actions": [
-        "apps/kaskold-hardware/src/runtime/interactions/menu/wallet_tools.rs::open_hidden_key_address",
         "apps/kaskold-hardware/src/runtime/interactions/export/address.rs::handle_pure",
         "apps/kaskold-hardware/src/runtime/interactions/export/address.rs::handle_address_view",
         "apps/kaskold-hardware/src/runtime/interactions/export/address.rs::step_address_index",
@@ -53,7 +52,8 @@
         "apps/kaskold-hardware/src/runtime/interactions/export/address.rs::append_index_digit",
         "apps/kaskold-hardware/src/runtime/interactions/export/address.rs::clear_index_input",
         "apps/kaskold-hardware/src/runtime/interactions/export/address.rs::confirm_index",
-        "apps/kaskold-hardware/src/runtime/interactions/export/address.rs::leave_index_picker"
+        "apps/kaskold-hardware/src/runtime/interactions/export/address.rs::leave_index_picker",
+        "apps/kaskold-hardware/src/runtime/interactions/export/kpub.rs::handle_watch_key_warning"
       ],
       "id": "connected-receive-controls",
       "items": [
@@ -76,12 +76,12 @@
         "E2E-091-03",
         "E2E-091-04",
         "E2E-100-13",
-        "E2E-033-01"
+        "E2E-033-01",
+        "E2E-033-03"
       ],
       "level": "connected",
       "menu_items": [
-        "Receive",
-        "Hidden Key Addr"
+        "Receive"
       ],
       "requirements": [
         "E2E-020",
@@ -96,6 +96,7 @@
         "RECEIVE CHAIN TOGGLE OK",
         "RECEIVE INDEX STEP/BOUNDARY OK",
         "RECEIVE HIDDEN KEY OK",
+        "RECEIVE HIDDEN-KEY WATCH KEY WARNING OK",
         "RECEIVE CONTROLS PASS",
         "RECEIVE CUSTOM INDEX/QR JOURNEY OK"
       ],
@@ -103,6 +104,7 @@
         "ShowAddress",
         "ShowAddressQR",
         "AddrIndexPicker",
+        "ExportKpub",
         "MainMenu"
       ],
       "status": "implemented"
@@ -606,6 +608,7 @@
         "apps/kaskold-hardware/src/runtime/interactions/menu/seed_generation/additive.rs::handle_touch_choice",
         "apps/kaskold-hardware/src/runtime/interactions/onboarding/dice.rs::handle_dice_roll",
         "apps/kaskold-hardware/src/runtime/interactions/persistence/onboarding.rs::handle_seed_source_choice",
+        "apps/kaskold-hardware/src/runtime/interactions/persistence/onboarding/address_type.rs::handle_address_type_choice",
         "apps/kaskold-hardware/src/runtime/interactions/persistence/onboarding/recovery.rs::handle_recovery_acknowledgement",
         "apps/kaskold-hardware/src/runtime/interactions/seed/wallet_name.rs::handle_back",
         "apps/kaskold-hardware/src/runtime/interactions/seed/wallet_name.rs::handle_submitted"
@@ -638,6 +641,7 @@
         "E2E-009-02",
         "E2E-009-03",
         "E2E-009-04",
+        "E2E-033-02",
         "E2E-087-01",
         "E2E-087-02",
         "E2E-087-03",
@@ -657,6 +661,7 @@
         "E2E-007",
         "E2E-008",
         "E2E-009",
+        "E2E-033",
         "E2E-087",
         "E2E-091"
       ],
@@ -682,6 +687,7 @@
         "PassphraseEntry",
         "SeedBackup",
         "StorageRecoveryAcknowledgement",
+        "AddressTypeChoice",
         "StorageFinalizeChoice",
         "MainMenu"
       ],
@@ -806,6 +812,7 @@
         "E2E-015-03",
         "E2E-015-04",
         "E2E-015-05",
+        "E2E-033-02",
         "E2E-087-01",
         "E2E-087-02",
         "E2E-087-03",
@@ -821,6 +828,7 @@
       ],
       "requirements": [
         "E2E-015",
+        "E2E-033",
         "E2E-087",
         "E2E-091"
       ],
@@ -1412,6 +1420,7 @@
         "MULTISIG ADD-WALLET RETURN CONTINUATION PASS",
         "MULTISIG WALLET PICKER NON-DESTRUCTIVE SELECTION PASS",
         "MULTISIG DUPLICATE LOCAL COSIGNER REJECT PASS",
+        "MULTISIG SEEDQR RESTORE RESUMES KEY PASS",
         "MULTISIG SCANNED KPUB INVALID/DUPLICATE/VALID PASS",
         "MULTISIG ADDRESS FAMILY/CHAIN/INDEX CONTROLS PASS",
         "MULTISIG DESCRIPTOR INVALID-REJECT/EXPORT-IMPORT ROUND-TRIP PASS",
@@ -1427,6 +1436,10 @@
         "MultisigAddKey",
         "MultisigPickSeed",
         "ScanQR",
+        "PassphraseChoice",
+        "WalletNameEntry",
+        "AddressTypeChoice",
+        "StorageFinalizeChoice",
         "MultisigShowAddress",
         "MultisigShowAddressQR",
         "MultisigSaveAddrAsk",
@@ -2055,7 +2068,6 @@
         "apps/kaskold-hardware/src/runtime/interactions/menu/signing/multisig.rs::handle_root_menu",
         "apps/kaskold-hardware/src/runtime/interactions/menu/signing/multisig.rs::handle_without_storage",
         "apps/kaskold-hardware/src/runtime/interactions/menu/signing/multisig.rs::route_back",
-        "apps/kaskold-hardware/src/runtime/interactions/menu/wallet_tools.rs::open_hidden_key_address",
         "apps/kaskold-hardware/src/runtime/interactions/onboarding.rs::handle_onboarding_touch",
         "apps/kaskold-hardware/src/runtime/interactions/onboarding/dice.rs::handle_dice_roll",
         "apps/kaskold-hardware/src/runtime/interactions/persistence.rs::handle_unlock_touch",
@@ -2204,7 +2216,9 @@
         "apps/kaskold-hardware/src/runtime/interactions/tx/private_swap.rs::handle_key",
         "apps/kaskold-hardware/src/runtime/interactions/tx/private_swap.rs::handle_result",
         "apps/kaskold-hardware/src/runtime/interactions/tx/private_swap.rs::handle_review",
-        "apps/kaskold-hardware/src/runtime/interactions/tx/transaction.rs::handle_anti_klepto_reveal_guide"
+        "apps/kaskold-hardware/src/runtime/interactions/tx/transaction.rs::handle_anti_klepto_reveal_guide",
+        "apps/kaskold-hardware/src/runtime/interactions/persistence/onboarding/address_type.rs::handle_address_type_choice",
+        "apps/kaskold-hardware/src/runtime/interactions/export/kpub.rs::handle_watch_key_warning"
       ],
       "id": "qa-production-exhaustiveness-gate",
       "items": [
@@ -2216,7 +2230,6 @@
       ],
       "level": "qa",
       "menu_items": [
-        "Hidden Key Addr",
         "About",
         "Advanced",
         "Audio",
@@ -2283,6 +2296,7 @@
         "About",
         "AddWalletChoice",
         "AddrIndexPicker",
+        "AddressTypeChoice",
         "AdvancedDuressConfirm",
         "AdvancedDuressEntry",
         "AdvancedDuressWarning",

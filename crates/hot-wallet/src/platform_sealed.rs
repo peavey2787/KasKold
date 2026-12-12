@@ -1,13 +1,15 @@
 //! Authenticated native-platform persistence for software Vault custody state.
 //!
 //! KHV3 persists the wallet source type plus secret/recovery metadata required
-//! by explicit backup workflows.
+//! by explicit backup workflows. A recovery-phrase wallet's source byte also
+//! records whether it receives at standard or hidden-key addresses.
 
 use aes_gcm::{
     aead::{generic_array::GenericArray, AeadInPlace, KeyInit},
     Aes256Gcm,
 };
 use offline_signer::{derivation::bip39::Seed, transaction::model::MultisigStore};
+use shared_signer::address_scheme::AddressScheme;
 use zeroize::Zeroize;
 
 use crate::entropy::fill_random;
@@ -22,6 +24,7 @@ const SECRET_RECORD_LEN: usize = 69;
 const SOURCE_MNEMONIC: u8 = 0;
 const SOURCE_RAW_PRIVATE_KEY: u8 = 1;
 const SOURCE_ACCOUNT_XPRV: u8 = 2;
+const SOURCE_HIDDEN_KEY_MNEMONIC: u8 = 3;
 const SEALED_WALLET_PLAINTEXT_LEN: usize = 1 + SECRET_RECORD_LEN + RECOVERY_RECORD_LEN;
 pub const SEALED_WALLET_LEN: usize =
     4 + SEALED_WALLET_NONCE_LEN + SEALED_WALLET_PLAINTEXT_LEN + SEALED_WALLET_TAG_LEN;
@@ -107,7 +110,11 @@ fn encode_mnemonic_plaintext(
     wallet: &HotWallet,
     plaintext: &mut [u8; SEALED_WALLET_PLAINTEXT_LEN],
 ) -> Result<(), HotWalletError> {
-    plaintext[0] = SOURCE_MNEMONIC;
+    plaintext[0] = if wallet.address_scheme.is_hidden_key() {
+        SOURCE_HIDDEN_KEY_MNEMONIC
+    } else {
+        SOURCE_MNEMONIC
+    };
     plaintext[1..65].copy_from_slice(wallet.seed_bytes()?);
     if let Some(recovery) = &wallet.recovery {
         encode_recovery(recovery, &mut plaintext[1 + SECRET_RECORD_LEN..]);
@@ -173,6 +180,11 @@ fn decode_platform_v3_wallet(
 ) -> Result<HotWallet, HotWalletError> {
     match plaintext[0] {
         SOURCE_MNEMONIC => decode_v3_mnemonic(plaintext, recovery),
+        SOURCE_HIDDEN_KEY_MNEMONIC => {
+            let mut wallet = decode_v3_mnemonic(plaintext, recovery)?;
+            wallet.address_scheme = AddressScheme::HiddenKey;
+            Ok(wallet)
+        }
         SOURCE_RAW_PRIVATE_KEY => decode_v3_raw_key(plaintext, recovery),
         SOURCE_ACCOUNT_XPRV => decode_v3_account(plaintext, recovery),
         _ => Err(HotWalletError::InvalidSealedWallet),
@@ -198,6 +210,7 @@ fn decode_v3_mnemonic(
         raw_key: None,
         recovery,
         multisig_store: MultisigStore::new(),
+        address_scheme: AddressScheme::Standard,
     })
 }
 
@@ -225,6 +238,7 @@ fn decode_v3_raw_key(
         raw_key: Some(zeroize::Zeroizing::new(raw_key)),
         recovery: None,
         multisig_store: MultisigStore::new(),
+        address_scheme: AddressScheme::Standard,
     })
 }
 
@@ -251,6 +265,7 @@ fn decode_v3_account(
         raw_key: None,
         recovery: None,
         multisig_store: MultisigStore::new(),
+        address_scheme: AddressScheme::Standard,
     })
 }
 

@@ -260,3 +260,40 @@ fn kpub_public_derivation_matches_offline_signer_receive_and_change() {
         );
     }
 }
+
+/// x-only keys of G and 2G: real points, as a signer would pair them.
+const PAIRED_KEYS: [&str; 2] = [
+    "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798",
+    "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5",
+];
+
+fn paired_batch(account_id: &str, start: u32) -> super::paired::HiddenKeyBatch {
+    super::paired::HiddenKeyBatch {
+        account_id: account_id.to_string(),
+        receive_start: start,
+        receive_keys: vec![PAIRED_KEYS[0].to_string()],
+        change_start: start,
+        change_keys: vec![PAIRED_KEYS[1].to_string()],
+    }
+}
+
+#[test]
+fn a_paired_wallet_is_watched_by_batches_from_its_own_signer_only() {
+    let watcher = crate::WatchWallet::new();
+    let account = "ab".repeat(16);
+    let wallet = watcher
+        .import_paired_account(&paired_batch(&account, 0), "kaspatest")
+        .expect("first batch");
+    assert!(wallet.kpub.is_empty());
+    assert_eq!(wallet.account_id, account);
+    assert!(wallet.receive_addresses[0].starts_with("kaspatest:p"));
+
+    let extended = watcher
+        .extend_paired_account(&wallet, &paired_batch(&account, 1), "kaspatest")
+        .expect("next batch");
+    assert_eq!(extended.receive_addresses.len(), 2);
+    assert_eq!(extended.change_addresses.len(), 2);
+    assert!(watcher
+        .extend_paired_account(&wallet, &paired_batch(&"cd".repeat(16), 1), "kaspatest")
+        .is_err());
+}

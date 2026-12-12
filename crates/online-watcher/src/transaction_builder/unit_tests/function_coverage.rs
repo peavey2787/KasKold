@@ -158,9 +158,12 @@ fn global_thread_request_material_and_wire_wrappers_have_direct_coverage() {
         &thread_json,
     )
     .expect("typed global-thread top-up material");
-    let topup =
-        build_global_thread_topup(topup_material, vec![utxo(0x76, 4, 20_000_000)], 1_000_000)
-            .expect("typed global-thread top-up");
+    let topup = build_global_thread_topup(
+        topup_material,
+        &crate::account::bip32::WalletData::default(),
+        vec![utxo(0x76, 4, 20_000_000)],
+    )
+    .expect("typed global-thread top-up");
     assert_eq!(topup.selected_count, 1);
     assert_eq!(topup.thread_amount, 50_000_000);
     assert!(topup.continuation > topup.thread_amount);

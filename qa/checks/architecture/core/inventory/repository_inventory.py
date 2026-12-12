@@ -35,7 +35,6 @@ def _generated_top_level(name: str) -> bool:
             return True
     return False
 EXCLUDED_ANYWHERE = {"__pycache__", ".pytest_cache", ".build", ".swiftpm", "node_modules", "target"}
-EXCLUDED_FILES = {Path("qa/fuzz/Cargo.lock")}
 
 Decision = Callable[[str, str], int]
 
@@ -59,8 +58,6 @@ def _excluded(relative: Path) -> bool:
     ):
         return True
     if any(part in EXCLUDED_ANYWHERE for part in relative.parts):
-        return True
-    if relative in EXCLUDED_FILES:
         return True
     return any(relative == prefix or prefix in relative.parents for prefix in GENERATED_PREFIXES)
 

@@ -4,6 +4,8 @@ use wasm_bindgen::{prelude::wasm_bindgen, JsValue as WasmJsValue};
 
 pub use online_watcher::*;
 
+mod pairing;
+
 #[wasm_bindgen(start)]
 pub fn initialize_application() {
     console_error_panic_hook::set_once();

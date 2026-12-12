@@ -1,9 +1,9 @@
 use crate::{
-    account::bip32,
     account::{
         balance::{self, BalanceInfo},
         utxo::UtxoEntry,
     },
+    account::{bip32, paired},
     contracts::covenant::script_terms,
     network::{queries, submission},
     transaction_builder, WalletData,
@@ -32,6 +32,27 @@ impl WatchWallet {
         network_prefix: &str,
     ) -> Result<WalletData, String> {
         bip32::import_kpub_raw(payload, network_prefix)
+    }
+
+    /// Watch a hidden-key wallet through the first address batch a KasKold
+    /// pairing answered with.
+    pub fn import_paired_account(
+        &self,
+        batch: &paired::HiddenKeyBatch,
+        network_prefix: &str,
+    ) -> Result<WalletData, String> {
+        paired::import_batch(batch, network_prefix)
+    }
+
+    /// Extend a paired hidden-key wallet with a later batch from the same
+    /// signer account.
+    pub fn extend_paired_account(
+        &self,
+        wallet: &WalletData,
+        batch: &paired::HiddenKeyBatch,
+        network_prefix: &str,
+    ) -> Result<WalletData, String> {
+        paired::append_batch(wallet, batch, network_prefix)
     }
 
     pub async fn synchronize_balance(

@@ -207,8 +207,18 @@ def browser_case_source(case: Path) -> str:
 
 
 def browser_environment() -> dict[str, str]:
-    """Headless Chromium needs no D-Bus; a stale bus address stalls its startup."""
-    return {key: value for key, value in os.environ.items() if not key.startswith("DBUS_")}
+    """The harness environment, minus what derails a headless browser start.
+
+    A stale D-Bus address stalls Chromium's startup. An inherited Windows
+    compatibility layer (`__COMPAT_LAYER`, which some shells pass down) makes
+    Edge relaunch itself: the process the harness started exits, and the
+    browser it handed the session to runs on untracked and never stopped.
+    """
+    return {
+        key: value
+        for key, value in os.environ.items()
+        if not key.startswith("DBUS_") and key.upper() != "__COMPAT_LAYER"
+    }
 
 
 # A new profile is not a clean one: Edge signs it in to the Windows account and

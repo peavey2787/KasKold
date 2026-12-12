@@ -16,6 +16,7 @@ import { renderNodeUnavailable } from '../../../core/ui/connectivity_status.js';
 import { expandAddressesIfNeeded, reconcileStandardChangeReservations } from './address_state.js';
 import { fetchAddressHistory } from './history.js';
 import { trackUtxoChangesAndUsed } from '../tools.js';
+import { refreshPrivacyIndicator } from '../privacy/indicator.js';
 
 import { byId, elementById } from '../../../core/dom.js';
 import { exactUnsigned } from '../../../core/exact.js';
@@ -184,6 +185,7 @@ export async function refreshBalance() {
             );
             const currentUtxos = JSON.parse(utxosJson);
             trackUtxoChangesAndUsed(currentUtxos);
+            void refreshPrivacyIndicator(currentUtxos);
             setStatus('online', 'Connected');
         } catch {
             setStatus('online', 'Connected');

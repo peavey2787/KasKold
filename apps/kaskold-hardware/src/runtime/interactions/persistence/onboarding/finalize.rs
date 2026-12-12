@@ -25,23 +25,11 @@ pub(super) fn handle_finalize_choice(
             show_rejection(display, delay, blocker, 2400, ErrorSound::Silent);
             return Some(true);
         }
-        if staged_onboarding_mnemonic(ad)
-            && !crate::runtime::interactions::seed::commit_staged_onboarding_import(ad, display, delay)
-        {
-            return Some(true);
-        }
-        enter_secure_storage_credential_setup(ad);
+        enter_device_storage(ad, display, delay);
         return Some(true);
     }
     if SAVE_BUTTON_Y.contains(&input.y) {
-        if ad.wallet.seeds.pending_add_wallet_is_restore() {
-            let _ = crate::runtime::interactions::seed::commit_staged_session_wallet(ad, display, delay);
-        } else {
-            if staged_onboarding_mnemonic(ad)
-                && !crate::runtime::interactions::seed::commit_staged_onboarding_import(ad, display, delay)
-            {
-                return Some(true);
-            }
+        if keep_for_session(ad, display, delay) {
             complete_session_only(ad, persistence);
         }
         return Some(true);
@@ -49,7 +37,31 @@ pub(super) fn handle_finalize_choice(
     None
 }
 
-fn staged_onboarding_mnemonic(ad: &AppData) -> bool {
+/// Store words restored on a first start, then ask how to protect the wallet.
+fn enter_device_storage(ad: &mut AppData, display: &mut BootDisplay<'_>, delay: &mut esp_hal::delay::Delay) {
+    if staged_onboarding_mnemonic(ad)
+        && !crate::runtime::interactions::seed::commit_staged_onboarding_import(ad, display, delay)
+    {
+        return;
+    }
+    enter_secure_storage_credential_setup(ad);
+}
+
+/// Keep the staged wallet for this power session: a restore added beside
+/// other wallets is committed on its own, and words restored on a first start
+/// are stored first. Returns true when a first start must still finish its
+/// session-only setup.
+fn keep_for_session(ad: &mut AppData, display: &mut BootDisplay<'_>, delay: &mut esp_hal::delay::Delay) -> bool {
+    if ad.wallet.seeds.pending_add_wallet_is_restore() {
+        let _ = crate::runtime::interactions::seed::commit_staged_session_wallet(ad, display, delay);
+        return false;
+    }
+    !staged_onboarding_mnemonic(ad)
+        || crate::runtime::interactions::seed::commit_staged_onboarding_import(ad, display, delay)
+}
+
+/// Words restored on a first start, held until their storage is chosen.
+pub(super) fn staged_onboarding_mnemonic(ad: &AppData) -> bool {
     !ad.wallet.seeds.has_pending_add_wallet()
         && ad.storage.persistence.device_storage_intent.is_seed_onboarding()
         && ad.storage.persistence.onboarding_imported_mnemonic
@@ -68,10 +80,19 @@ fn finalize_back_route(ad: &mut AppData) -> crate::runtime::navigation::UiRoute 
         ad.navigation.production.advanced_restore_menu.reset();
         return crate::runtime::navigation::route!(AdvancedRestoreMenu);
     }
-    if ad.wallet.seeds.pending_add_wallet_is_restore() || staged_onboarding_mnemonic(ad) {
+    if ad.wallet.seeds.pending_add_wallet_has_installed_source() {
         return crate::runtime::navigation::route!(WalletNameEntry { purpose: 3 });
     }
-    crate::runtime::navigation::route!(StorageRecoveryAcknowledgement)
+    crate::runtime::navigation::route!(AddressTypeChoice)
+}
+
+/// Back from protection: a restored wallet added beside others returns to its
+/// storage choice, a generated one to its address type.
+fn protection_back_route(ad: &AppData) -> crate::runtime::navigation::UiRoute {
+    if ad.wallet.seeds.has_pending_add_wallet() && !ad.wallet.seeds.pending_add_wallet_is_restore() {
+        return crate::runtime::navigation::route!(AddressTypeChoice);
+    }
+    crate::runtime::navigation::route!(StorageFinalizeChoice)
 }
 
 fn enter_secure_storage_credential_setup(ad: &mut AppData) {
@@ -91,15 +112,7 @@ pub(super) fn handle_protection_choice(
     delay: &mut esp_hal::delay::Delay,
 ) -> Option<bool> {
     if input.is_back {
-        let route = if ad.wallet.seeds.has_pending_add_wallet() {
-            if ad.wallet.seeds.pending_add_wallet_is_restore() {
-                crate::runtime::navigation::route!(StorageFinalizeChoice)
-            } else {
-                crate::runtime::navigation::route!(StorageRecoveryAcknowledgement)
-            }
-        } else {
-            crate::runtime::navigation::route!(StorageFinalizeChoice)
-        };
+        let route = protection_back_route(ad);
         crate::runtime::effects::route(ad, route);
         return Some(true);
     }
@@ -157,15 +170,7 @@ fn complete_workflow_session_only(ad: &mut AppData) {
 #[cfg(feature = "workflow-test-auto")]
 pub(crate) fn workflow_handle_protection_choice(input: TouchInput, ad: &mut AppData) -> Option<bool> {
     if input.is_back {
-        let route = if ad.wallet.seeds.has_pending_add_wallet() {
-            if ad.wallet.seeds.pending_add_wallet_is_restore() {
-                crate::runtime::navigation::route!(StorageFinalizeChoice)
-            } else {
-                crate::runtime::navigation::route!(StorageRecoveryAcknowledgement)
-            }
-        } else {
-            crate::runtime::navigation::route!(StorageFinalizeChoice)
-        };
+        let route = protection_back_route(ad);
         crate::runtime::effects::route(ad, route);
         return Some(true);
     }
@@ -183,7 +188,12 @@ pub(crate) fn workflow_handle_protection_choice(input: TouchInput, ad: &mut AppD
 }
 
 #[cfg(feature = "workflow-test-auto")]
-pub(crate) fn workflow_handle_finalize_choice(input: TouchInput, ad: &mut AppData) -> Option<bool> {
+pub(crate) fn workflow_handle_finalize_choice(
+    input: TouchInput,
+    ad: &mut AppData,
+    display: &mut BootDisplay<'_>,
+    delay: &mut esp_hal::delay::Delay,
+) -> Option<bool> {
     if input.is_back {
         let route = finalize_back_route(ad);
         crate::runtime::effects::route(ad, route);
@@ -195,24 +205,11 @@ pub(crate) fn workflow_handle_finalize_choice(input: TouchInput, ad: &mut AppDat
     if FRESH_BUTTON_Y.contains(&input.y) {
         // Device-key availability is intentionally a persistence/HIL concern.
         // Exercise the exact post-preflight production transition only.
-        if staged_onboarding_mnemonic(ad)
-            && !crate::runtime::interactions::seed::workflow_commit_staged_onboarding_import(ad)
-        {
-            return Some(true);
-        }
-        enter_secure_storage_credential_setup(ad);
+        enter_device_storage(ad, display, delay);
         return Some(true);
     }
     if SAVE_BUTTON_Y.contains(&input.y) {
-        if ad.wallet.seeds.pending_add_wallet_is_restore() {
-            ad.wallet.seeds.clear_pending_add_wallet();
-            crate::runtime::effects::route(ad, crate::runtime::navigation::route!(SeedList));
-        } else {
-            if staged_onboarding_mnemonic(ad)
-                && !crate::runtime::interactions::seed::workflow_commit_staged_onboarding_import(ad)
-            {
-                return Some(true);
-            }
+        if keep_for_session(ad, display, delay) {
             complete_workflow_session_only(ad);
         }
         return Some(true);

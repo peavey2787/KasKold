@@ -39,8 +39,8 @@ EXPECTED_SCREEN_IDS = {
     "screen-broadcast",
     "screen-pskt-review",
 }
-EXPECTED_ID_DIGEST = "41886a611d82041a5c5896657c4e7fcd59236f98116a05c5efad3883e69cd70d"
-EXPECTED_ID_TAG_DIGEST = "f00f4cc11268583d105bfacc398e7a4bf3e0fa295b9eef04dadb23bfa8f56a77"
+EXPECTED_ID_DIGEST = "029df126df38e4729be78ac31e7ed66b66f8747a6251f115cf76b38558415d51"
+EXPECTED_ID_TAG_DIGEST = "12fb41141a79d237f4385c9e867eb25e2d1bd3296c52019e7e6dff07afbd45b1"
 EXPECTED_FRAGMENTS = (
     "document/open.html",
     "screens/system/welcome.html",
@@ -257,8 +257,9 @@ def _dom_contract_errors(source: str) -> list[str]:
         errors.append(f"web/index.html contains duplicate DOM IDs: {duplicate_ids}")
 
     id_digest = hashlib.sha256("\n".join(sorted(ids)).encode()).hexdigest()
-    # Contract covers the watch-only Companion shell.
-    if len(ids) != 645 or id_digest != EXPECTED_ID_DIGEST:
+    # Contract covers the watch-only Companion shell, with KasKold pairing and
+    # the hidden-key privacy indicator.
+    if len(ids) != 655 or id_digest != EXPECTED_ID_DIGEST:
         errors.append(
             f"web shell DOM ID contract changed: {len(ids)} IDs / {id_digest}"
         )

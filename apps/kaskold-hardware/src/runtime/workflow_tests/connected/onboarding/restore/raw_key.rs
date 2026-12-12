@@ -39,6 +39,8 @@ pub(super) fn restore(ctx: &mut RestoreIo<'_, '_, '_>) -> bool {
     if crate::runtime::interactions::persistence::workflow_handle_finalize_choice(
         TouchInput::new(BUTTON_X, 142, false),
         ctx.base.ad,
+        ctx.base.display,
+        ctx.base.delay,
     ) != Some(true)
         || !super::super::super::root::home_ok(ctx.base.ad)
     {
@@ -93,6 +95,8 @@ fn finalize_back_clears(ctx: &mut RestoreIo<'_, '_, '_>) -> bool {
     if crate::runtime::interactions::persistence::workflow_handle_finalize_choice(
         TouchInput::new(20, 20, true),
         ctx.base.ad,
+        ctx.base.display,
+        ctx.base.delay,
     ) != Some(true)
         || ctx.base.ad.navigation.app.state != AppState::AdvancedRestoreMenu
         || ctx.base.ad.wallet.seeds.seed_loaded

@@ -723,3 +723,32 @@ fn workflow_errors_report_the_runtime_error_variant() {
     // pointer/length pair borrows a buffer that outlives the call.
     unsafe { kaskold_vault_destroy(handle) };
 }
+
+#[test]
+fn native_ffi_hands_the_input_claim_ledger_to_the_shell_and_back() {
+    let handle = kaskold_vault_new();
+    assert_eq!(run_byte_workflow(handle, "input_claims", "{}", b""), OK);
+    let saved = copy_result(handle, kaskold_vault_last_bytes_copy);
+    assert_eq!(saved.len(), hot_wallet::INPUT_CLAIM_LEDGER_LEN);
+
+    assert_eq!(
+        run_byte_workflow(handle, "load_input_claims", "{}", &saved),
+        OK
+    );
+    assert_eq!(copy_result(handle, kaskold_vault_last_text_copy), b"{}");
+    assert_eq!(
+        run_byte_workflow(handle, "load_input_claims", "{}", &saved[1..]),
+        ERROR
+    );
+    assert_eq!(
+        copy_result(handle, kaskold_vault_last_error_copy),
+        serde_json::to_vec(&format!(
+            "{:?}",
+            crate::VaultRuntimeError::InvalidInputClaims
+        ))
+        .unwrap()
+    );
+    // SAFETY: the handle is live (or null, which every export rejects) and each
+    // pointer/length pair borrows a buffer that outlives the call.
+    unsafe { kaskold_vault_destroy(handle) };
+}

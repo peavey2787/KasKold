@@ -21,7 +21,8 @@ pub(super) fn process(
         show_rejection(boot_display, delay, "Invalid pairing request", 1_500, ErrorSound::Silent);
         return;
     }
-    let account = match crate::runtime::signing::derive_active_account_key_with_checkpoint(ad, liveness) {
+    let scheme = ad.wallet.seeds.seed_mgr.active_address_scheme();
+    let account = match crate::runtime::signing::derive_active_address_account_with_checkpoint(ad, liveness) {
         Ok(account) => account,
         Err(_) => {
             show_rejection(boot_display, delay, "HD wallet required", 1_500, ErrorSound::Silent);
@@ -29,18 +30,23 @@ pub(super) fn process(
         }
     };
     boot_display.draw_loading_screen("Pairing...");
-    let response = match offline_signer::privacy_pairing::respond_with_progress(&account, input, |completed, total| {
-        liveness();
-        if let Some(percent) = (completed * 90).checked_div(total) {
-            boot_display.update_progress_bar(u8::try_from(percent.min(90)).unwrap_or(u8::MAX));
-        }
-    }) {
-        Ok(response) => response,
-        Err(_) => {
-            show_rejection(boot_display, delay, "Pairing derivation failed", 1_500, ErrorSound::Silent);
-            return;
-        }
-    };
+    let response =
+        match offline_signer::privacy_pairing::respond_with_progress(&account, scheme, input, |completed, total| {
+            liveness();
+            if let Some(percent) = (completed * 90).checked_div(total) {
+                boot_display.update_progress_bar(u8::try_from(percent.min(90)).unwrap_or(u8::MAX));
+            }
+        }) {
+            Ok(response) => response,
+            Err(offline_signer::privacy_pairing::PrivacyPairingError::SchemeMismatch) => {
+                show_rejection(boot_display, delay, "Pair: other address type", 2_000, ErrorSound::Silent);
+                return;
+            }
+            Err(_) => {
+                show_rejection(boot_display, delay, "Pairing derivation failed", 1_500, ErrorSound::Silent);
+                return;
+            }
+        };
     if ad.qr.outgoing.ensure_len(response.len()).is_err() {
         show_rejection(boot_display, delay, "Pairing response too large", 1_500, ErrorSound::Silent);
         return;

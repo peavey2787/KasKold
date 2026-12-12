@@ -1,18 +1,21 @@
 use crate::credential_policy::{
-    validate, validate_entered_password, CredentialError, CredentialPolicyKind, MIN_PASSWORD_CHARS,
+    validate, validate_entered_password, validate_pin_or_password, CredentialError,
+    CredentialPolicyKind, MIN_PASSWORD_CHARS, MIN_PIN_DIGITS,
 };
 
 #[test]
 fn credential_policy_rejects_weak_inputs() {
+    assert_eq!(MIN_PIN_DIGITS, 4);
+    assert_eq!(MIN_PASSWORD_CHARS, 6);
     assert_eq!(
         validate(CredentialPolicyKind::Pin, b""),
         Err(CredentialError::PinTooShort)
     );
     assert_eq!(
-        validate(CredentialPolicyKind::Pin, b"12345"),
+        validate(CredentialPolicyKind::Pin, b"123"),
         Err(CredentialError::PinTooShort)
     );
-    assert!(validate(CredentialPolicyKind::Pin, b"123456").is_ok());
+    assert!(validate(CredentialPolicyKind::Pin, b"1234").is_ok());
     assert!(validate(CredentialPolicyKind::Pin, b"123456789012").is_ok());
     assert_eq!(
         validate(CredentialPolicyKind::Pin, b"1234567890123"),
@@ -23,36 +26,30 @@ fn credential_policy_rejects_weak_inputs() {
         Err(CredentialError::PinNotNumeric)
     );
     assert_eq!(
-        validate(CredentialPolicyKind::Pin, b"12345x"),
-        Err(CredentialError::PinNotNumeric)
-    );
-    assert_eq!(
-        validate(CredentialPolicyKind::Pin, b"123456789012x"),
-        Err(CredentialError::PinNotNumeric)
-    );
-    assert_eq!(MIN_PASSWORD_CHARS, 12);
-    assert_eq!(
-        validate(CredentialPolicyKind::Password, b"correct7hor"),
+        validate(CredentialPolicyKind::Password, b"abcde"),
         Err(CredentialError::PasswordTooShort)
     );
-    assert!(validate(CredentialPolicyKind::Password, b"correct7hors").is_ok());
+    assert!(validate(CredentialPolicyKind::Password, b"abcdef").is_ok());
+    assert!(validate(CredentialPolicyKind::Password, b"123456").is_ok());
+    assert!(validate(CredentialPolicyKind::Password, &[b'a'; 128]).is_ok());
     assert_eq!(
-        validate(CredentialPolicyKind::Password, b"abcdefghijkl"),
-        Err(CredentialError::PasswordNeedsDigit)
-    );
-    assert_eq!(
-        validate(CredentialPolicyKind::Password, b"123456789012"),
-        Err(CredentialError::PasswordNeedsLetter)
-    );
-    assert!(validate(CredentialPolicyKind::Password, b"correct7horse").is_ok());
-    let mut maximum = [b'a'; 128];
-    maximum[127] = b'7';
-    assert!(validate(CredentialPolicyKind::Password, &maximum).is_ok());
-    let mut too_long = [b'a'; 129];
-    too_long[128] = b'7';
-    assert_eq!(
-        validate(CredentialPolicyKind::Password, &too_long),
+        validate(CredentialPolicyKind::Password, &[b'a'; 129]),
         Err(CredentialError::PasswordTooLong)
+    );
+}
+
+#[test]
+fn a_pin_or_a_password_may_be_chosen_in_one_field() {
+    assert_eq!(validate_pin_or_password(b"1234"), Ok(()));
+    assert_eq!(validate_pin_or_password(b"abcdef"), Ok(()));
+    assert_eq!(validate_pin_or_password(b"1234567890123"), Ok(()));
+    assert_eq!(
+        validate_pin_or_password(b"abc12"),
+        Err(CredentialError::PasswordTooShort)
+    );
+    assert_eq!(
+        validate_pin_or_password(b"123"),
+        Err(CredentialError::PasswordTooShort)
     );
 }
 

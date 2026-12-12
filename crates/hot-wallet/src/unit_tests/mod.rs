@@ -11,6 +11,7 @@ use offline_signer::{
     },
 };
 
+mod input_claims;
 mod kip22;
 mod sdk_signing_flow;
 pub(crate) mod zeroization;
@@ -537,7 +538,7 @@ fn portable_encrypted_backup_round_trips_and_rejects_wrong_password() {
 }
 
 #[test]
-fn new_portable_backups_need_a_strong_password_and_the_host_kdf_profile() {
+fn new_portable_backups_need_a_pin_or_password_and_the_host_kdf_profile() {
     use offline_signer::crypto::password_kdf::{
         derive_key_32, encode_metadata, PasswordKdfParams, PasswordKdfPurpose,
     };
@@ -545,9 +546,8 @@ fn new_portable_backups_need_a_strong_password_and_the_host_kdf_profile() {
 
     let wallet = restored_wallet();
     for (password, error) in [
-        ("Short7pass", CredentialError::PasswordTooShort),
-        ("no digits at all", CredentialError::PasswordNeedsDigit),
-        ("123456789012", CredentialError::PasswordNeedsLetter),
+        ("abc12", CredentialError::PasswordTooShort),
+        ("123", CredentialError::PasswordTooShort),
     ] {
         assert!(matches!(
             wallet.portable_backup(password),
@@ -555,6 +555,8 @@ fn new_portable_backups_need_a_strong_password_and_the_host_kdf_profile() {
         ));
     }
 
+    let pin_backup = wallet.portable_backup("1234").expect("PIN backup");
+    assert!(HotWallet::restore_portable_backup(&pin_backup, "1234").is_ok());
     let backup = wallet
         .portable_backup("CorrectHorse9")
         .expect("host backup");
@@ -669,6 +671,14 @@ fn typed_wallet_sources_preserve_capabilities_and_khv3_identity() {
     assert!(account
         .derive_address(offline_signer::address::KaspaNetwork::Mainnet, false, 0)
         .is_ok());
+    assert_eq!(
+        account
+            .backup_receive_private_key_hex(3)
+            .expect("account receive key"),
+        mnemonic
+            .backup_receive_private_key_hex(3)
+            .expect("seed receive key")
+    );
     assert!(matches!(
         account.backup_recovery_phrase(),
         Err(HotWalletError::RecoveryUnavailable)
@@ -1514,6 +1524,10 @@ fn anti_klepto_round_trip(wallet: &HotWallet, transaction: &[u8]) -> Result<(), 
 fn anti_klepto_signatures_verify_against_the_host_transcript_for_each_wallet_kind() {
     let wallet = restored_wallet();
     anti_klepto_round_trip(&wallet, &owned_compact_kspt(&wallet)).unwrap();
+
+    let xprv = wallet.backup_account_xprv().expect("account XPrv");
+    let account = HotWallet::import_account_xprv(&xprv).expect("account XPrv import");
+    anti_klepto_round_trip(&account, &owned_compact_kspt(&wallet)).unwrap();
 
     let mut private_key = [0u8; 32];
     private_key[31] = 1;

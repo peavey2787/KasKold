@@ -14,6 +14,8 @@ pub(super) fn redraw(ad: &mut AppData, boot_display: &mut display::BootDisplay<'
             boot_display.update_menu_content("ADVANCED RESTORE", &ad.navigation.production.advanced_restore_menu)
         }
         AppState::RestoreWord12Detected => boot_display.draw_restore_word_12_detected(),
+        AppState::AddressTypeChoice => boot_display
+            .draw_address_type_choice(crate::runtime::interactions::persistence::restoring_recovery_phrase(ad)),
         AppState::StorageFinalizeChoice => boot_display.draw_storage_finalize_choice(),
         AppState::SeedEntropyUnavailable { .. }
         | AppState::StorageSeedDiceChoice

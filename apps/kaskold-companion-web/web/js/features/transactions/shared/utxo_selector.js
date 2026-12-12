@@ -3,6 +3,7 @@ import { el, setContent } from '../../../core/ui/elements.js';
 import { toast } from '../../../core/ui/toast.js';
 import { sompiToKasFixed } from '../../../core/amounts.js';
 import { utxoId } from './utxo_selection.js';
+import { utxoAddress } from '../../wallet/core/utxo_address.js';
 
 const SORT_MODES = new Set(['amount-desc', 'amount-asc', 'daa-desc', 'daa-asc']);
 
@@ -48,6 +49,29 @@ function heading(text, extraClass = '') {
     return el('div', { className: `utxo-detail${extraClass}` }, el('strong', {}, text));
 }
 
+/**
+ * The coins one tap selects: the tapped coin, or every coin at its address
+ * when the wallet spends whole addresses (a hidden-key wallet reveals an
+ * address's key on its first spend, so the planner spends them together).
+ */
+function tapUnit(utxos, id, wholeAddresses) {
+    const tapped = utxos.find(utxo => utxoId(utxo) === id);
+    const address = wholeAddresses && tapped ? utxoAddress(tapped) : '';
+    if (!address) return [id];
+    return utxos.filter(utxo => utxoAddress(utxo) === address).map(utxoId);
+}
+
+/** Toggle `unit` in `selected`; false when adding it would pass `limit`. */
+function toggleUnit(selected, unit, limit) {
+    if (selected.has(unit[0])) {
+        unit.forEach(id => selected.delete(id));
+        return true;
+    }
+    if (selected.size + unit.length > limit) return false;
+    unit.forEach(id => selected.add(id));
+    return true;
+}
+
 export function renderUtxoSelector(list, utxos, selectedIds, options, onChange) {
     const selected = new Set(selectedIds || []);
     const limit = Math.max(1, Number(options?.limit) || 8);
@@ -66,12 +90,11 @@ export function renderUtxoSelector(list, utxos, selectedIds, options, onChange) 
 
     list.querySelectorAll('.utxo-item').forEach(item => {
         item.onclick = () => {
-            const id = item.dataset.id;
-            if (selected.has(id)) selected.delete(id);
-            else if (selected.size >= limit) {
+            const unit = tapUnit(utxos, item.dataset.id, options?.wholeAddresses === true);
+            if (!toggleUnit(selected, unit, limit)) {
                 toast(`Current manual-selection limit is ${limit} UTXOs`, 'info', 1800);
                 return;
-            } else selected.add(id);
+            }
             const ids = [...selected];
             onChange?.(ids);
             renderUtxoSelector(list, utxos, ids, options, onChange);

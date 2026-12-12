@@ -34,6 +34,27 @@ fn only_khv3_containers_of_the_exact_length_are_decrypted() {
 }
 
 #[test]
+fn a_hidden_key_wallet_stays_hidden_key_after_sealing() {
+    let key = [0x21u8; PLATFORM_WRAPPING_KEY_LEN];
+    let mut wallet = HotWallet::restore(MNEMONIC, "").unwrap();
+    wallet.set_address_scheme(AddressScheme::HiddenKey).unwrap();
+    let sealed = wallet.seal_for_platform(&key).unwrap();
+    let restored = HotWallet::restore_platform_sealed(&sealed, &key).unwrap();
+    assert_eq!(restored.address_scheme(), AddressScheme::HiddenKey);
+    assert!(restored.recovery.is_some());
+    let standard = HotWallet::restore(MNEMONIC, "")
+        .unwrap()
+        .seal_for_platform(&key)
+        .unwrap();
+    assert_eq!(
+        HotWallet::restore_platform_sealed(&standard, &key)
+            .unwrap()
+            .address_scheme(),
+        AddressScheme::Standard
+    );
+}
+
+#[test]
 fn mnemonic_secret_record_tail_must_be_zero() {
     let mut seed = plaintext(SOURCE_MNEMONIC);
     seed[1..65].fill(0x42);

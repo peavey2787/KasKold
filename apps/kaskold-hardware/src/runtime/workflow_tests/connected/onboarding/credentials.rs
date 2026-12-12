@@ -16,6 +16,8 @@ pub(super) fn secure_storage_routes(ctx: &mut OnboardingContext<'_, '_, '_>) -> 
     if crate::runtime::interactions::persistence::workflow_handle_finalize_choice(
         TouchInput::new(160, 59, false),
         ctx.ad,
+        ctx.display,
+        ctx.delay,
     ) != Some(true)
         || ctx.ad.navigation.app.state != AppState::StorageProtectionChoice
     {

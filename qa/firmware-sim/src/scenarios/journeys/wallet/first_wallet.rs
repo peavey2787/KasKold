@@ -75,6 +75,7 @@ fn restore_for_this_session() {
     let device = Device::boot();
     walk::restore_words(&device, ABOUT_WORDS, "No Passphrase");
     walk::name_wallet(&device);
+    walk::choose_restored_addresses(&device, walk::RESTORED_STANDARD_ADDRESSES);
     device.tap("Use for This Session Only");
     device.expect_text("Scan QR");
     walk::open_receive(&device);
@@ -95,6 +96,7 @@ fn create_and_write_down_words() {
     device.tap("No Passphrase");
     let words = walk::write_down_words(&device, 12);
     device.tap("I BACKED UP MY WORDS");
+    walk::choose_new_addresses(&device, walk::STANDARD_ADDRESSES);
     walk::protect_with_pin(&device, PIN);
     note("words", &words.join(" "));
 }
@@ -126,6 +128,7 @@ fn restore_with_password() {
     let device = Device::boot();
     walk::restore_words(&device, ABOUT_WORDS, "No Passphrase");
     walk::name_wallet(&device);
+    walk::choose_restored_addresses(&device, walk::RESTORED_STANDARD_ADDRESSES);
     device.tap("Save Securely on Device");
     device.tap("Use PIN / Password");
     device.tap("Use Password");

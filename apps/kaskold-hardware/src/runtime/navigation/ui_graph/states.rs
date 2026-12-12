@@ -3,6 +3,7 @@
 pub(crate) const PRODUCTION_STATES: &[UiStateSpec] = &[
     ui_state!(About, Settings, Screen, "SettingsMenu", "history"),
     ui_state!(AddWalletChoice, Seeds, Choice, "SeedList", "workflow-specific"),
+    ui_state!(AddressTypeChoice, Onboarding, Choice, "StorageRecoveryAcknowledgement", "StorageRecoveryAcknowledgement"),
     ui_state!(AddrIndexPicker, Export, Input, "ShowAddress", "workflow-specific"),
     ui_state!(AdvancedDuressConfirm, Settings, Modal, "AdvancedDuressEntry", "workflow-specific"),
     ui_state!(AdvancedDuressEntry, Settings, Input, "AdvancedDuressWarning", "workflow-specific"),
@@ -159,7 +160,7 @@ pub(crate) const PRODUCTION_STATES: &[UiStateSpec] = &[
     ui_state!(StegoResult, Stego, Result, "StegoJpegConfirm", "workflow-specific"),
     ui_state!(StegoSecuritySelect, Stego, Screen, "StegoModeSelect", "workflow-specific"),
     ui_state!(StorageCredentialType, Onboarding, Choice, "StorageProtectionChoice", "StorageProtectionChoice"),
-    ui_state!(StorageFinalizeChoice, Onboarding, Choice, "StorageRecoveryAcknowledgement", "StorageRecoveryAcknowledgement"),
+    ui_state!(StorageFinalizeChoice, Onboarding, Choice, "AddressTypeChoice", "AddressTypeChoice"),
     ui_state!(StorageProtectionChoice, Onboarding, Choice, "StorageFinalizeChoice", "StorageFinalizeChoice"),
     ui_state!(StorageModeChoice, Onboarding, Choice, "boot:first-wallet", "-"),
     ui_state!(StoragePasswordConfirm, Onboarding, Modal, "StoragePasswordEntry", "StoragePasswordEntry"),

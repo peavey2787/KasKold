@@ -218,12 +218,9 @@ pub(crate) fn begin_add_wallet(ad: &mut AppData, action: u8) -> bool {
         ad.wallet.seeds.dice_collector.zeroize();
         ad.wallet.seeds.word_count = 0;
     }
-    ad.wallet.seeds.begin_pending_add_wallet(action == 2);
-    let Some(slot) = ad.wallet.seeds.seed_mgr.find_free() else {
-        ad.wallet.seeds.clear_pending_add_wallet();
+    if !ad.wallet.seeds.reserve_pending_add_wallet(action == 2) {
         return false;
-    };
-    ad.wallet.seeds.pending_add_wallet_slot = u8::try_from(slot).unwrap_or(u8::MAX);
+    }
     let destination = if action == 2 {
         ad.storage.persistence.onboarding_imported_mnemonic = false;
         ad.navigation.production.restore_menu.reset();
@@ -238,6 +235,32 @@ pub(crate) fn begin_add_wallet(ad: &mut AppData, action: u8) -> bool {
     routed
 }
 
+/// Make recovery words decoded outside a restore part of one. A SeedQR scanned
+/// from the Scan screen or a seed backup opened from Wallet → Recovery starts
+/// the same Add Wallet restore that Add Wallet → Restore opens, so the user
+/// still picks a BIP39 passphrase, a name, the address type the words already
+/// use and the storage before anything is saved; a multisig key setup resumes
+/// afterwards. Imports inside a restore or first-wallet setup already belong
+/// to one. Call this before staging the words: starting a restore clears them.
+/// Returns false, with nothing started, when every wallet slot is in use.
+pub(crate) fn adopt_imported_words(ad: &mut AppData) -> bool {
+    if ad.storage.persistence.device_storage_intent.is_seed_onboarding()
+        || ad.wallet.seeds.pending_add_wallet_is_restore()
+    {
+        return true;
+    }
+    // Nothing typed for an abandoned wallet may carry into this one.
+    ad.wallet.seeds.clear_pending_add_wallet();
+    if !ad.wallet.seeds.reserve_pending_add_wallet(true) {
+        return false;
+    }
+    match ad.signing.multisig.assembling_key() {
+        Some(key_idx) => ad.wallet.seeds.stage_multisig_wallet_return(key_idx),
+        None => ad.wallet.seeds.clear_multisig_wallet_return(),
+    }
+    true
+}
+
 pub(crate) fn home(ad: &mut AppData) {
     ad.wallet.seeds.clear_multisig_wallet_return();
     if wallet_resolution_required(ad) {
@@ -248,9 +271,6 @@ pub(crate) fn home(ad: &mut AppData) {
         crate::runtime::interactions::persistence::cancel_seed_onboarding(ad);
         let _ = kernel::dispatch(ad, UiEvent::Route(route!(StorageModeChoice)));
     } else {
-        if ad.wallet.seeds.has_pending_add_wallet() {
-            ad.wallet.seeds.clear_pending_add_wallet();
-        }
         let _ = kernel::dispatch(ad, UiEvent::Home);
     }
 }

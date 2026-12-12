@@ -1,7 +1,13 @@
 use crate::{hw::display, runtime::data::AppData};
 
-pub(crate) fn process_seed_payload(data: &[u8], compact: bool, ad: &mut AppData) {
-    super::dispatch::workflow_process_seed_payload(data, compact, ad);
+pub(crate) fn process_seed_payload(
+    data: &[u8],
+    compact: bool,
+    ad: &mut AppData,
+    boot_display: &mut display::BootDisplay<'_>,
+    delay: &mut esp_hal::delay::Delay,
+) {
+    super::dispatch::workflow_process_seed_payload(data, compact, ad, boot_display, delay);
 }
 
 pub(crate) fn process_transaction_payload(data: &[u8], standard_pskt: bool, ad: &mut AppData) {

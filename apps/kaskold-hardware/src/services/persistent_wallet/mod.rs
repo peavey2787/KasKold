@@ -86,8 +86,6 @@ pub enum PersistError {
     PinNotNumeric,
     PasswordTooShort,
     PasswordTooLong,
-    PasswordNeedsLetter,
-    PasswordNeedsDigit,
     AdvancedRequiresSavedWallet,
     RecoveryAcknowledgementRequired,
     AdvancedAlreadyEnabled,
@@ -112,13 +110,11 @@ const PERSIST_ERROR_MESSAGES: &[&str] = &[
     "Incorrect credential or damaged wallet",
     "Saved wallet data invalid",
     "PIN or password required",
-    "PIN must be at least 6 digits",
+    "PIN must be at least 4 digits",
     "PIN must be 12 digits or fewer",
     "PIN must contain digits only",
-    "Password must be at least 12 characters",
+    "Password must be at least 6 characters",
     "Password is too long",
-    "Password needs at least one letter",
-    "Password needs at least one number",
     "Advanced security requires a wallet PIN or password",
     "Confirm your recovery words are backed up",
     "This permanent feature is already enabled",
@@ -156,8 +152,6 @@ impl From<credential_policy::CredentialError> for PersistError {
             PinNotNumeric => Self::PinNotNumeric,
             PasswordTooShort => Self::PasswordTooShort,
             PasswordTooLong => Self::PasswordTooLong,
-            PasswordNeedsLetter => Self::PasswordNeedsLetter,
-            PasswordNeedsDigit => Self::PasswordNeedsDigit,
         }
     }
 }

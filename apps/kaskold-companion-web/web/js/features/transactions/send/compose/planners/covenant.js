@@ -9,7 +9,6 @@ import {
     create_covenant_pskb_with_payload,
     create_global_allowance_topup,
     create_global_spending_limit_topup,
-    estimate_covenant_fee,
     fetch_utxos_for_address_js,
 } from '../../../boundary.js';
 import { COVENANT_TYPE_CODES } from '../../../../covenants/payload/types.js';
@@ -38,10 +37,6 @@ function threadRedeemScript(destination) {
     return stored?.redeem_script_hex || covenantState.lastCovenantResult.redeem_script_hex || '';
 }
 
-function coreFee({p2pkInputs = 0, redeemBytes = 0, payloadBytes = 0, bindingBytes = 0} = {}) {
-    return estimate_covenant_fee(p2pkInputs, redeemBytes, payloadBytes, bindingBytes);
-}
-
 async function buildThreadTopUp(destination, covenantUtxos) {
     const indices = selectedIndices();
     if (!indices.length) {
@@ -63,7 +58,6 @@ async function buildThreadTopUp(destination, covenantUtxos) {
     }
     const isAllowance = covenantState.lastCovenantResult.type === 'global-allowance';
     const redeem = threadRedeemScript(destination);
-    const fee = coreFee({p2pkInputs: indices.length, redeemBytes: redeem.length / 2, bindingBytes: 32});
     const pskbHex = await withNodeRetry(wsUrl => {
         const request = JSON.stringify({
             wallet_json: walletSession.json(),
@@ -71,7 +65,6 @@ async function buildThreadTopUp(destination, covenantUtxos) {
             redeem_script_hex: redeem,
             covenant_id_hex: selected.thread.covenant_id || '',
             thread_utxo_json: exactJsonStringify(selected.thread),
-            fee,
             utxo_indices_csv: indices.join(','),
             ws_url: wsUrl,
         });

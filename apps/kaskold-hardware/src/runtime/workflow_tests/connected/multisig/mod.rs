@@ -9,6 +9,7 @@ use esp_hal::{delay::Delay, i2c::master::I2c, Blocking};
 mod configuration;
 mod cosigners;
 mod output;
+mod seed_restore;
 mod signing;
 
 const PROBE_ENTER_CONFIG: u8 = 1 << 0;

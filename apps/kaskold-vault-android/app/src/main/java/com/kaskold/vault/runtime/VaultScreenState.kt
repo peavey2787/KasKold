@@ -2,6 +2,7 @@ package com.kaskold.vault
 
 internal data class NativeWalletSummary(
     val index: Int, val name: String, val active: Boolean, val kind: String, val kpub: String?,
+    val hiddenKey: Boolean,
 )
 
 internal enum class NativeTool {
@@ -27,9 +28,12 @@ internal sealed interface VaultScreenState {
     data object CreationPassphraseChoice : VaultScreenState
     data object CreationPassphrase : VaultScreenState
     data object CreationRecoveryAcknowledgement : VaultScreenState
+    /** The address-type question every recovery-phrase wallet answers, then [next]. */
+    data class AddressType(val next: VaultScreenState) : VaultScreenState
     data object CreationStorageFinalize : VaultScreenState
     data object CreationStorageProtection : VaultScreenState
-    data class Connect(val kpub: String) : VaultScreenState
+    /** A null [kpub] is a hidden-key wallet whose watch key waits behind its warning. */
+    data class Connect(val kpub: String?) : VaultScreenState
     data object WalletMenu : VaultScreenState
     data class Backup(val phrase: String) : VaultScreenState
     data object BackupMethods : VaultScreenState
@@ -39,7 +43,7 @@ internal sealed interface VaultScreenState {
     data object XprvExport : VaultScreenState
     data class SecretText(val title: String, val warning: String, val value: String, val previous: VaultScreenState) : VaultScreenState
     data class ExportKey(val previous: VaultScreenState) : VaultScreenState
-    data class WalletDetails(val kpub: String) : VaultScreenState
+    data class WalletDetails(val kpub: String?, val hiddenKey: Boolean) : VaultScreenState
     data object WalletAdvanced : VaultScreenState
     data object Settings : VaultScreenState
     data object RecoveryMenu : VaultScreenState

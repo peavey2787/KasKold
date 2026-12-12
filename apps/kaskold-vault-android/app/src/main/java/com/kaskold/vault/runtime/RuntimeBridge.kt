@@ -1,5 +1,6 @@
 package com.kaskold.vault
 
+import com.kaskold.vault.security.InputClaimRecord
 import org.json.JSONObject
 
 internal data class VaultReviewInput(
@@ -32,7 +33,7 @@ internal sealed interface QrAcceptResult {
     data class Ready(val review: VaultReview) : QrAcceptResult
 }
 
-internal class RuntimeBridge : AutoCloseable {
+internal class RuntimeBridge : AutoCloseable, InputClaimRecord.Runtime {
     private var handle: Long = nativeCreateRuntime()
 
     init {
@@ -147,9 +148,15 @@ internal class RuntimeBridge : AutoCloseable {
         )
     }
 
-    fun approve(): List<ByteArray> = nativeApprove(handle).toList()
+    override fun loadInputClaims(saved: ByteArray) {
+        workflowTextWithBytes("load_input_claims", data = saved)
+    }
 
-    fun reject() = nativeReject(handle)
+    override fun inputClaims(): ByteArray = workflowBytes("input_claims")
+
+    override fun approve(): List<ByteArray> = nativeApprove(handle).toList()
+
+    override fun reject() = nativeReject(handle)
     fun lock() = nativeLock(handle)
 
     override fun close() {

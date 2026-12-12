@@ -17,7 +17,6 @@ export {
     create_send_pskb_with_utxos,
     decode_qr_frame,
     decoder_progress,
-    estimate_covenant_fee,
     extend_addresses,
     fetch_utxos_for_address_js,
     generate_qr_frames,

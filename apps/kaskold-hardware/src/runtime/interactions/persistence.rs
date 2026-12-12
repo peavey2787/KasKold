@@ -10,6 +10,8 @@ use crate::{
 mod credential;
 mod onboarding;
 
+pub(crate) use onboarding::restoring_recovery_phrase;
+
 #[inline(never)]
 pub(crate) fn apply_startup_navigation(ad: &mut AppData, disposition: StartupDisposition) {
     match disposition {
@@ -164,8 +166,23 @@ pub(crate) fn workflow_handle_recovery_acknowledgement(
 }
 
 #[cfg(feature = "workflow-test-auto")]
-pub(crate) fn workflow_handle_finalize_choice(input: TouchInput, ad: &mut AppData) -> Option<bool> {
-    onboarding::workflow_handle_finalize_choice(input, ad)
+pub(crate) fn workflow_handle_address_type_choice(
+    input: TouchInput,
+    ad: &mut AppData,
+    display: &mut BootDisplay<'_>,
+    delay: &mut esp_hal::delay::Delay,
+) -> Option<bool> {
+    onboarding::workflow_handle_address_type_choice(input, ad, display, delay)
+}
+
+#[cfg(feature = "workflow-test-auto")]
+pub(crate) fn workflow_handle_finalize_choice(
+    input: TouchInput,
+    ad: &mut AppData,
+    display: &mut BootDisplay<'_>,
+    delay: &mut esp_hal::delay::Delay,
+) -> Option<bool> {
+    onboarding::workflow_handle_finalize_choice(input, ad, display, delay)
 }
 
 #[cfg(feature = "workflow-test-auto")]

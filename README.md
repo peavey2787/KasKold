@@ -125,7 +125,7 @@ See [Companion](docs/companion/COMPANION.md) for the complete feature list, sour
 - **Not resistant to lab-grade physical attack**: voltage glitching, invasive probing, side channels, and fault injection remain relevant.
 - **Not formally verified or certified**: mutation/fuzz/coverage gates are testing methods, not mathematical proof or a guarantee.
 - **Not claiming security certification**: the project has undergone multiple independent security reviews/audits and tracked findings have been addressed in the current codebase. See [CHANGELOG.md](CHANGELOG.md) and any open repository issues.
-- **Not a substitute for recovery words**: the mnemonic plus optional BIP39 passphrase remains the durable cross-device recovery path.
+- **Not a substitute for recovery words**: the mnemonic plus optional BIP39 passphrase, with the wallet's address type (standard or hidden key), remains the durable cross-device recovery path.
 
 ## Security Architecture
 

@@ -142,11 +142,13 @@ fn covenant_prefix_classifiers_cover_short_circuit_and_covi_sides() {
 
 #[test]
 fn qr_classifier_covers_structured_short_circuit_boundaries() {
+    // Without its magic, a 32-byte request is only 32 binary bytes: the
+    // length of raw 24-word seed entropy, never a pairing request.
     let mut wrong_pairing_magic = pairing_request();
     wrong_pairing_magic[0] = b'X';
     assert_eq!(
         classify_qr_payload(&wrong_pairing_magic, wrong_pairing_magic.len()),
-        QrPayloadKind::Unknown,
+        QrPayloadKind::RawSeedEntropy,
     );
 
     assert_eq!(classify_qr_payload(b"KSPT", 4), QrPayloadKind::Unknown);

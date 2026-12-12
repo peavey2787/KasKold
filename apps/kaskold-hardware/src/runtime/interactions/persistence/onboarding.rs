@@ -17,9 +17,13 @@ use crate::{
     },
 };
 
+mod address_type;
 mod finalize;
 mod recovery;
 
+pub(crate) use address_type::restoring_recovery_phrase;
+#[cfg(feature = "workflow-test-auto")]
+pub(crate) use address_type::workflow_handle_address_type_choice;
 use finalize::{handle_finalize_choice, handle_protection_choice};
 #[cfg(feature = "workflow-test-auto")]
 pub(crate) use finalize::{workflow_handle_finalize_choice, workflow_handle_protection_choice};
@@ -44,6 +48,7 @@ pub(super) fn handle(
         AppState::AdvancedRestoreMenu => handle_advanced_touch(input, ad, display, delay, i2c),
         AppState::RestoreWord12Detected => handle_restore_12_detected(input, ad),
         AppState::StorageRecoveryAcknowledgement => handle_recovery_acknowledgement(input, ad, display, delay),
+        AppState::AddressTypeChoice => address_type::handle_address_type_choice(input, ad, display, delay),
         AppState::StorageFinalizeChoice => handle_finalize_choice(input, ad, persistence, display, delay),
         AppState::StorageProtectionChoice => handle_protection_choice(input, ad, persistence, display, delay),
         AppState::StorageSdFailure => Some(false),
@@ -159,6 +164,7 @@ fn reset_pending_recovery(ad: &mut AppData) {
     ad.wallet.seeds.word_count = 0;
     ad.wallet.seeds.pp_input.reset();
     ad.wallet.seeds.word_input.reset();
+    ad.wallet.seeds.seed_mgr.clear_pending_address_scheme();
     ad.storage.persistence.recovery_words_acknowledged = false;
 }
 

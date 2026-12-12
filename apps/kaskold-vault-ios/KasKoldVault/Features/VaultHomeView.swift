@@ -3,6 +3,7 @@ import SwiftUI
 
 struct VaultHomeView: View {
     @StateObject private var model = VaultViewModel()
+    @State private var confirmingErase = false
 
     var body: some View {
         NavigationStack {
@@ -74,6 +75,8 @@ struct VaultHomeView: View {
             CreationPassphraseView(onSubmit: model.creationSubmitPassphrase, onCancel: model.cancelCreation)
         case .creationRecoveryAcknowledgement:
             CreationRecoveryAcknowledgementView(onDone: model.acknowledgeCreationBackup)
+        case .addressType(let next):
+            AddressTypeView(restoring: model.restoringWallet) { hiddenKey in model.chooseAddressType(hiddenKey: hiddenKey, next: next) }
         case .creationStorageFinalize:
             CreationStorageFinalizeView(
                 onSave: { model.creationStorageChoice(save: true) },
@@ -94,10 +97,18 @@ struct VaultHomeView: View {
             }
         case .connect(let kpub):
             menuTitle("Connect")
-            Text(kpub).font(.caption.monospaced()).textSelection(.enabled)
-            QRImage(data: Data(kpub.utf8)).frame(maxWidth: 360)
-            Text("Scan this public account in KasKold Companion. It contains no private keys.").font(.caption)
-            menuButton("Back") { model.mainMenu() }
+            if let kpub {
+                Text(kpub).font(.caption.monospaced()).textSelection(.enabled)
+                QRImage(data: Data(kpub.utf8)).frame(maxWidth: 360)
+                Text("Scan this public account in KasKold Companion. It contains no private keys.").font(.caption)
+                menuButton("Back") { model.mainMenu() }
+            } else {
+                Text("This is a hidden-key wallet. Its watch key reveals the public key behind every one of its addresses, which takes away the privacy hidden keys give.")
+                    .foregroundStyle(.red)
+                Text("Instead, pair from Companion: it shows a pairing QR, you scan it here with Scan, and Companion watches only the addresses you pair.")
+                menuButton("Pair from Companion Instead", prominent: true) { model.mainMenu() }
+                Button("Show Watch Key Anyway", role: .destructive) { model.showWatchKey() }.buttonStyle(.bordered)
+            }
         case .walletMenu:
             menuTitle("Wallet")
             menuButton("Receive") { model.receive() }
@@ -156,9 +167,10 @@ struct VaultHomeView: View {
             TextField("Address index", text: $model.exportKeyIndex).keyboardType(.numberPad).textFieldStyle(.roundedBorder)
             menuButton("Show Private Key", prominent: true) { model.exportReceiveKey() }
             menuButton("Back") { model.screen = .advancedBackup }
-        case .walletDetails(let kpub):
+        case .walletDetails(let kpub, let hiddenKey):
             menuTitle("Wallet Details")
-            Text(kpub).font(.caption.monospaced()).textSelection(.enabled)
+            Text("Addresses: " + (hiddenKey ? "Hidden key" : "Standard"))
+            if let kpub { Text(kpub).font(.caption.monospaced()).textSelection(.enabled) }
             menuButton("Back") { model.walletMenu() }
         case .walletAdvanced:
             menuTitle("Advanced")
@@ -173,7 +185,7 @@ struct VaultHomeView: View {
             menuButton("Storage") { model.info("Storage", body: "Wallet custody is sealed by the shared Rust KHV format and wrapped with a Keychain-protected platform key. Portable encrypted backup is available from Wallet → Backup.", returnTo: .settings) }
             menuButton("About") { model.info("About", body: "KasKold Vault 2.0.0 · native Rust custody runtime · offline application surface.", returnTo: .settings) }
             menuButton("Lock Vault") { model.lock() }
-            Button("Delete local Vault wallet", role: .destructive) { model.deleteWallet() }.buttonStyle(.bordered)
+            eraseSavedWalletsButton
             menuButton("Back") { model.mainMenu() }
         case .recoveryMenu:
             menuTitle("Recovery")
@@ -300,6 +312,18 @@ struct VaultHomeView: View {
             Text(message).foregroundStyle(.red)
             Button("Back") { model.returnFromFailure() }.buttonStyle(.bordered)
         }
+    }
+
+    /// Erasing every saved wallet cannot be undone, so it takes a second, explicit tap.
+    private var eraseSavedWalletsButton: some View {
+        Button("Delete Saved Wallets", role: .destructive) { confirmingErase = true }
+            .buttonStyle(.bordered)
+            .confirmationDialog("Erase all saved wallets?", isPresented: $confirmingErase, titleVisibility: .visible) {
+                Button("Erase All Saved Wallets", role: .destructive) { model.deleteWallet() }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This permanently erases every wallet saved in this app on this device. Wallets without a separate recovery backup cannot be restored.")
+            }
     }
 
     private func menuTitle(_ value: String) -> some View {

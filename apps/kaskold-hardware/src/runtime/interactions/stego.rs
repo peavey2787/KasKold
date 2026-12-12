@@ -91,6 +91,6 @@ pub fn handle_stego_touch(context: StegoTouchContext<'_, '_, '_>) -> Option<bool
         input,
     }));
     handled!(import_decrypt::handle(ad, boot_display, delay, liveness, i2c, backup_device, input,));
-    handled!(import_finish::handle(ad, boot_display, delay, input));
+    handled!(import_finish::handle(ad, boot_display, input));
     None
 }

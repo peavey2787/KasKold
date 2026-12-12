@@ -1,8 +1,9 @@
 //! Canonical binary encoding for the complete in-RAM wallet slot set.
 
 use kaskold_hardware_core::storage::wallet_slot::slot_header::{self, SlotHeader, SlotHeaderError};
+use shared_signer::address_scheme::AddressScheme;
 
-use crate::wallet::seed_manager::{SeedManager, WalletNetwork, WalletProtection, WalletSource, MAX_SLOTS};
+use crate::wallet::seed_manager::{SeedManager, SeedSlot, WalletNetwork, WalletProtection, WalletSource, MAX_SLOTS};
 
 pub(super) const SLOT_SIZE: usize = 122;
 pub(super) const PAYLOAD_SIZE: usize = 4 + MAX_SLOTS * SLOT_SIZE;
@@ -27,7 +28,7 @@ pub(super) fn encode(manager: &SeedManager, out: &mut [u8; PAYLOAD_SIZE]) {
             continue;
         }
         let base = 4 + index * SLOT_SIZE;
-        out[base] = slot_header_byte(slot.source, slot.network, slot.protection);
+        out[base] = slot_header_byte(slot);
         out[base + 1] = slot.passphrase_len;
         out[base + 2..base + 6].copy_from_slice(&slot.account_parent_fingerprint);
         out[base + 6..base + 10].copy_from_slice(&slot.fingerprint);
@@ -46,10 +47,11 @@ pub(super) fn decode(input: &[u8; PAYLOAD_SIZE], manager: &mut SeedManager) -> R
     for index in 0..MAX_SLOTS {
         let base = 4 + index * SLOT_SIZE;
         let slot = &mut restored.slots[index];
-        let (source, network, protection) = decode_slot_header(input[base])?;
-        slot.source = source;
-        slot.network = network;
-        slot.protection = protection;
+        let header = decode_slot_header(input[base])?;
+        slot.source = header.source;
+        slot.network = header.network;
+        slot.protection = header.protection;
+        slot.address_scheme = header.address_scheme;
         slot.passphrase_len = input[base + 1];
         slot.account_parent_fingerprint.copy_from_slice(&input[base + 2..base + 6]);
         slot.fingerprint.copy_from_slice(&input[base + 6..base + 10]);
@@ -78,7 +80,7 @@ fn validate(input: &[u8; PAYLOAD_SIZE]) -> Result<(), CodecError> {
     }
     for index in 0..MAX_SLOTS {
         let base = 4 + index * SLOT_SIZE;
-        let (source, _, _) = decode_slot_header(input[base])?;
+        let source = decode_slot_header(input[base])?.source;
         let passphrase_len = usize::from(input[base + 1]);
         if passphrase_len > 64 {
             return Err(CodecError::Passphrase);
@@ -86,7 +88,7 @@ fn validate(input: &[u8; PAYLOAD_SIZE]) -> Result<(), CodecError> {
         validate_slot(source, passphrase_len, &input[base..base + SLOT_SIZE])?;
     }
     if active != u8::MAX {
-        let source = decode_slot_header(input[4 + usize::from(active) * SLOT_SIZE])?.0;
+        let source = decode_slot_header(input[4 + usize::from(active) * SLOT_SIZE])?.source;
         if source == WalletSource::Empty {
             return Err(CodecError::ActiveSlot);
         }
@@ -203,21 +205,32 @@ const fn source_from_byte(value: u8) -> Option<WalletSource> {
     }
 }
 
-const fn slot_header_byte(source: WalletSource, network: WalletNetwork, protection: WalletProtection) -> u8 {
+/// The typed fields of a slot header byte.
+struct DecodedHeader {
+    source: WalletSource,
+    network: WalletNetwork,
+    protection: WalletProtection,
+    address_scheme: AddressScheme,
+}
+
+const fn slot_header_byte(slot: &SeedSlot) -> u8 {
     slot_header::encode(SlotHeader {
-        source: source_byte(source),
-        network: network.slot_tag(),
-        protection: protection.slot_code(),
+        source: source_byte(slot.source),
+        network: slot.network.slot_tag(),
+        protection: slot.protection.slot_code(),
+        hidden_key: slot.address_scheme.is_hidden_key(),
     })
 }
 
-fn decode_slot_header(value: u8) -> Result<(WalletSource, WalletNetwork, WalletProtection), CodecError> {
+fn decode_slot_header(value: u8) -> Result<DecodedHeader, CodecError> {
     let header = slot_header::decode(value).map_err(|error| match error {
         SlotHeaderError::Source => CodecError::Source,
         SlotHeaderError::Canonical => CodecError::Canonical,
     })?;
-    let source = source_from_byte(header.source).ok_or(CodecError::Source)?;
-    let network = WalletNetwork::from_slot_tag(header.network).ok_or(CodecError::Network)?;
-    let protection = WalletProtection::from_slot_code(header.protection).ok_or(CodecError::Canonical)?;
-    Ok((source, network, protection))
+    Ok(DecodedHeader {
+        source: source_from_byte(header.source).ok_or(CodecError::Source)?,
+        network: WalletNetwork::from_slot_tag(header.network).ok_or(CodecError::Network)?,
+        protection: WalletProtection::from_slot_code(header.protection).ok_or(CodecError::Canonical)?,
+        address_scheme: if header.hidden_key { AddressScheme::HiddenKey } else { AddressScheme::Standard },
+    })
 }

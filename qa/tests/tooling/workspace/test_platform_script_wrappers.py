@@ -336,6 +336,45 @@ class PlatformScriptWrapperTests(unittest.TestCase):
             else:
                 os.environ[marker_name] = previous_marker
 
+    def test_windows_runner_lock_waits_while_another_workflow_holds_it(self) -> None:
+        module = _load_module("windows_run_all_waiting_lock", ROOT / "qa/windows/runner/run_all.py")
+        handle = object()
+        attempts = iter([None, None, handle])
+        with (
+            tempfile.TemporaryDirectory() as temporary,
+            mock.patch.dict(os.environ),
+            mock.patch.object(module, "ROOT", Path(temporary)),
+            mock.patch.object(module, "try_lock", side_effect=lambda _path: next(attempts)) as try_lock,
+            mock.patch.object(module.time, "sleep") as sleep,
+            mock.patch("sys.stdout", new_callable=io.StringIO) as output,
+        ):
+            os.environ.pop("KASKOLD_QA_RUN_ALL_LOCK_ROOT", None)
+            self.assertIs(module.acquire_lock(), handle)
+        self.assertEqual(try_lock.call_count, 3)
+        self.assertEqual(sleep.call_count, 2)
+        self.assertEqual(output.getvalue().count("waiting for it to finish"), 1)
+
+    def test_windows_runner_lock_yields_to_a_release_or_another_run(self) -> None:
+        # A release opens the lock file exclusively, so Windows refuses the
+        # open; another QA run shares the file but holds its byte lock.
+        module = _load_module("windows_run_all_lock_attempt", ROOT / "qa/windows/runner/run_all.py")
+        msvcrt = mock.Mock(LK_NBLCK=2)
+        handle = mock.Mock()
+        handle.fileno.return_value = 7
+        path = Path("release-workflow.lock")
+        with mock.patch.object(module.sys, "platform", "win32"), mock.patch.dict(sys.modules, {"msvcrt": msvcrt}):
+            with mock.patch.object(module, "open", side_effect=PermissionError(13, "Permission denied"), create=True):
+                self.assertIsNone(module.try_lock(path))
+            msvcrt.locking.assert_not_called()
+            msvcrt.locking.side_effect = OSError(36, "Resource deadlock avoided")
+            with mock.patch.object(module, "open", return_value=handle, create=True):
+                self.assertIsNone(module.try_lock(path))
+            handle.close.assert_called_once_with()
+            msvcrt.locking.side_effect = None
+            with mock.patch.object(module, "open", return_value=handle, create=True):
+                self.assertIs(module.try_lock(path), handle)
+            msvcrt.locking.assert_called_with(7, 2, 1)
+
     def test_scripts_root_contains_only_platform_directories(self) -> None:
         self.assertEqual({p.name for p in SCRIPTS.iterdir()}, {"common", "linux", "mac", "windows"})
         self.assertTrue(all(p.is_dir() for p in SCRIPTS.iterdir()))
@@ -1289,11 +1328,43 @@ class PlatformScriptWrapperTests(unittest.TestCase):
     def test_windows_fuzz_registry_failure_is_not_mistaken_for_empty_success(self) -> None:
         runner_path = ROOT / "qa/windows/runner/run_all.py"
         module = _load_module("windows_run_all_fuzz_registry", runner_path)
-        namespace = type("Args", (), {"fuzz_target": "", "dry_run": False, "fuzz_passes": 1})()
+        namespace = type("Args", (), {"fuzz_target": "", "dry_run": False, "fuzz_passes": 1, "repair_lockfiles": False})()
         failed = subprocess.CompletedProcess([], 1, "ERROR: broken registry", "")
-        with mock.patch.object(module, "ensure_fuzz_toolchain"), mock.patch.object(module, "capture", return_value=failed):
+        with (
+            mock.patch.object(module, "ensure_fuzz_toolchain"),
+            mock.patch.object(module, "reconcile_lock"),
+            mock.patch.object(module, "capture", return_value=failed),
+        ):
             with self.assertRaisesRegex(RuntimeError, "fuzz target registry validation failed"):
                 module.run_fuzz(namespace)
+
+    def test_windows_fuzz_refuses_a_stale_lock_before_building(self) -> None:
+        # cargo-fuzz has no --locked, so a stale committed graph must stop the
+        # run before cargo-fuzz could silently re-resolve it.
+        module = _load_module("windows_run_all_fuzz_lock", ROOT / "qa/windows/runner/run_all.py")
+        namespace = type("Args", (), {"fuzz_target": "", "dry_run": False, "fuzz_passes": 1, "repair_lockfiles": False})()
+        stale = RuntimeError("locked Cargo graph is stale and --strict-lockfiles was requested")
+        with (
+            mock.patch.object(module, "ensure_fuzz_toolchain"),
+            mock.patch.object(module, "reconcile_lock", side_effect=stale) as reconcile,
+            mock.patch.object(module, "capture") as capture,
+            mock.patch.object(module, "run") as run,
+        ):
+            with self.assertRaisesRegex(RuntimeError, "strict-lockfiles"):
+                module.run_fuzz(namespace)
+        reconcile.assert_called_once_with(module.ROOT / "qa/fuzz", "Cargo.toml", False, False)
+        capture.assert_not_called()
+        run.assert_not_called()
+
+    def test_windows_runner_dry_run_never_waits_for_the_workflow_lock(self) -> None:
+        module = _load_module("windows_run_all_dry_run_lock", ROOT / "qa/windows/runner/run_all.py")
+        with (
+            mock.patch.dict(os.environ),
+            mock.patch.object(module, "acquire_lock", side_effect=AssertionError("a dry run took the workflow lock")),
+            mock.patch("sys.stdout", new_callable=io.StringIO) as output,
+        ):
+            self.assertEqual(module.main(["--profile", "full", "--dry-run", "--category", "fuzz"]), 0)
+        self.assertIn("[fuzz.repository-security-targets]", output.getvalue())
 
     def test_windows_and_linux_master_catalogs_have_same_step_ids(self) -> None:
         linux = run_linux_qa("--list")

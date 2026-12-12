@@ -362,6 +362,7 @@ fn signing_session_rejects_locked_and_missing_review_states() {
 }
 
 mod covenant_guards;
+mod input_claims;
 mod lifecycle_release;
 mod native_ffi;
 mod native_ffi_outputs;

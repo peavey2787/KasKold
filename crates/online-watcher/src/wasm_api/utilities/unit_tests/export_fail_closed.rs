@@ -135,6 +135,7 @@ fn covenant_spend_exports_reject_malformed_requests_before_network_io() {
             BAD_ADDRESS,
             BAD_ADDRESS,
             BAD_KEY,
+            "{}",
             BAD_ADDRESS,
             1,
             WS
@@ -399,8 +400,6 @@ fn utility_and_protocol_exports_reject_malformed_hex_and_documents() {
 
 #[test]
 fn deterministic_exports_succeed_on_valid_input() {
-    let fee = estimate_covenant_fee(1, 40, 0, 0).expect("covenant fee estimate");
-    assert!(fee.parse::<u64>().expect("decimal fee") > 0);
     let sha = sha256_hash("").expect("sha256");
     assert_eq!(
         sha,

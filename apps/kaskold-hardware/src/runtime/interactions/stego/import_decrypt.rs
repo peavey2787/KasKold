@@ -6,7 +6,7 @@ use crate::controllers::TouchInput;
 use crate::{
     runtime::input::AppState,
     runtime::interactions::{
-        feedback::{show_rejection, show_success, ErrorSound},
+        feedback::{show_rejection, ErrorSound},
         keyboard::{handle_passphrase_keyboard, KeyboardAction},
     },
     services::backup::BackupDevice,
@@ -332,6 +332,21 @@ fn commit_recovery(
             return false;
         }
     };
+    // Recovered words always continue as a restore, which asks the address
+    // type they already use before anything is stored.
+    if !crate::runtime::navigation::adopt_imported_words(ad) {
+        zeroize_u16(indices);
+        zeroize_bytes(hint);
+        // The backup did open; only a free wallet slot is missing.
+        show_rejection(
+            boot_display,
+            delay,
+            crate::services::wallet_session::SLOTS_FULL_MESSAGE,
+            2_000,
+            ErrorSound::Beep,
+        );
+        return true;
+    }
     ad.wallet.seeds.mnemonic_indices = *indices;
     zeroize_u16(indices);
     ad.wallet.seeds.word_count = word_count;
@@ -341,7 +356,7 @@ fn commit_recovery(
     zeroize_bytes(hint);
     ad.stego.import.carrier = Some(carrier);
     log!("   Stego import OK: {} words via {}", word_count, carrier.label());
-    finish_recovery(ad, boot_display, delay);
+    finish_recovery(ad);
     true
 }
 
@@ -352,34 +367,16 @@ fn clear_import_secret(ad: &mut AppData) {
     ad.stego.import.embedded_payload_len = 0;
 }
 
-fn finish_recovery(ad: &mut AppData, boot_display: &mut display::BootDisplay<'_>, delay: &mut esp_hal::delay::Delay) {
+/// A recovered hint is shown first; otherwise the restore continues to its
+/// BIP39 passphrase choice like every other restore.
+fn finish_recovery(ad: &mut AppData) {
     if ad.stego.import.recovered_hint_len > 0 {
         sound::success();
         crate::runtime::effects::route(ad, crate::runtime::navigation::route!(StegoHintReveal));
         return;
     }
-    if super::import_finish::restore_staging_active(ad) {
-        ad.wallet.seeds.pp_input.reset();
-        crate::runtime::effects::route(ad, crate::runtime::navigation::route!(PassphraseChoice));
-        return;
-    }
-    if let Some(slot) =
-        ad.wallet.seeds.seed_mgr.store(&ad.wallet.seeds.mnemonic_indices, ad.wallet.seeds.word_count, &[], 0)
-    {
-        match crate::services::wallet_session::activate_slot(ad, slot) {
-            Ok(()) => show_success(boot_display, delay, "Seed Recovered!", 2_000),
-            Err(error) => show_rejection(boot_display, delay, error.message(), 2_000, ErrorSound::Beep),
-        }
-        super::import_finish::finish_recovery_destination(ad);
-    } else {
-        show_rejection(
-            boot_display,
-            delay,
-            crate::services::wallet_session::SLOTS_FULL_MESSAGE,
-            2_000,
-            ErrorSound::Beep,
-        );
-    }
+    ad.wallet.seeds.pp_input.reset();
+    crate::runtime::effects::route(ad, crate::runtime::navigation::route!(PassphraseChoice));
 }
 
 #[cfg(feature = "workflow-test-auto")]

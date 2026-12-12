@@ -23,6 +23,8 @@ pub(super) fn create_12_session_only(ctx: &mut OnboardingContext<'_, '_, '_>) ->
     if crate::runtime::interactions::persistence::workflow_handle_finalize_choice(
         TouchInput::new(BUTTON_X, 142, false),
         ctx.ad,
+        ctx.display,
+        ctx.delay,
     ) != Some(true)
         || !super::super::root::home_ok(ctx.ad)
     {
@@ -328,28 +330,51 @@ fn acknowledge_recovery(ctx: &mut OnboardingContext<'_, '_, '_>) -> bool {
     {
         return false;
     }
+    let acknowledged = acknowledge_to_address_type(ctx) && ctx.ad.storage.persistence.recovery_words_acknowledged;
+    if !acknowledged || !address_type_back_boundary(ctx) {
+        return false;
+    }
+    // The words were stored before this screen, so the choice lands on the
+    // active wallet at once.
+    super::choose_address_type(ctx, true, AppState::StorageFinalizeChoice) && super::active_wallet_is_hidden_key(ctx.ad)
+}
+
+/// New words reach Address Type offered hidden keys as recommended.
+fn acknowledge_to_address_type(ctx: &mut OnboardingContext<'_, '_, '_>) -> bool {
     crate::runtime::interactions::persistence::workflow_handle_recovery_acknowledgement(
         TouchInput::new(BUTTON_X, 188, false),
         ctx.ad,
         ctx.display,
         ctx.delay,
     ) == Some(true)
-        && ctx.ad.navigation.app.state == AppState::StorageFinalizeChoice
-        && ctx.ad.storage.persistence.recovery_words_acknowledged
+        && ctx.ad.navigation.app.state == AppState::AddressTypeChoice
+        && !crate::runtime::interactions::persistence::restoring_recovery_phrase(ctx.ad)
 }
 
+fn address_type_back_boundary(ctx: &mut OnboardingContext<'_, '_, '_>) -> bool {
+    crate::runtime::interactions::persistence::workflow_handle_address_type_choice(
+        TouchInput::new(20, 20, true),
+        ctx.ad,
+        ctx.display,
+        ctx.delay,
+    ) == Some(true)
+        && ctx.ad.navigation.app.state == AppState::StorageRecoveryAcknowledgement
+        && acknowledge_to_address_type(ctx)
+}
+
+/// Back from storage reaches the address type, where Standard turns the
+/// wallet's addresses back to P2PK.
 fn finalize_back_boundary(ctx: &mut OnboardingContext<'_, '_, '_>) -> bool {
-    if crate::runtime::interactions::persistence::workflow_handle_finalize_choice(TouchInput::new(20, 20, true), ctx.ad)
-        != Some(true)
-        || ctx.ad.navigation.app.state != AppState::StorageRecoveryAcknowledgement
+    if crate::runtime::interactions::persistence::workflow_handle_finalize_choice(
+        TouchInput::new(20, 20, true),
+        ctx.ad,
+        ctx.display,
+        ctx.delay,
+    ) != Some(true)
+        || ctx.ad.navigation.app.state != AppState::AddressTypeChoice
     {
         return false;
     }
-    crate::runtime::interactions::persistence::workflow_handle_recovery_acknowledgement(
-        TouchInput::new(BUTTON_X, 188, false),
-        ctx.ad,
-        ctx.display,
-        ctx.delay,
-    ) == Some(true)
-        && ctx.ad.navigation.app.state == AppState::StorageFinalizeChoice
+    super::choose_address_type(ctx, false, AppState::StorageFinalizeChoice)
+        && !super::active_wallet_is_hidden_key(ctx.ad)
 }

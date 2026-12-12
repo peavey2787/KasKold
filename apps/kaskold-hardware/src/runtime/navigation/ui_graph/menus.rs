@@ -56,21 +56,19 @@ pub(crate) const WALLET_BACKUP_METHODS_MENU_ITEMS: [UiMenuItemSpec; 4] = [
 ];
 pub(crate) const WALLET_BACKUP_METHODS_MENU_LABELS: [&str; 4] = [WALLET_BACKUP_METHODS_MENU_ITEMS[0].label, WALLET_BACKUP_METHODS_MENU_ITEMS[1].label, WALLET_BACKUP_METHODS_MENU_ITEMS[2].label, WALLET_BACKUP_METHODS_MENU_ITEMS[3].label];
 
-pub(crate) const WALLET_ADVANCED_MENU_ITEMS: [UiMenuItemSpec; 6] = [
+pub(crate) const WALLET_ADVANCED_MENU_ITEMS: [UiMenuItemSpec; 5] = [
     ui_menu!(WalletAdvancedMenu, 0, "BIP85 Child Wallet", "wallet.advanced.bip85", ChooseWordCount, "seed_loaded"),
     ui_menu!(WalletAdvancedMenu, 1, "Sign Message", "wallet.advanced.sign_message", SignMsgChoice, "seed_loaded"),
     ui_menu!(WalletAdvancedMenu, 2, "Commit Secret", "wallet.advanced.commit_secret", CommitRevealType, "seed_loaded"),
     ui_menu!(WalletAdvancedMenu, 3, "Decrypt Secret", "wallet.advanced.decrypt_secret", DecryptSecretScan, "seed_loaded"),
-    ui_menu!(WalletAdvancedMenu, 4, "Hidden Key Addr", "wallet.advanced.kip22_address", ShowAddress, "mnemonic_wallet"),
-    ui_menu!(WalletAdvancedMenu, 5, "kpub to SD", "wallet.advanced.kpub_sd", SdKpubFilename, "sd_present_and_seed_loaded"),
+    ui_menu!(WalletAdvancedMenu, 4, "kpub to SD", "wallet.advanced.kpub_sd", SdKpubFilename, "sd_present_and_seed_loaded"),
 ];
-pub(crate) const WALLET_ADVANCED_MENU_LABELS: [&str; 6] = [
+pub(crate) const WALLET_ADVANCED_MENU_LABELS: [&str; 5] = [
     WALLET_ADVANCED_MENU_ITEMS[0].label,
     WALLET_ADVANCED_MENU_ITEMS[1].label,
     WALLET_ADVANCED_MENU_ITEMS[2].label,
     WALLET_ADVANCED_MENU_ITEMS[3].label,
     WALLET_ADVANCED_MENU_ITEMS[4].label,
-    WALLET_ADVANCED_MENU_ITEMS[5].label,
 ];
 
 pub(crate) const BACKUP_RECOVERY_MENU_ITEMS: [UiMenuItemSpec; 5] = [

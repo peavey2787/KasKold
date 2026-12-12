@@ -52,6 +52,23 @@ function precedes(first, second, label) {
     assert(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING, `${label}: wrong order`);
 }
 
+/** Restored words are asked the type they already used, with neither type recommended. */
+function expectRestoreAsksTheTypeItUsed(host) {
+    fakeWasm({
+        kaskold_vault_recover_material: () => '{}',
+        kaskold_vault_wallets: () => JSON.stringify([{ index: 0, active: true, kind: 'Mnemonic' }]),
+    });
+    requireOne(host, '#recovery-material').value = `${'abandon '.repeat(11)}about`;
+    requireOne(host, '#recovery-material-submit').click();
+    assertEqual(requireOne(host, '#status-card').textContent, '', 'the restore failed');
+    const screen = requireOne(host, '#screen-address-type');
+    assert(!screen.classList.contains('hidden'), 'a restore must ask its address type');
+    for (const node of screen.querySelectorAll('.address-type-new')) assert(node.classList.contains('hidden'), 'a restore must not show the creation copy');
+    for (const node of screen.querySelectorAll('.address-type-restored')) assert(!node.classList.contains('hidden'), 'a restore must show its copy');
+    assert(!requireOne(host, '#address-type-hidden').classList.contains('primary'), 'a restore must not be steered to hidden keys');
+    assert(requireOne(host, '#address-type-standard .address-type-restored').textContent.includes('kaspa:q'), 'the standard choice names its prefix');
+}
+
 test('the Vault shell exposes every browser creation and restore control', async () => {
     const host = await mountVaultShell();
     for (const id of ['onboarding-create', 'onboarding-12', 'onboarding-24', 'recovery-material-submit', 'review-approve']) {
@@ -122,9 +139,21 @@ test('the kpub QR appears before the home kpub and scanning can be cancelled', a
     requireOne(host, '#scan-cancel[data-back]');
 });
 
-test('the Vault shell has no PIN storage option', async () => {
+test('the address type recommends hidden keys to a new wallet until a restore asks', async () => {
     const host = await mountVaultShell();
-    requireAbsent(host, '#storage-use-pin');
+    const screen = requireOne(host, '#screen-address-type');
+    assert(requireOne(host, '#address-type-hidden').classList.contains('primary'), 'a new wallet is steered to hidden keys');
+    assert(requireOne(host, '#address-type-hidden .address-type-new').textContent.includes('Recommended'), 'hidden keys are recommended');
+    for (const node of screen.querySelectorAll('.address-type-new')) assert(!node.classList.contains('hidden'), 'the creation copy is shown');
+    const restored = [...screen.querySelectorAll('.address-type-restored')];
+    assertEqual(restored.length, 3, 'the restore lead and both restore labels');
+    for (const node of restored) assert(node.classList.contains('hidden'), 'the restore copy waits for a restore');
+});
+
+test('the Vault shell lets a wallet be saved with a PIN or a password', async () => {
+    const host = await mountVaultShell();
+    requireOne(host, '#storage-use-pin');
+    requireOne(host, '#storage-use-password');
 });
 
 test('the Vault shell does not force uppercase text', async () => {
@@ -149,7 +178,8 @@ test('the Companion welcome offers management and watch-only tools only', async 
     }
 });
 
-test('every Vault module links and the app boots with its controls live', async () => {
+// The Vault boots once per page, so its live handlers are exercised here too.
+test('every Vault module links, the app boots with its controls live, and a restore asks its type', async () => {
     const host = await mountVaultShell();
     fakeWasm({
         kaskold_vault_creation_flow: () => JSON.stringify({ diceRollTargets: [50, 99, 150, 200], touchEntropyTarget: 128 }),
@@ -170,5 +200,8 @@ test('every Vault module links and the app boots with its controls live', async 
     const disabled = [...host.querySelectorAll('button')].filter(button => button.disabled);
     assertEqual(disabled.length, 0, 'buttons disabled by a failed boot');
     assert(requireOne(host, '#home-settings').onclick, 'navigation handlers must be installed');
-    assert(requireOne(host, '#advanced-kip22').onclick, 'advanced workflow handlers must be installed');
+    assert(requireOne(host, '#advanced-kpub-file').onclick, 'advanced workflow handlers must be installed');
+    assert(requireOne(host, '#address-type-hidden').onclick, 'the address-type question must be installed');
+    assert(requireOne(host, '#connect-show-anyway').onclick, 'the hidden-key watch-key warning must be installed');
+    expectRestoreAsksTheTypeItUsed(host);
 });

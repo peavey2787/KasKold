@@ -267,7 +267,6 @@ test('stealth, merkle, crowdfund and payload helpers answer consistently', () =>
         { covenant_type: 1, params_hex: '00', version: 1 },
     );
     rejected(() => real.read_commit_reveal_reveal('03616263'), /not a commit-reveal reveal/);
-    assert.ok(BigInt(real.estimate_covenant_fee(1, 100, 0, 0)) > 0n);
     assert.equal(real.version(), 'KasKold Companion Web');
     assert.match(real.generate_qr_svg_text('hello'), /^<svg /);
     assert.match(Buffer.from(real.build_vcc_subscribe_request(1n)).toString('hex'), /^0101/);
@@ -276,6 +275,19 @@ test('stealth, merkle, crowdfund and payload helpers answer consistently', () =>
     assert.equal(setup.vk_hex.length / 2, setup.vk_len);
     const proved = JSON.parse(real.zk_crowdfund_prove(setup.pk_hex, setup.vk_hex, JSON.stringify(['1000', '2000'])));
     assert.ok(proved.proof_hex.length > 0);
+});
+
+test('pairing asks for a hidden-key batch in one frame and takes only an answer to it', () => {
+    const request = real.kaskold_pairing_request(0, 20, 0, 20);
+    assert.equal(request.length, 64, 'a pairing request fits one 32-byte QR frame');
+    assert.match(request, /^4b5350520301/, 'KSPR version 3, hidden-key scheme');
+    assert.match(request, /00000000140000000014$/, 'receive 0..20 and change 0..20');
+    rejected(() => real.kaskold_pairing_wallet('00', 'nowhere', ''), /unsupported Kaspa network: nowhere/);
+    rejected(() => real.kaskold_pairing_wallet('00', 'mainnet', ''), /KasKold pairing error: InvalidLength/);
+    rejected(
+        () => real.kaskold_pairing_wallet(`4b535042${'00'.repeat(44)}`, 'mainnet', ''),
+        /KasKold pairing error: UnsupportedVersion/,
+    );
 });
 
 // Last in the file: the tests above ran in order and recorded what they called.

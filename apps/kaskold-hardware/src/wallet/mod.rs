@@ -7,4 +7,5 @@
 #![cfg_attr(feature = "hardware-tests", allow(dead_code))]
 #![cfg_attr(feature = "workflow-test-auto", allow(dead_code))]
 pub mod mnemonic;
+pub mod receive_address;
 pub mod seed_manager;

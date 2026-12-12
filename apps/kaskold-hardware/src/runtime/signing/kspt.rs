@@ -53,8 +53,7 @@ pub(super) fn sign_input(
             let result = kspt::sign_multisig_account_sets_input_with_entropy(
                 &mut ad.signing.transaction.active,
                 input_index,
-                accounts.entries(),
-                accounts.ms45_entries(),
+                accounts.sets(),
                 SigHashType::All,
                 accounts.active_index(),
                 signing_entropy,
@@ -150,7 +149,7 @@ pub(super) fn finalize_anti_klepto_with_checkpoint(
             let mut accounts = LoadedSigningAccounts::derive_active(&ad.wallet.seeds.seed_mgr, checkpoint);
             let result = offline_signer::transaction::kspt::finalize_account_set_signatures_with_checkpoint(
                 &mut ad.signing.transaction.active,
-                accounts.entries(),
+                accounts.sets(),
                 &initial_counts,
                 &session_id,
                 host_secret,

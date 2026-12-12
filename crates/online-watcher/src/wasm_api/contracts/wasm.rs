@@ -1,5 +1,5 @@
 use crate::transaction_builder::covenant::{
-    build, funding_policy_for, CovenantBuildRequest, CovenantEncoding, CovenantFeeShape,
+    build, funding_policy_for, CovenantBuildRequest, CovenantEncoding,
 };
 use crate::wasm_api::utilities::common::{parse_request, parse_u64_field, parse_wallet};
 use crate::wasm_api::JsValue;
@@ -79,26 +79,6 @@ pub async fn create_covenant_pskb(request_json: &str) -> Result<String, JsValue>
         },
     )
     .await
-    .map_err(|error| wasm_error!(&error))
-}
-
-/// Estimate covenant transaction compute-mass fee in the typed Rust domain layer.
-/// The browser supplies only shape metadata; monetary arithmetic stays out of JS.
-#[cfg_attr(target_arch = "wasm32", wasm_bindgen::prelude::wasm_bindgen)]
-pub fn estimate_covenant_fee(
-    p2pk_inputs: u32,
-    redeem_bytes: u32,
-    payload_bytes: u32,
-    binding_bytes: u32,
-) -> Result<String, JsValue> {
-    CovenantFeeShape {
-        p2pk_inputs: u64::from(p2pk_inputs),
-        redeem_bytes: u64::from(redeem_bytes),
-        payload_bytes: u64::from(payload_bytes),
-        binding_bytes: u64::from(binding_bytes),
-    }
-    .calculate()
-    .map(|fee| fee.to_string())
     .map_err(|error| wasm_error!(&error))
 }
 

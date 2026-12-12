@@ -99,6 +99,7 @@ fn kaskold_privacy_pairing_vector_is_wire_exact() {
 
     let protocol_request = kaskold_protocol::create_privacy_pairing_request(
         nonce,
+        kaskold_protocol::AddressFormat::Standard,
         request.receive_start,
         request.receive_count,
         request.change_start,

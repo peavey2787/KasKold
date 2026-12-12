@@ -1,4 +1,5 @@
 mod coverage_ratchet;
+mod hidden_key_pairing;
 mod multisig_descriptor;
 mod qr_payload;
 
@@ -61,7 +62,8 @@ fn privacy_pairing_binds_nonce_account_and_typed_derivations() {
         account_fingerprint, encode_response_header, ACCOUNT_FINGERPRINT_LEN,
     };
     let nonce = [0x42; 16];
-    let request = create_privacy_pairing_request(nonce, 100, 2, 900, 1).expect("request");
+    let request = create_privacy_pairing_request(nonce, AddressFormat::Standard, 100, 2, 900, 1)
+        .expect("request");
     let wire_request = request.wire_request().expect("wire request");
     let fingerprint = account_fingerprint(&[0x02; 33], &[0x33; 32]);
     let mut response = vec![0u8; wire_request.response_len()];
@@ -85,7 +87,8 @@ fn privacy_pairing_binds_nonce_account_and_typed_derivations() {
     assert_eq!(batch.change_addresses[0].index, 900);
 
     let wrong_request =
-        create_privacy_pairing_request([0x43; 16], 100, 2, 900, 1).expect("wrong request");
+        create_privacy_pairing_request([0x43; 16], AddressFormat::Standard, 100, 2, 900, 1)
+            .expect("wrong request");
     assert_eq!(
         accept_privacy_pairing_response(&wrong_request, &response, Network::Mainnet, None)
             .err()
@@ -114,7 +117,8 @@ fn privacy_pairing_binds_nonce_account_and_typed_derivations() {
 #[test]
 fn maximum_privacy_batch_is_supported() {
     let request =
-        create_privacy_pairing_request([0x7c; 16], 1000, 50, 2000, 50).expect("50+50 request");
+        create_privacy_pairing_request([0x7c; 16], AddressFormat::Standard, 1000, 50, 2000, 50)
+            .expect("50+50 request");
     assert_eq!(request.receive_count, 50);
     assert_eq!(request.change_count, 50);
     assert!(!request.qr_frames.is_empty());

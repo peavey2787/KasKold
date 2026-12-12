@@ -8,7 +8,6 @@ impl QrScanState {
         shared_signer::bytes::zeroize_bytes(&mut self.address);
         self.address_length = 0;
         self.address_valid = false;
-        self.address_hidden_key = false;
     }
 
     pub fn clear(&mut self) {

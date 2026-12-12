@@ -63,7 +63,7 @@ fn dispatch_payload(kind: QrPayloadKind, data: &[u8], len: usize, ad: &mut AppDa
     if dispatch_transaction(kind, data, ad, liveness) {
         return;
     }
-    if dispatch_seed(kind, data, ad) {
+    if dispatch_seed(kind, data, ad, boot_display, delay) {
         return;
     }
     if dispatch_platform(kind, data, len, ad, boot_display, delay, liveness) {
@@ -106,11 +106,17 @@ fn dispatch_transaction(
 }
 
 #[cfg(feature = "workflow-test-auto")]
-pub(super) fn workflow_process_seed_payload(data: &[u8], compact: bool, ad: &mut AppData) {
+pub(super) fn workflow_process_seed_payload(
+    data: &[u8],
+    compact: bool,
+    ad: &mut AppData,
+    boot_display: &mut display::BootDisplay<'_>,
+    delay: &mut esp_hal::delay::Delay,
+) {
     if compact {
-        seed::process_raw_entropy(data, ad);
+        seed::process_raw_entropy(data, ad, boot_display, delay);
     } else {
-        seed::process_seedqr(data, ad);
+        seed::process_seedqr(data, ad, boot_display, delay);
     }
 }
 
@@ -133,10 +139,16 @@ pub(super) fn workflow_process_anti_klepto_payload(data: &[u8], ad: &mut AppData
     anti_klepto::workflow_process(data, ad);
 }
 
-fn dispatch_seed(kind: QrPayloadKind, data: &[u8], ad: &mut AppData) -> bool {
+fn dispatch_seed(
+    kind: QrPayloadKind,
+    data: &[u8],
+    ad: &mut AppData,
+    boot_display: &mut display::BootDisplay<'_>,
+    delay: &mut esp_hal::delay::Delay,
+) -> bool {
     match kind {
-        QrPayloadKind::SeedQr => seed::process_seedqr(data, ad),
-        QrPayloadKind::RawSeedEntropy => seed::process_raw_entropy(data, ad),
+        QrPayloadKind::SeedQr => seed::process_seedqr(data, ad, boot_display, delay),
+        QrPayloadKind::RawSeedEntropy => seed::process_raw_entropy(data, ad, boot_display, delay),
         _ => return false,
     }
     true

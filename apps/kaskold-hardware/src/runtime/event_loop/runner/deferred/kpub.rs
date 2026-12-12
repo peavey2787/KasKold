@@ -236,7 +236,8 @@ fn advance_m5stack_seed(ad: &mut AppData, boot_display: &mut crate::hw::display:
     };
     ad.export.kpub_seed_derivation = None;
     crate::log!("   Connect Companion PBKDF2 DONE; Core1 finalizer submit BEGIN");
-    match crate::services::wallet_keys::worker::submit_seed(&mut seed) {
+    let scheme = ad.wallet.seeds.seed_mgr.active_address_scheme();
+    match crate::services::wallet_keys::worker::submit_seed(&mut seed, scheme) {
         Ok(generation) => {
             ad.export.kpub_worker_generation = Some(generation);
             crate::log!("   Connect Companion Core1 finalizer submitted");
@@ -258,20 +259,15 @@ fn update_progress(ad: &mut AppData, boot_display: &mut crate::hw::display::Boot
 }
 
 fn finish_encoded(ad: &mut AppData, encoded: &mut [u8; offline_signer::derivation::xpub::KPUB_MAX_LEN], length: usize) {
-    if length > ad.export.kpub_data.len() {
-        shared_signer::bytes::zeroize_bytes(encoded);
-        fail(ad, "kpub serialization length invalid");
-        return;
-    }
-    if !encoded_kpub_is_valid(&encoded[..length]) {
-        shared_signer::bytes::zeroize_bytes(encoded);
+    let scheme = ad.wallet.seeds.seed_mgr.active_address_scheme();
+    let held = encoded.get(..length).is_some_and(|text| ad.export.set_watch_key(scheme, text));
+    shared_signer::bytes::zeroize_bytes(encoded);
+    if !held {
         fail(ad, "Account key format invalid");
         return;
     }
-    ad.export.kpub_data[..length].copy_from_slice(&encoded[..length]);
-    ad.export.cache_connect_kpub(&encoded[..length]);
-    shared_signer::bytes::zeroize_bytes(encoded);
-    ad.export.kpub_len = length;
+    let (watch_key, watch_key_len) = (ad.export.kpub_data, ad.export.kpub_len);
+    ad.export.cache_connect_kpub(&watch_key[..watch_key_len]);
     ad.export.reset_kpub_work();
     crate::log!("   Connect Companion account derivation DONE");
     crate::runtime::presentation::finish_success(ad);

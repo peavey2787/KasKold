@@ -38,7 +38,6 @@ pub(crate) async fn create_withdrawal(
 #[cfg(any(test, target_arch = "wasm32"))]
 pub(crate) async fn create_topup(request: TopupRequest<'_>, label: &str) -> Result<String, String> {
     let family = request.family;
-    let fee = request.fee;
     let prepared = build_topup(request).await?;
     let timing = match family {
         GlobalThreadFamily::Allowance => String::new(),
@@ -51,7 +50,7 @@ pub(crate) async fn create_topup(request: TopupRequest<'_>, label: &str) -> Resu
             prepared.thread_amount,
             prepared.wallet_total,
             prepared.continuation,
-            fee,
+            prepared.fee,
             timing,
             hex::encode(prepared.covenant_id),
             prepared.wire.len(),

@@ -344,7 +344,7 @@ function claimCases() {
             const covenant = parsed(wasm.covenant_payjoin(key(0), key(1), await daa() + 100_000n, 2n, 2n, network));
             await fund(covenant.address, 'payjoin');
             return spendAndSee(await node(wsUrl => wasm.create_covenant_payjoin_claim(
-                covenant.address, destination(), covenant.redeem_script_hex, destination(), FEE, wsUrl,
+                covenant.address, destination(), covenant.redeem_script_hex, walletJson, destination(), FEE, wsUrl,
             )), destination());
         },
     };

@@ -2,7 +2,9 @@
 use crate::harness::{app_state, card, hold_up_qr, lower_qr, Device};
 use crate::runtime::input::AppState;
 use crate::scenarios::journeys::known::{self, PIN};
-use crate::scenarios::journeys::walk::{self, restore_the_known_wallet};
+use crate::scenarios::journeys::walk::{
+    self, restore_the_known_hidden_key_wallet, restore_the_known_wallet,
+};
 use crate::ui::layout::ADDRESS_QR_ZONE;
 use kaspa_portal::crypto::message::message_digest;
 use kaspa_portal::crypto::schnorr::{schnorr_verify, SchnorrSignature};
@@ -20,11 +22,10 @@ const CARD_MESSAGE: &str = "rent is paid";
 const MESSAGE_FILE: &[u8; 11] = b"MESSAGE TXT";
 const SIGNATURE_QR_TAP: (u16, u16) = (235, 173);
 const SIGNATURE_BYTES: usize = 64;
-const TAP_FOR_QR: (u16, u16) = (160, 120);
 const P2SH_VERSION: u8 = 0x08;
 
 journey!(a_receive_qr_scans_as_the_address_on_screen: restore_the_known_wallet, scan_the_receive_qr);
-journey!(a_hidden_key_address_commits_only_to_a_script_hash: restore_the_known_wallet, show_the_hidden_key_address);
+journey!(a_hidden_key_wallet_receives_at_a_script_hash: restore_the_known_hidden_key_wallet, show_the_hidden_key_address);
 journey!(a_kpub_saved_to_a_card_derives_the_wallet_addresses: restore_the_known_wallet, save_the_kpub_to_a_card);
 journey!(a_kpub_is_not_saved_without_a_card: restore_the_known_wallet, refuse_the_kpub_without_a_card);
 journey!(a_signed_message_verifies_against_the_wallet_key: restore_the_known_wallet, sign_a_message);
@@ -49,14 +50,15 @@ fn scan_the_receive_qr() {
     assert_eq!(scanned.to_lowercase(), known::RECEIVE_0);
 }
 
+/// The same words restored as a hidden-key wallet receive at the KIP-22 P2SH
+/// address over m/22'/111111'/0'/0/0, on screen and in the QR.
 fn show_the_hidden_key_address() {
     let device = Device::boot();
     walk::unlock_with_pin(&device, PIN);
-    walk::open_wallet_tools(&device);
-    device.tap("Hidden Key Addr");
-    device.expect_text("HIDDEN ADDRESS");
+    walk::open_receive(&device);
     walk::expect_address(&device, known::HIDDEN_KEY_RECEIVE_0);
-    device.tap_at(TAP_FOR_QR.0, TAP_FOR_QR.1);
+    let zone = ADDRESS_QR_ZONE;
+    device.tap_at(zone.x + zone.w / 2, zone.y + zone.h / 2);
     let scanned = String::from_utf8(device.wait_for_qr()).expect("address text");
     assert_eq!(scanned.to_lowercase(), known::HIDDEN_KEY_RECEIVE_0);
     let (version, _) = decode_address(&scanned.to_lowercase()).expect("an address");
@@ -64,20 +66,6 @@ fn show_the_hidden_key_address() {
         version, P2SH_VERSION,
         "the address must be pay-to-script-hash"
     );
-    walk::go_back(&device);
-    walk::expect_address(&device, known::HIDDEN_KEY_RECEIVE_0);
-    walk::go_back(&device);
-    device.wait_for_text("Hidden Key Addr");
-    assert_eq!(
-        app_state().navigation.app.state,
-        AppState::WalletAdvancedMenu
-    );
-    device.tap("Hidden Key Addr");
-    walk::expect_address(&device, known::HIDDEN_KEY_RECEIVE_0);
-    walk::go_home(&device);
-    walk::open_receive(&device);
-    device.wait_for_text("RECEIVE");
-    walk::expect_address(&device, known::RECEIVE_0);
 }
 
 fn save_the_kpub_to_a_card() {

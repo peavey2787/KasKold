@@ -1,6 +1,7 @@
 // KasKold — Air-gapped offline signing device for Kaspa
 //! One volatile wallet-source slot and its secure lifecycle.
 use sha2::{Digest, Sha256};
+use shared_signer::address_scheme::AddressScheme;
 
 /// Maximum wallet slots in RAM.
 pub const MAX_SLOTS: usize = 16;
@@ -30,6 +31,9 @@ pub struct SeedSlot {
     pub account_parent_fingerprint: [u8; 4],
     /// SHA-256-derived visual identifier.
     pub fingerprint: [u8; 4],
+    /// Standard or hidden-key (KIP-22) addresses; only a recovery-phrase slot
+    /// can be hidden-key.
+    pub address_scheme: AddressScheme,
 }
 
 impl SeedSlot {
@@ -46,6 +50,7 @@ impl SeedSlot {
             passphrase_len: 0,
             account_parent_fingerprint: [0; 4],
             fingerprint: [0; 4],
+            address_scheme: AddressScheme::Standard,
         }
     }
     pub const fn is_empty(&self) -> bool {
@@ -164,6 +169,7 @@ impl SeedSlot {
         shared_signer::bytes::volatile_clear(core::slice::from_mut(&mut self.passphrase_len), 0u8);
         shared_signer::bytes::zeroize_bytes(&mut self.account_parent_fingerprint);
         shared_signer::bytes::zeroize_bytes(&mut self.fingerprint);
+        self.address_scheme = AddressScheme::Standard;
     }
 }
 

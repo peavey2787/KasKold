@@ -121,9 +121,19 @@ impl SeedSession {
         }
     }
 
-    pub fn begin_pending_add_wallet(&mut self, restored: bool) {
+    /// Open an Add Wallet transaction that holds the first free slot for the
+    /// new wallet. Returns false, with no transaction open, when every slot is
+    /// in use.
+    pub fn reserve_pending_add_wallet(&mut self, restored: bool) -> bool {
+        let Some(slot) = self.seed_mgr.find_free() else {
+            self.clear_pending_add_wallet();
+            return false;
+        };
+        self.seed_mgr.clear_pending_address_scheme();
         self.pending_add_wallet_kind =
             if restored { PendingAddWalletKind::Restored } else { PendingAddWalletKind::Generated };
+        self.pending_add_wallet_slot = u8::try_from(slot).unwrap_or(u8::MAX);
+        true
     }
 
     pub fn finish_pending_add_wallet_commit(&mut self) {
@@ -133,6 +143,7 @@ impl SeedSession {
     }
 
     pub fn clear_pending_add_wallet(&mut self) {
+        self.seed_mgr.clear_pending_address_scheme();
         if self.pending_add_wallet_kind == PendingAddWalletKind::RestoredInstalled {
             let slot = usize::from(self.pending_add_wallet_slot);
             if slot < seed_manager::MAX_SLOTS

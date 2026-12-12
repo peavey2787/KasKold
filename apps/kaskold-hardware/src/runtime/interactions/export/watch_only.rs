@@ -18,6 +18,11 @@ pub(crate) fn export_kpub_to_sd(
         show_rejection(boot_display, delay, "Load a seed first", 1_500, ErrorSound::Silent);
         return;
     }
+    // A hidden-key watch key is exported only through Connect, behind its warning.
+    if ad.wallet.seeds.seed_mgr.active_address_scheme().is_hidden_key() {
+        show_rejection(boot_display, delay, "Hidden key: use Connect", 2_000, ErrorSound::Silent);
+        return;
+    }
     if !card_inserted(boot_display, delay, i2c) {
         return;
     }

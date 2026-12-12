@@ -1,6 +1,7 @@
 package com.kaskold.vault.security
 
 import android.content.Context
+import java.io.File
 
 /**
  * Persists only the authenticated ciphertext produced by Rust `vault-runtime`.
@@ -8,28 +9,25 @@ import android.content.Context
  * No mnemonic, seed, xprv, or other wallet secret is accepted by this class.
  * The Rust custody boundary encrypts wallet custody state before it reaches Kotlin. The
  * platform wrapping key used for that operation is managed separately by
- * [VaultWrappingKeyStore].
+ * [VaultWrappingKeyStore]. Every saved wallet lives in this one file, so it is
+ * only ever replaced whole ([AtomicPrivateFile]).
  */
-class VaultBlobStore(private val context: Context) {
-    private val fileName = "vault-sealed-wallet-v1.bin"
+class VaultBlobStore(context: Context) {
+    private val file = AtomicPrivateFile(File(context.filesDir, "vault-sealed-wallet-v1.bin"))
 
     fun writeSealedWallet(sealedWallet: ByteArray) {
         require(isInventory(sealedWallet) || isCurrent(sealedWallet)) { "invalid sealed Vault wallet container" }
-        context.openFileOutput(fileName, Context.MODE_PRIVATE).use { output ->
-            output.write(sealedWallet)
-        }
+        file.write(sealedWallet)
     }
 
     fun readSealedWallet(): ByteArray? {
-        val file = context.getFileStreamPath(fileName)
-        if (!file.isFile) return null
-        val sealedWallet = file.readBytes()
+        val sealedWallet = file.readOrNull() ?: return null
         require(isInventory(sealedWallet) || isCurrent(sealedWallet)) { "invalid sealed Vault wallet container" }
         return sealedWallet
     }
 
     fun delete() {
-        context.deleteFile(fileName)
+        file.delete()
     }
 
     private companion object {

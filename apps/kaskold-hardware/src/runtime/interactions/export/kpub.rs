@@ -9,7 +9,7 @@ use crate::runtime::data::AppData;
 pub(super) fn handle_pure(ad: &mut AppData, x: u16, is_back: bool) -> Option<bool> {
     use crate::runtime::input::AppState;
     match ad.navigation.app.state {
-        AppState::ExportKpub => Some(handle_export_screen(ad, is_back)),
+        AppState::ExportKpub => Some(handle_export_screen(ad, x, is_back)),
         AppState::KpubScannedPopup => {
             if is_back {
                 crate::runtime::effects::home(ad);
@@ -34,11 +34,28 @@ pub(super) fn handle_pure(ad: &mut AppData, x: u16, is_back: bool) -> Option<boo
     }
 }
 
-fn handle_export_screen(ad: &mut AppData, is_back: bool) -> bool {
+fn handle_export_screen(ad: &mut AppData, x: u16, is_back: bool) -> bool {
+    if !is_back && ad.export.watch_key_needs_warning() {
+        return handle_watch_key_warning(ad, x);
+    }
     if is_back || ad.export.kpub_len == 0 {
         crate::runtime::effects::return_to(ad, crate::runtime::navigation::ReturnScope::KpubExport);
     } else {
         crate::runtime::effects::route(ad, crate::runtime::navigation::route!(ExportKpubPopup));
+    }
+    true
+}
+
+/// "Pair Instead" leaves for Home, where Scan reads Companion's pairing QR;
+/// "Show Anyway" shows the hidden-key watch key.
+fn handle_watch_key_warning(ad: &mut AppData, x: u16) -> bool {
+    if (30..=155).contains(&x) {
+        crate::runtime::effects::home(ad);
+    } else if (165..=290).contains(&x) {
+        ad.export.accept_watch_key_warning();
+        crate::runtime::effects::redraw(ad);
+    } else {
+        return false;
     }
     true
 }

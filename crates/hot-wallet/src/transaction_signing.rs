@@ -13,6 +13,8 @@ use crate::{
     transaction_review::validate_generic_vault_semantics, HotWallet, HotWalletError,
 };
 
+pub(crate) mod input_claims;
+
 impl HotWallet {
     pub fn sign_transaction(&self, wire: &[u8]) -> Result<Vec<u8>, HotWalletError> {
         let mut parsed = parse_transaction(wire)?;

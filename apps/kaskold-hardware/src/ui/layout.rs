@@ -88,6 +88,7 @@ pub(crate) fn audio_toggle_visible(state: crate::runtime::input::AppState) -> bo
             | AppState::SeedEntropyUnavailable { .. }
             | AppState::AdvancedRestoreMenu
             | AppState::StorageRecoveryAcknowledgement
+            | AppState::AddressTypeChoice
             | AppState::StorageFinalizeChoice
             | AppState::PassphraseChoice
             | AppState::SeedBackup { .. }

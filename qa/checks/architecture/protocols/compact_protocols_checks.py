@@ -46,8 +46,10 @@ BROWSER_PLANNER_FORBIDDEN = (
     "function selectedTotal",
     "function payloadAwareFee",
     "function prepareDepositAmount",
+    "estimate_covenant_fee",
+    "function coreFee",
 )
-BROWSER_PLANNER_CALLS = ("estimate_covenant_fee", "covenant_type: covenantType")
+BROWSER_PLANNER_CALLS = ("covenant_type: covenantType",)
 
 
 def _leaked(source: str, forbidden: tuple[str, ...], template: str) -> list[str]:
@@ -114,12 +116,12 @@ GLOBAL_THREAD_FORBIDDEN = (
     "total - withdrawal", "withdrawal - fee",
 )
 GLOBAL_THREAD_REQUIRED = (
-    "checked_utxo_total(thread_utxos", "checked_utxo_total(wallet_utxos",
+    "checked_utxo_total(thread_utxos", ".checked_add(input.utxo.amount)",
     ".checked_add(wallet_total)", "GlobalThreadPlanError::ArithmeticOverflow",
 )
 COVENANT_FORBIDDEN = (".sum::<u64>()", "total - plan.adjusted_send", "total - fee")
 COVENANT_FEE_REQUIRED = (
-    ".checked_mul(PER_P2PK_INPUT_BYTES)",
+    ".and_then(|bytes| bytes.checked_mul(self.wallet_inputs))",
     ".checked_add(self.payload_bytes)",
     ".checked_mul(MIN_STANDARD_FEE_RATE_SOMPI_PER_GRAM)",
     "Result<u64, String>",
@@ -138,7 +140,8 @@ SHIPPING_FORBIDDEN = ("product_sompi + fee_sompi", "total - first_tranche")
 SHIPPING_REQUIRED = (".checked_add(fee_sompi)", ".checked_sub(first_tranche)", "Result<Vec<u8>, String>")
 PAYJOIN_FORBIDDEN = ("fee - covenant_fee", ".saturating_sub(")
 PAYJOIN_REQUIRED = (
-    ".checked_add(mixing_utxo.amount)",
+    "total.checked_add(utxo.amount)",
+    ".checked_add(mixing_total)",
     ".checked_mul(3)",
     ".checked_sub(covenant_fee)",
     ".checked_sub(mixing_fee)",

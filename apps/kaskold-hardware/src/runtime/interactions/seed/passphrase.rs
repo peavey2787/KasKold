@@ -85,34 +85,6 @@ pub(crate) fn commit_staged_onboarding_import(
     true
 }
 
-#[cfg(feature = "workflow-test-auto")]
-pub(crate) fn workflow_commit_staged_onboarding_import(ad: &mut AppData) -> bool {
-    let imported_onboarding = ad.storage.persistence.device_storage_intent.is_seed_onboarding()
-        && ad.storage.persistence.onboarding_imported_mnemonic;
-    if !imported_onboarding || !matches!(ad.wallet.seeds.word_count, 12 | 24) {
-        return false;
-    }
-    let passphrase_len_u8 = ad.wallet.seeds.pending_bip39_passphrase_len;
-    let passphrase_len = usize::from(passphrase_len_u8);
-    let Some(slot_index) = ad.wallet.seeds.seed_mgr.store(
-        &ad.wallet.seeds.mnemonic_indices,
-        ad.wallet.seeds.word_count,
-        &ad.wallet.seeds.pending_bip39_passphrase[..passphrase_len],
-        passphrase_len_u8,
-    ) else {
-        return false;
-    };
-    apply_pending_wallet_name(ad, slot_index);
-    if crate::services::wallet_session::activate_slot(ad, slot_index).is_err() {
-        ad.wallet.seeds.seed_mgr.delete(slot_index);
-        return false;
-    }
-    ad.wallet.seeds.clear_pending_wallet_name();
-    ad.wallet.seeds.clear_pending_bip39_passphrase();
-    ad.storage.persistence.recovery_words_acknowledged = true;
-    true
-}
-
 /// Commit a generated Add Wallet mnemonic only after recovery-word acknowledgement.
 pub(crate) fn commit_staged_add_wallet(
     ad: &mut AppData,
@@ -314,41 +286,10 @@ fn commit_current_seed(
 }
 
 fn finish_seed_commit_navigation(ad: &mut AppData) {
-    // SeedBackup routes by onboarding intent; fresh Add Wallet commits through
-    // its separate staged recovery-word acknowledgement path above.
-    if ad.signing.multisig.creating.n > 0
-        && ad.signing.multisig.draft == crate::runtime::data::MultisigDraft::Assembling
-    {
-        crate::runtime::effects::route(
-            ad,
-            crate::runtime::navigation::route!(MultisigPickSeed { key_idx: first_empty_multisig_key(ad) }),
-        );
-        return;
-    }
-
-    match ad.storage.persistence.device_storage_intent {
-        crate::runtime::data::DeviceStorageIntent::CreateInternal => {
-            ad.storage.persistence.recovery_words_acknowledged = false;
-            if ad.storage.persistence.onboarding_imported_mnemonic {
-                // Imported words were supplied by the user; do not re-display them
-                // or require a redundant "I backed them up" acknowledgement.
-                ad.storage.persistence.recovery_words_acknowledged = true;
-                crate::runtime::effects::route(ad, crate::runtime::navigation::route!(StorageFinalizeChoice));
-                return;
-            }
-        }
-        crate::runtime::data::DeviceStorageIntent::StartFresh => {
-            ad.storage.persistence.recovery_words_acknowledged = false;
-            if ad.storage.persistence.onboarding_imported_mnemonic {
-                // Imported words were supplied by the user; do not re-display them
-                // or require a redundant "I backed them up" acknowledgement.
-                ad.storage.persistence.recovery_words_acknowledged = true;
-                crate::runtime::effects::route(ad, crate::runtime::navigation::route!(StorageFinalizeChoice));
-                return;
-            }
-        }
-        _ => {}
-    }
+    // Only first-wallet setup stores words before showing them: its generated
+    // words go to the recovery-word pager next. Add Wallet and every import
+    // stage their words until the address type and the storage are chosen.
+    ad.storage.persistence.recovery_words_acknowledged = false;
     crate::runtime::effects::route(ad, crate::runtime::navigation::route!(SeedBackup { word_idx: 0 }));
 }
 
@@ -376,12 +317,6 @@ fn recover_seed_setup_failure(ad: &mut AppData) {
     if !crate::runtime::effects::return_to(ad, crate::runtime::navigation::ReturnScope::SeedTool) {
         crate::runtime::effects::route(ad, crate::runtime::navigation::route!(SeedsMenu));
     }
-}
-
-fn first_empty_multisig_key(ad: &AppData) -> u8 {
-    (0..ad.signing.multisig.creating.n)
-        .find(|index| ad.signing.multisig.creating.slot_empty(*index as usize))
-        .unwrap_or(0)
 }
 
 /// Copy the name typed during Add Wallet onto the committed slot.

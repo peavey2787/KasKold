@@ -172,10 +172,33 @@ pub fn test_transient_seed_manager_is_persistence_neutral() -> bool {
 }
 
 #[cfg(any(test, feature = "verbose-boot"))]
+/// Test: a hidden-key wallet receives at a P2SH address and a standard one at P2PK.
+pub fn test_receive_address_follows_the_address_type() -> bool {
+    use offline_signer::address::{decode_address, AddressType, MAX_ADDR_LEN};
+    use shared_signer::address_scheme::AddressScheme;
+    fn version_of(manager: &SeedManager) -> Option<u8> {
+        let mut address = [0u8; MAX_ADDR_LEN];
+        let length = crate::wallet::receive_address::encode(manager, &[2u8; 32], &mut address);
+        let text = core::str::from_utf8(&address[..length]).ok()?;
+        decode_address(text).ok().map(|(version, _)| version)
+    }
+    let mut manager = SeedManager::new();
+    let Some(slot) = manager.store(&[0u16; 24], 12, b"", 0) else {
+        return false;
+    };
+    let standard = manager.set_active(slot) && !manager.active_address_scheme().is_hidden_key();
+    let p2pk = version_of(&manager) == Some(AddressType::P2pk as u8);
+    let hidden = manager.set_slot_address_scheme(slot, AddressScheme::HiddenKey)
+        && manager.active_address_scheme().is_hidden_key();
+    let p2sh = version_of(&manager) == Some(AddressType::P2sh as u8);
+    standard && p2pk && hidden && p2sh
+}
+
+#[cfg(any(test, feature = "verbose-boot"))]
 /// Run all seed manager tests.
 pub fn run_seed_manager_tests() -> (u32, u32) {
     let mut passed = 0u32;
-    let total = 7u32;
+    let total = 8u32;
 
     if test_seedqr_roundtrip_12() {
         passed += 1;
@@ -196,6 +219,9 @@ pub fn run_seed_manager_tests() -> (u32, u32) {
         passed += 1;
     }
     if test_transient_seed_manager_is_persistence_neutral() {
+        passed += 1;
+    }
+    if test_receive_address_follows_the_address_type() {
         passed += 1;
     }
 

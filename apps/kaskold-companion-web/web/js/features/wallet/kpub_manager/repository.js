@@ -45,6 +45,30 @@ function normalizeKpub(kpub) {
     return normalized;
 }
 
+/** A wallet KasKold paired: hidden-key addresses from its batches and no watch key. */
+function normalizePairedWallet(wallet) {
+    const valid = wallet && typeof wallet === 'object'
+        && wallet.format === 'hidden_key' && !wallet.kpub
+        && /^[0-9a-f]+$/.test(String(wallet.account_id || ''))
+        && Array.isArray(wallet.receive_addresses) && wallet.receive_addresses.length > 0;
+    if (!valid) throw new Error('Not a wallet paired with KasKold.');
+    return clone(wallet);
+}
+
+/** The key, or the paired wallet, behind an entry. */
+function normalizeWatch(value) {
+    if (value.wallet) return { kpub: '', wallet: normalizePairedWallet(value.wallet) };
+    return { kpub: normalizeKpub(value.kpub) };
+}
+
+function identity(watch) {
+    return watch.wallet ? `paired:${watch.wallet.account_id}` : watch.kpub;
+}
+
+function sameWallet(entry, watchIdentity, network) {
+    return identity(entry) === watchIdentity && entry.network === network;
+}
+
 function normalizeEntry(value) {
     if (!value || typeof value !== 'object') return null;
     try {
@@ -53,7 +77,7 @@ function normalizeEntry(value) {
         return {
             id,
             name: normalizeName(value.name),
-            kpub: normalizeKpub(value.kpub),
+            ...normalizeWatch(value),
             network: normalizeNetwork(value.network || 'mainnet'),
             createdAt: Number.isFinite(value.createdAt) ? value.createdAt : Date.now(),
             updatedAt: Number.isFinite(value.updatedAt) ? value.updatedAt : Date.now(),
@@ -110,30 +134,33 @@ export function createKpubRepository(storage = globalThis.localStorage, idFactor
         return entry ? clone(entry) : null;
     }
 
-    function save({ name, kpub, network }) {
-        const normalizedKpub = normalizeKpub(kpub);
+    /**
+     * Saves a key, or a paired wallet; saving a paired wallet again keeps its newer addresses.
+     * @param {{ name: string, kpub: string, network: string, wallet?: object }} entry
+     */
+    function save({ name, kpub, network, wallet }) {
+        const watch = normalizeWatch({ kpub, wallet });
+        const watchIdentity = identity(watch);
         const normalizedNetwork = normalizeNetwork(network);
         const store = read();
-        let entry = store.entries.find(item =>
-            item.kpub === normalizedKpub && item.network === normalizedNetwork);
+        let entry = store.entries.find(item => sameWallet(item, watchIdentity, normalizedNetwork));
         const requestedName = cleanName(name);
         const normalizedName = requestedName
             ? normalizeName(requestedName)
             : entry?.name || nextDefaultName(store.entries);
-        const duplicateName = store.entries.find(entry =>
-            entry.name.toLocaleLowerCase() === normalizedName.toLocaleLowerCase()
-            && !(entry.kpub === normalizedKpub && entry.network === normalizedNetwork));
+        const duplicateName = store.entries.find(item =>
+            item.name.toLocaleLowerCase() === normalizedName.toLocaleLowerCase()
+            && !sameWallet(item, watchIdentity, normalizedNetwork));
         if (duplicateName) throw new Error('A saved wallet already uses that friendly name.');
 
         const now = Date.now();
         if (entry) {
-            entry.name = normalizedName;
-            entry.updatedAt = now;
+            Object.assign(entry, watch, { name: normalizedName, updatedAt: now });
         } else {
             entry = {
                 id: idFactory(),
                 name: normalizedName,
-                kpub: normalizedKpub,
+                ...watch,
                 network: normalizedNetwork,
                 createdAt: now,
                 updatedAt: now,

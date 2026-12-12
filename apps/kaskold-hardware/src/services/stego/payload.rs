@@ -61,7 +61,7 @@ impl PayloadError {
             Self::AuthenticationFailed => "Wrong password/descriptor/device or damaged backup",
             Self::DeviceKeyUnavailable => "Device backup key unavailable",
             Self::EncryptionFailed => "Stego encryption failed",
-            Self::InvalidPassword => "Use 12+ chars with a letter and number",
+            Self::InvalidPassword => "Use a password of 6+ characters",
             Self::UnsupportedKdf => "Unsupported backup KDF",
         }
     }

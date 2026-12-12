@@ -52,6 +52,7 @@ fn create_a_24_word_wallet() {
     device.tap("No Passphrase");
     let words = walk::write_down_words(&device, WORDS_IN_LONG_PHRASE);
     device.tap("I BACKED UP MY WORDS");
+    walk::choose_new_addresses(&device, walk::STANDARD_ADDRESSES);
     walk::protect_with_pin(&device, PIN);
     let words = words.join(" ");
     walk::open_receive(&device);

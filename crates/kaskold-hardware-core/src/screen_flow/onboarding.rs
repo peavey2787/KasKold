@@ -38,6 +38,7 @@ fn is_fixed_persistence(state: AppState) -> bool {
             | StorageSeedSourceChoice
             | AdvancedRestoreMenu
             | RestoreWord12Detected
+            | AddressTypeChoice
             | StorageFinalizeChoice
             | StorageProtectionChoice
             | StorageCredentialType
@@ -111,7 +112,12 @@ fn source_transition_allowed(from: AppState, to: AppState) -> bool {
             to,
             StorageModeChoice | StorageSeedWordCountChoice { action: 0 }
         ),
-        WalletNameEntry { purpose: 3 } => matches!(to, PassphraseChoice | StorageFinalizeChoice),
+        WalletNameEntry { purpose: 3 } => {
+            matches!(
+                to,
+                PassphraseChoice | AddressTypeChoice | StorageFinalizeChoice
+            )
+        }
         StorageSeedSourceChoice => matches!(
             to,
             StorageModeChoice
@@ -249,6 +255,7 @@ fn passphrase_transition_allowed(from: AppState, to: AppState) -> bool {
                 | PassphraseEntry
                 | SeedBackup { word_idx: 0 }
                 | StorageRecoveryAcknowledgement
+                | AddressTypeChoice
                 | StorageFinalizeChoice
                 | WalletNameEntry { purpose: 3 }
         ),
@@ -259,6 +266,7 @@ fn passphrase_transition_allowed(from: AppState, to: AppState) -> bool {
                 | StorageSeedWordCountChoice { action: 0 }
                 | SeedBackup { word_idx: 0 }
                 | StorageRecoveryAcknowledgement
+                | AddressTypeChoice
                 | StorageFinalizeChoice
                 | WalletNameEntry { purpose: 3 }
         ),
@@ -345,14 +353,18 @@ fn recovery_transition_allowed(from: AppState, to: AppState) -> bool {
         SeedBackup { word_idx } => seed_backup_transition_allowed(word_idx, to),
         StorageRecoveryAcknowledgement => matches!(
             to,
-            SeedBackup { .. }
-                | StorageSeedSourceChoice
+            SeedBackup { .. } | StorageSeedSourceChoice | AddressTypeChoice
+        ),
+        AddressTypeChoice => matches!(
+            to,
+            StorageRecoveryAcknowledgement
+                | WalletNameEntry { purpose: 3 }
                 | StorageFinalizeChoice
                 | StorageProtectionChoice
         ),
         StorageFinalizeChoice => matches!(
             to,
-            StorageRecoveryAcknowledgement
+            AddressTypeChoice
                 | PassphraseChoice
                 | WalletNameEntry { purpose: 3 }
                 | AdvancedRestoreMenu
@@ -360,7 +372,10 @@ fn recovery_transition_allowed(from: AppState, to: AppState) -> bool {
                 | MainMenu
         ),
         StorageProtectionChoice => {
-            matches!(to, StorageFinalizeChoice | StorageCredentialType | MainMenu)
+            matches!(
+                to,
+                AddressTypeChoice | StorageFinalizeChoice | StorageCredentialType | MainMenu
+            )
         }
         _ => false,
     }

@@ -153,4 +153,5 @@ function Repair-KasKoldHostLocks {
     Repair-KasKoldOneHostLock $Root 'Funded/tools workspace' 'tools/Cargo.toml' 'tools/Cargo.lock'
     Repair-KasKoldOneHostLock $Root 'QA workspace' 'qa/Cargo.toml' 'qa/Cargo.lock'
     Repair-KasKoldOneHostLock $Root 'Firmware simulator workspace' 'qa/firmware-sim/Cargo.toml' 'qa/firmware-sim/Cargo.lock'
+    Repair-KasKoldOneHostLock $Root 'Fuzz workspace' 'qa/fuzz/Cargo.toml' 'qa/fuzz/Cargo.lock'
 }

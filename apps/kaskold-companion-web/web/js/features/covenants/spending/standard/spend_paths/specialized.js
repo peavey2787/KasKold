@@ -1,7 +1,7 @@
 // @ts-check
 import { toast } from '../../../../../core/ui/toast.js';
 import { getCovFee } from '../../../payload/state.js';
-import { create_covenant_payjoin_claim } from '../../../boundary.js';
+import { create_covenant_payjoin_claim, walletSession } from '../../../boundary.js';
 
 import { inputById } from '../../../../../core/dom.js';
 import { runCovenantClaim } from './claim_controller.js';
@@ -26,6 +26,7 @@ export async function handleCovPayjoinClaim() {
             covAddr,
             destAddr,
             redeemHex,
+            walletSession.json(),
             mixAddr,
             fee,
             websocketUrl,

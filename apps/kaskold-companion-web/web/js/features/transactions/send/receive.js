@@ -2,6 +2,7 @@
 import { networkState, walletSession, extend_addresses, generate_qr_frames } from '../boundary.js';
 import { showScreen } from '../../../app/navigation.js';
 import { getNextReceiveIndex } from '../../wallet/core.js';
+import { PAIRED_ADDRESSES_USED, isPairedWallet } from '../../wallet/core/paired_wallet.js';
 import { showQrSvg } from '../../../core/qr/svg_image.js';
 // KasKold Companion Web — features/transactions/send/receive
 import { utf8ToHex } from '../../../core/bytes.js';
@@ -42,6 +43,7 @@ function ensureAddress(chain, index) {
     const key = chain === 'change' ? 'change_addresses' : 'receive_addresses';
     const addresses = wallet[key] || [];
     if (index >= addresses.length) {
+        if (isPairedWallet(wallet)) throw new Error(PAIRED_ADDRESSES_USED);
         const missing = index + 1 - addresses.length;
         const extraReceive = chain === 'receive' ? missing : 0;
         const extraChange = chain === 'change' ? missing : 0;
@@ -67,16 +69,15 @@ function renderAddress(chain, index) {
 
 export function showReceive() {
     if (!walletSession.hasWallet()) return;
-    const index = getNextReceiveIndex();
     const panel = elementById('receive-advanced-panel');
     panel.classList.add('hidden');
     const toggle = elementById('btn-receive-advanced');
     toggle.textContent = 'Advanced ▸';
     toggle.setAttribute('aria-expanded', 'false');
     try {
-        renderAddress('receive', index);
+        renderAddress('receive', getNextReceiveIndex());
     } catch (error) {
-        toast(`Could not show receive address: ${error}`, 'error', 3000);
+        toast(`Could not show receive address: ${error?.message || error}`, 'error', 6000);
         return;
     }
     showScreen('receive');
@@ -102,7 +103,7 @@ export function applyReceiveAdvanced() {
     try {
         renderAddress(chain, index);
     } catch (error) {
-        toast(`Could not derive address: ${error}`, 'error', 3000);
+        toast(`Could not derive address: ${error?.message || error}`, 'error', 6000);
     }
 }
 

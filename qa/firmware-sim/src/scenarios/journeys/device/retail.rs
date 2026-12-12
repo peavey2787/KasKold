@@ -83,6 +83,7 @@ fn unlocked_chip() {
 fn expect_saving_refused(device: &Device, reason: &str) {
     walk::restore_words(device, known::ABOUT_WORDS, "No Passphrase");
     walk::name_wallet(device);
+    walk::choose_restored_addresses(device, walk::RESTORED_STANDARD_ADDRESSES);
     device.tap("Save Securely on Device");
     device.expect_was_shown(reason);
     device.expect_text("Save Securely on Device");

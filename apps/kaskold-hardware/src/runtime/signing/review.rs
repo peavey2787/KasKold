@@ -43,9 +43,10 @@ pub fn totals(
 
 /// Verify watcher-provided output derivation hints against the active wallet.
 /// Hints are never trusted as labels: any hinted wallet-owned output must
-/// derive to the exact P2PK script or the transaction is rejected. Silently
-/// downgrading a failed change hint to `External` can misrepresent change as
-/// money being sent, so hinted ownership is fail-closed.
+/// derive to the exact wallet script (P2PK, or the KIP-22 P2SH script of a
+/// hidden-key wallet) or the transaction is rejected. Silently downgrading a
+/// failed change hint to `External` can misrepresent change as money being
+/// sent, so hinted ownership is fail-closed.
 #[cfg(feature = "workflow-test-auto")]
 #[inline(never)]
 pub fn verify_transaction_output_ownership(ad: &mut crate::runtime::data::AppData) -> Result<(), &'static str> {
@@ -58,108 +59,168 @@ pub fn verify_transaction_output_ownership_with_checkpoint(
     ad: &mut crate::runtime::data::AppData,
     checkpoint: &mut (impl FnMut() + ?Sized),
 ) -> Result<(), &'static str> {
-    use crate::runtime::data::OutputOwnership;
     let mut ownership = [OutputOwnership::External; offline_signer::transaction::model::MAX_OUTPUTS];
-
-    let hinted =
-        ad.signing.transaction.active.outputs().iter().filter(|output| output.derivation_hint.is_some()).count();
-    if hinted > 0 {
-        let slot = ad.wallet.seeds.seed_mgr.active_slot().ok_or("No active wallet for output verification")?;
-        let account = super::derivation::derive_slot_account_key_with_checkpoint(slot, checkpoint)
-            .map_err(|_| "Active wallet cannot verify transaction outputs")?;
-        checkpoint();
-
-        for (index, output) in ad.signing.transaction.active.outputs().iter().enumerate() {
-            let Some(hint) = output.derivation_hint else {
-                continue;
-            };
-            if hint.branch > 1 {
-                return Err("Invalid wallet output derivation hint");
-            }
-            checkpoint();
-            let xonly = hinted_output_xonly(&account, hint).ok_or("Wallet output derivation failed")?;
-            checkpoint();
-            let matches = p2pk_matches(&output.script_public_key, &xonly);
-            crate::log!(
-                "   TX ownership hint output={} branch={} index={} match={}",
-                index,
-                hint.branch,
-                hint.index,
-                matches,
-            );
-            if matches {
-                ownership[index] = if hint.branch == 1 { OutputOwnership::Change } else { OutputOwnership::Receive };
-                continue;
-            }
-
-            // A watcher can have stale derivation-index metadata while still
-            // constructing a script that belongs to this exact active wallet. Do
-            // not trust or silently externalize the hint: recover only by proving
-            // the output pubkey is ours somewhere in the bounded signing range.
-            let target_xonly =
-                p2pk_xonly(&output.script_public_key).ok_or("Hinted wallet output is not a P2PK script")?;
-            checkpoint();
-            let Some((actual_index, is_change)) =
-                find_owned_output_with_checkpoint(&account, &target_xonly, hint.branch, checkpoint)
-            else {
-                return Err("Transaction output does not belong to active wallet");
-            };
-            crate::log!(
-                "   TX ownership hint corrected output={} hinted={}/{} actual={}/{}",
-                index,
-                hint.branch,
-                hint.index,
-                u8::from(is_change),
-                actual_index,
-            );
-            ownership[index] = if is_change { OutputOwnership::Change } else { OutputOwnership::Receive };
-        }
-    }
-
+    verify_hinted_output_ownership(ad, &mut ownership, checkpoint)?;
     verify_multisig_output_ownership(&ad.signing.transaction.active, &ad.signing.multisig.store, &mut ownership)?;
-    verify_kip22_output_ownership(ad, &mut ownership, checkpoint)?;
+    verify_unhinted_hidden_key_ownership(ad, &mut ownership, checkpoint)?;
     ad.signing.transaction.output_ownership = ownership;
     Ok(())
 }
 
-/// KIP-22 outputs carry no key to compare, so ownership is proved by deriving
-/// the wallet's own scripts. Without this, change would read as a payment. Only
-/// a mnemonic reaches the KIP-22 path, and the seed is derived only when a
-/// script hash is still unexplained.
-fn verify_kip22_output_ownership(
+/// The active wallet's address account and the script form its keys take.
+struct WalletScripts {
+    account: offline_signer::derivation::bip32::ExtendedPrivKey,
+    hidden_key: bool,
+}
+
+impl WalletScripts {
+    fn derive(
+        ad: &crate::runtime::data::AppData,
+        checkpoint: &mut (impl FnMut() + ?Sized),
+    ) -> Result<Self, &'static str> {
+        let slot = ad.wallet.seeds.seed_mgr.active_slot().ok_or("No active wallet for output verification")?;
+        let account = super::derivation::derive_slot_address_account_with_checkpoint(slot, checkpoint)
+            .map_err(|_| "Active wallet cannot verify transaction outputs")?;
+        checkpoint();
+        Ok(Self { account, hidden_key: slot.address_scheme.is_hidden_key() })
+    }
+
+    /// Whether `script` is this wallet's script at `branch`/`index`.
+    fn owns_at(&self, script: &[u8], branch: u8, index: u32) -> bool {
+        let child = match branch {
+            0 => offline_signer::derivation::bip32::derive_address_key(&self.account, index),
+            1 => offline_signer::derivation::bip32::derive_change_key(&self.account, index),
+            _ => return false,
+        };
+        child.and_then(|key| key.public_key_x_only()).is_ok_and(|xonly| self.script_matches(script, &xonly))
+    }
+
+    fn script_matches(&self, script: &[u8], xonly: &[u8; 32]) -> bool {
+        if self.hidden_key {
+            offline_signer::address::p2sh_hash(script)
+                == Some(offline_signer::derivation::kip22::redeem_script_hash(xonly))
+        } else {
+            offline_signer::address::p2pk_xonly(script) == Some(*xonly)
+        }
+    }
+
+    /// A watcher can have stale derivation-index metadata while still
+    /// constructing a script that belongs to this exact active wallet. Recover
+    /// only by proving the script is ours in the small discovery range, the
+    /// hinted branch first; a correct high index still succeeds through the
+    /// exact hint, while an untrusted stale hint cannot start a long scan.
+    fn find_owned(
+        &self,
+        script: &[u8],
+        preferred_branch: u8,
+        checkpoint: &mut (impl FnMut() + ?Sized),
+    ) -> Option<(u16, u8)> {
+        let branches = if preferred_branch == 1 { [1u8, 0u8] } else { [0u8, 1u8] };
+        for branch in branches {
+            for index in 0..offline_signer::derivation::bip32::ADDR_SCAN_DEPTH {
+                checkpoint();
+                if self.owns_at(script, branch, u32::from(index)) {
+                    return Some((index, branch));
+                }
+            }
+        }
+        None
+    }
+}
+
+fn branch_ownership(branch: u8) -> OutputOwnership {
+    if branch == 1 {
+        OutputOwnership::Change
+    } else {
+        OutputOwnership::Receive
+    }
+}
+
+fn verify_hinted_output_ownership(
+    ad: &crate::runtime::data::AppData,
+    ownership: &mut [OutputOwnership; offline_signer::transaction::model::MAX_OUTPUTS],
+    checkpoint: &mut (impl FnMut() + ?Sized),
+) -> Result<(), &'static str> {
+    let outputs = ad.signing.transaction.active.outputs();
+    if outputs.iter().all(|output| output.derivation_hint.is_none()) {
+        return Ok(());
+    }
+    let wallet = WalletScripts::derive(ad, checkpoint)?;
+    for (index, output) in outputs.iter().enumerate() {
+        if let Some(hint) = output.derivation_hint {
+            ownership[index] = hinted_output_ownership(&wallet, index, output, hint, checkpoint)?;
+        }
+    }
+    Ok(())
+}
+
+fn hinted_output_ownership(
+    wallet: &WalletScripts,
+    output_index: usize,
+    output: &offline_signer::transaction::model::TransactionOutput,
+    hint: offline_signer::transaction::model::Derivation,
+    checkpoint: &mut (impl FnMut() + ?Sized),
+) -> Result<OutputOwnership, &'static str> {
+    if hint.branch > 1 {
+        return Err("Invalid wallet output derivation hint");
+    }
+    checkpoint();
+    let script = output.script_public_key.script_bytes();
+    let matches = wallet.owns_at(script, hint.branch, hint.index);
+    crate::log!(
+        "   TX ownership hint output={} branch={} index={} match={}",
+        output_index,
+        hint.branch,
+        hint.index,
+        matches,
+    );
+    if matches {
+        return Ok(branch_ownership(hint.branch));
+    }
+    let (actual_index, actual_branch) = wallet
+        .find_owned(script, hint.branch, checkpoint)
+        .ok_or("Transaction output does not belong to active wallet")?;
+    crate::log!(
+        "   TX ownership hint corrected output={} hinted={}/{} actual={}/{}",
+        output_index,
+        hint.branch,
+        hint.index,
+        actual_branch,
+        actual_index,
+    );
+    Ok(branch_ownership(actual_branch))
+}
+
+/// A hidden-key wallet's P2SH outputs carry no key to compare, so an unhinted
+/// one is proved by deriving the wallet's own scripts. Without this, change
+/// would read as a payment. The account is derived only when a script hash is
+/// still unexplained.
+fn verify_unhinted_hidden_key_ownership(
     ad: &crate::runtime::data::AppData,
     ownership: &mut [OutputOwnership; offline_signer::transaction::model::MAX_OUTPUTS],
     checkpoint: &mut (impl FnMut() + ?Sized),
 ) -> Result<(), &'static str> {
     use offline_signer::{address::p2sh_hash, derivation::kip22};
-    let tx = &ad.signing.transaction.active;
-    let unexplained = |(index, output): (usize, &offline_signer::transaction::model::TransactionOutput)| {
-        ownership[index] == OutputOwnership::External && p2sh_hash(output.script_public_key.script_bytes()).is_some()
+    let hidden_key = ad.wallet.seeds.seed_mgr.active_address_scheme().is_hidden_key();
+    let outputs = ad.signing.transaction.active.outputs();
+    let unexplained = |index: usize| {
+        ownership[index] == OutputOwnership::External
+            && p2sh_hash(outputs[index].script_public_key.script_bytes()).is_some()
     };
-    if !tx.outputs().iter().enumerate().any(unexplained) {
+    if !hidden_key || !(0..outputs.len()).any(unexplained) {
         return Ok(());
     }
-    let slot = ad.wallet.seeds.seed_mgr.active_slot().ok_or("No active wallet for output verification")?;
-    if !slot.is_mnemonic() {
-        return Ok(());
-    }
-    let mut seed = super::derivation::derive_slot_seed_with_checkpoint(slot, checkpoint)?;
-    let account = kip22::derive_account_key(&seed.bytes, 0);
-    shared_signer::bytes::zeroize_bytes(&mut seed.bytes);
-    let mut account = account.map_err(|_| "Wallet output derivation failed")?;
-    for (index, output) in tx.outputs().iter().enumerate() {
-        if ownership[index] != OutputOwnership::External || p2sh_hash(output.script_public_key.script_bytes()).is_none()
-        {
+    let wallet = WalletScripts::derive(ad, checkpoint)?;
+    for (index, output) in outputs.iter().enumerate() {
+        if ownership[index] != OutputOwnership::External {
             continue;
         }
         if let Some((chain, _)) =
-            kip22::find_owned_script(&account, output.script_public_key.script_bytes(), checkpoint)
+            kip22::find_owned_script(&wallet.account, output.script_public_key.script_bytes(), checkpoint)
         {
-            ownership[index] =
-                if chain == kip22::Chain::Change { OutputOwnership::Change } else { OutputOwnership::Receive };
+            ownership[index] = branch_ownership(u8::from(chain == kip22::Chain::Change));
         }
     }
-    account.zeroize();
     Ok(())
 }
 
@@ -179,61 +240,4 @@ fn verify_multisig_output_ownership(
         crate::log!("   TX trusted multisig ownership output={} chain={}", index, chain,);
     }
     Ok(())
-}
-
-fn find_owned_output_with_checkpoint(
-    account: &offline_signer::derivation::bip32::ExtendedPrivKey,
-    target_xonly: &[u8; 32],
-    preferred_branch: u8,
-    checkpoint: &mut (impl FnMut() + ?Sized),
-) -> Option<(u16, bool)> {
-    // Search the hinted branch first so a stale index on an otherwise valid
-    // change output normally resolves immediately. The fallback is deliberately
-    // limited to the small UI/cache discovery range; a correct high index still
-    // succeeds through the exact hint above, while an untrusted stale hint cannot
-    // trigger a long 200-address foreground scan.
-    let branches = if preferred_branch == 1 { [1u8, 0u8] } else { [0u8, 1u8] };
-    for branch in branches {
-        for index in 0..offline_signer::derivation::bip32::ADDR_SCAN_DEPTH {
-            checkpoint();
-            let key = if branch == 1 {
-                offline_signer::derivation::bip32::derive_change_key(account, u32::from(index))
-            } else {
-                offline_signer::derivation::bip32::derive_address_key(account, u32::from(index))
-            };
-            let Ok(key) = key else {
-                continue;
-            };
-            checkpoint();
-            let Ok(candidate) = key.public_key_x_only() else {
-                continue;
-            };
-            checkpoint();
-            if candidate == *target_xonly {
-                return Some((index, branch == 1));
-            }
-        }
-    }
-    None
-}
-
-fn hinted_output_xonly(
-    account: &offline_signer::derivation::bip32::ExtendedPrivKey,
-    hint: offline_signer::transaction::model::Derivation,
-) -> Option<[u8; 32]> {
-    let child = match hint.branch {
-        0 => offline_signer::derivation::bip32::derive_address_key(account, hint.index),
-        1 => offline_signer::derivation::bip32::derive_change_key(account, hint.index),
-        _ => return None,
-    }
-    .ok()?;
-    child.public_key_x_only().ok()
-}
-
-fn p2pk_xonly(script: &offline_signer::transaction::model::ScriptPublicKey) -> Option<[u8; 32]> {
-    offline_signer::address::p2pk_xonly(script.script_bytes())
-}
-
-fn p2pk_matches(script: &offline_signer::transaction::model::ScriptPublicKey, xonly: &[u8; 32]) -> bool {
-    p2pk_xonly(script).is_some_and(|candidate| candidate == *xonly)
 }

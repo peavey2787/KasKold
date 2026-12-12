@@ -12,8 +12,8 @@ pub use error::{SdkError, SdkErrorKind, SdkResult};
 use kaskold_protocol::{self as protocol, QrDecoder};
 pub use kaskold_protocol::{
     attach_input_derivation, attach_output_derivation, AccountDescriptor, AddressBranch,
-    DerivedAddress, Network, PairingRequest, ProtocolError, ProtocolErrorKind, QrFrame, QrProgress,
-    SignerCapabilities, SigningRequest, SigningResponse,
+    AddressFormat, DerivedAddress, HiddenKeyBatch, Network, PairingRequest, ProtocolError,
+    ProtocolErrorKind, QrFrame, QrProgress, SignerCapabilities, SigningRequest, SigningResponse,
 };
 
 pub const SDK_VERSION: &str = "2.0.0";
@@ -29,10 +29,27 @@ pub const fn limits() -> SignerCapabilities {
 pub struct PairedAccount {
     pub mode: PairingMode,
     pub network: Network,
+    /// Standard P2PK or hidden-key (KIP-22) P2SH addresses.
+    pub address_format: AddressFormat,
     pub account_fingerprint: String,
     pub account_kpub: Option<String>,
     pub receive_addresses: Vec<DerivedAddress>,
     pub change_addresses: Vec<DerivedAddress>,
+}
+
+impl PairedAccount {
+    /// The hidden-key batch Kaspa Portal imports as a watch-only wallet, each
+    /// address checked against its key and index.
+    pub fn hidden_key_batch(&self) -> SdkResult<HiddenKeyBatch> {
+        protocol::hidden_key_batch(&protocol::PairedAddresses {
+            network: self.network,
+            address_format: self.address_format,
+            account_fingerprint: &self.account_fingerprint,
+            receive_addresses: &self.receive_addresses,
+            change_addresses: &self.change_addresses,
+        })
+        .map_err(Into::into)
+    }
 }
 
 #[non_exhaustive]
@@ -56,6 +73,7 @@ pub fn pair_normal(account_payload: &str, network: Network) -> SdkResult<PairedA
     Ok(PairedAccount {
         mode: PairingMode::Descriptor,
         network,
+        address_format: AddressFormat::Standard,
         account_fingerprint: account.account_fingerprint,
         account_kpub: Some(account.account_kpub),
         receive_addresses: account.receive_addresses,
@@ -118,8 +136,12 @@ impl KasKold {
         Ok(account)
     }
 
+    /// Start a privacy pairing for `address_format` keys. A hidden-key
+    /// wallet's signer answers only a hidden-key request, and a standard
+    /// wallet's only a standard one.
     pub fn create_privacy_pairing_request(
         &mut self,
+        address_format: AddressFormat,
         receive_start: u32,
         receive_count: u8,
         change_start: u32,
@@ -131,6 +153,7 @@ impl KasKold {
         })?;
         let request = protocol::create_privacy_pairing_request(
             nonce,
+            address_format,
             receive_start,
             receive_count,
             change_start,
@@ -164,6 +187,7 @@ impl KasKold {
         Ok(PairedAccount {
             mode: PairingMode::Privacy,
             network,
+            address_format: batch.address_format,
             account_fingerprint: batch.account_fingerprint,
             account_kpub: None,
             receive_addresses: batch.receive_addresses,

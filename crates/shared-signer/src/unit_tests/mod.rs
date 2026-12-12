@@ -1,3 +1,4 @@
+mod address_scheme_tests;
 mod creation_flow_tests;
 mod credential_policy_tests;
 mod external_input_hardening_tests;

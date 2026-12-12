@@ -186,3 +186,36 @@ fn sealing_requires_an_unlocked_bounded_inventory() {
         Err(VaultRuntimeError::InvalidWalletIndex)
     ));
 }
+
+#[test]
+fn a_hidden_key_wallet_keeps_its_scheme_and_its_watch_key_through_seal_and_switch() {
+    let mut runtime = VaultRuntime::new();
+    runtime.restore_wallet(MNEMONIC, "").unwrap();
+    runtime
+        .set_address_scheme(crate::AddressScheme::HiddenKey)
+        .unwrap();
+    let hidden = runtime.derive_receive_address("mainnet", false, 0).unwrap();
+    assert!(hidden.starts_with("kaspa:p"), "{hidden}");
+    runtime
+        .add_raw_private_key(&format!("{:064x}", 1u8))
+        .unwrap();
+    runtime.switch_wallet(1).unwrap();
+    assert_eq!(runtime.switch_wallet(0).unwrap(), None);
+    let sealed = runtime.seal_native_inventory(&KEY).unwrap();
+
+    let mut unlocked = VaultRuntime::new();
+    assert_eq!(
+        unlocked.unlock_native_inventory(&sealed, &KEY).unwrap(),
+        None
+    );
+    assert_eq!(
+        unlocked
+            .derive_receive_address("mainnet", false, 0)
+            .unwrap(),
+        hidden
+    );
+    assert!(unlocked
+        .export_public_account()
+        .unwrap()
+        .starts_with("hkpub1:"));
+}

@@ -14,6 +14,7 @@ fn utxo_query_boundaries_reject_invalid_addresses_before_transport() {
         change_addresses: Vec::new(),
         next_receive_index: 0,
         next_change_index: 0,
+        ..WalletData::default()
     };
     assert_eq!(
         ready(fetch_all("ws://unused", &wallet))
@@ -71,6 +72,7 @@ fn native_network_query_and_submission_surfaces_reach_transport_fail_closed() {
         change_addresses: vec![],
         next_receive_index: 0,
         next_change_index: 0,
+        ..WalletData::default()
     };
     assert!(ready(fetch_all_complete("ws://unused", &wallet))
         .expect_err("complete utxo native transport")

@@ -1,6 +1,7 @@
 // @ts-check
 import { networkState, walletSession, extend_addresses } from './boundary.js';
 import { kaspaRestApiBase } from '../../core/config/network.js';
+import { isPairedWallet } from '../wallet/core/paired_wallet.js';
 import { exactUnsigned, exactUnsignedJsonField } from '../../core/exact.js';
 import { importedTxIds, newId } from './repository.js';
 import { kasValueMicro } from './exact_money.js';
@@ -56,9 +57,10 @@ function chainAddresses(wallet, chain) {
     return chain === 'receive' ? wallet.receive_addresses : wallet.change_addresses;
 }
 
+// A paired wallet holds only the addresses KasKold gave it; history covers those.
 function ensureChainAddresses(wallet, chain, minimum) {
     const current = chainAddresses(wallet, chain).length;
-    if (current >= minimum) return wallet;
+    if (current >= minimum || isPairedWallet(wallet)) return wallet;
     const extra = minimum - current;
     return JSON.parse(extend_addresses(JSON.stringify(wallet), chain === 'receive' ? extra : 0, chain === 'change' ? extra : 0, networkState.network));
 }
@@ -93,7 +95,7 @@ async function discoverChain(apiBase, walletJson, chain, previous = null) {
         highestUsed: usedIndices.size ? Math.max(...usedIndices) : -1,
         scanned: previous ? Math.max(0, priorCount - DISCOVERY_GAP) : 0,
     };
-    while (scan.scanned < MAX_ADDRESSES_PER_CHAIN) {
+    while (scan.scanned < Math.min(MAX_ADDRESSES_PER_CHAIN, chainAddresses(scan.wallet, chain).length)) {
         await scanNextWindow(apiBase, scan);
         if (scan.highestUsed < scan.scanned - DISCOVERY_GAP) break;
     }
@@ -104,7 +106,8 @@ async function discoverChain(apiBase, walletJson, chain, previous = null) {
 
 function currentWalletBinding() {
     if (!walletSession.hasWallet()) throw new Error('Load a wallet before fetching wallet history');
-    const kpub = String(walletSession.kpub() || '').trim();
+    const wallet = walletSession.current();
+    const kpub = isPairedWallet(wallet) ? `paired:${wallet.account_id}` : String(walletSession.kpub() || '').trim();
     if (!kpub) throw new Error('Loaded wallet does not expose a kpub');
     return {
         network: networkState.network,

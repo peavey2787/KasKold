@@ -27,6 +27,9 @@ if ($actualProbe.ExitCode -ne 0 -or $actual -notlike "*cargo-fuzz $version*") {
     $actualProbe = Invoke-KasKoldCapture -Command 'rustup' -Arguments @('run',$execution,'cargo','fuzz','--version'); $actual = $actualProbe.Output
 }
 if ($actual -notlike "*cargo-fuzz $version*") { throw "expected cargo-fuzz $version, received: $actual" }
+# cargo-fuzz has no --locked; refuse a build that would re-resolve the committed graph.
+$lockProbe = Invoke-KasKoldCapture -Command 'rustup' -Arguments @('run',$installer,'cargo','metadata','--manifest-path','qa/fuzz/Cargo.toml','--format-version','1','--locked') -WorkingDirectory $root
+if ($lockProbe.ExitCode -ne 0) { throw 'qa/fuzz/Cargo.lock is stale; reconcile it (cargo metadata --manifest-path qa/fuzz/Cargo.toml) and commit it' }
 $targetResult = Invoke-KasKoldCapture -Command $python -Arguments @('qa/checks/security/fuzz_targets.py','--validate') -WorkingDirectory $root
 if ($targetResult.ExitCode -ne 0) { throw $targetResult.Output }
 $targets = @($targetResult.Output -split "`r?`n" | Where-Object { $_ })

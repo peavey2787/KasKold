@@ -54,7 +54,7 @@ pub fn unpack_portable_payload(
 
 /// Policy for a newly chosen Portable JPEG password.
 pub fn validate_portable_password(password: &[u8]) -> Result<(), &'static str> {
-    portable::validate_password(password).map_err(|_| "Use 12+ chars with a letter and number")
+    portable::validate_password(password).map_err(|_| "Use a password of 6+ characters")
 }
 
 /// Bounds for a password typed to open an existing Portable JPEG.

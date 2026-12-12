@@ -16,6 +16,7 @@ use offline_signer::{
     },
     OfflineSigner,
 };
+use shared_signer::address_scheme::{encode_watch_key_text, AddressScheme, WATCH_KEY_TEXT_MAX_LEN};
 use zeroize::{Zeroize, Zeroizing};
 
 mod covenant_tools;
@@ -38,6 +39,9 @@ pub use covenant_tools::CovenantProvisional;
 pub use offline_signer::address::KaspaNetwork as WalletNetwork;
 #[cfg(test)]
 use platform_sealed::{decode_recovery, encode_recovery, RECOVERY_RECORD_LEN};
+pub use transaction_signing::input_claims::{
+    ClaimConflict, InputClaimLedger, INPUT_CLAIM_LEDGER_LEN,
+};
 pub use wallet_multisig::MultisigView;
 pub use wallet_tools::{
     normalize_public_account, validate_address_text, CommittedSecret, MessageSignature,
@@ -93,6 +97,9 @@ pub enum HotWalletError {
     RawKeyInvalid,
     UnsupportedForWalletType,
     StandardPskt(offline_signer::transaction::std_pskt::PskError),
+    /// The transaction claims an input amount that contradicts the amount an
+    /// earlier transaction this wallet signed claimed for the same outpoint.
+    InputClaimConflict(ClaimConflict),
 }
 
 impl From<bip39::Bip39Error> for HotWalletError {
@@ -142,6 +149,7 @@ pub struct HotWallet {
     raw_key: Option<Zeroizing<[u8; 32]>>,
     recovery: Option<RecoveryMaterial>,
     multisig_store: MultisigStore,
+    address_scheme: AddressScheme,
 }
 
 struct RecoveryMaterial {
@@ -179,6 +187,7 @@ impl HotWallet {
             raw_key: None,
             recovery: Some(recovery),
             multisig_store: MultisigStore::new(),
+            address_scheme: AddressScheme::Standard,
         })
     }
 
@@ -209,7 +218,14 @@ impl HotWallet {
     }
 
     /// Serialize the account-level Kaspa XPrv for an explicit advanced backup.
+    ///
+    /// A hidden-key wallet has none to give: an XPrv restores as a standard
+    /// wallet, which would not see the coins at its hidden-key addresses. Its
+    /// recovery words and encrypted backup keep the address type.
     pub fn backup_account_xprv(&self) -> Result<Zeroizing<String>, HotWalletError> {
+        if self.address_scheme.is_hidden_key() {
+            return Err(HotWalletError::UnsupportedForWalletType);
+        }
         let mut output = [0u8; offline_signer::derivation::xpub::XPRV_MAX_LEN];
         let len = if let Some(account) = self.account_key() {
             offline_signer::derivation::xpub::serialize_account_key_xprv(
@@ -230,8 +246,9 @@ impl HotWallet {
         Ok(Zeroizing::new(text))
     }
 
-    /// Derive one receive-chain private key as lower-case hex for the explicit
-    /// hardware-compatible Export Key workflow.
+    /// Derive the private key behind one receive address, of the wallet's
+    /// address type, as lower-case hex for the explicit hardware-compatible
+    /// Export Key workflow.
     pub fn backup_receive_private_key_hex(
         &self,
         address_index: u16,
@@ -242,14 +259,7 @@ impl HotWallet {
             }
             return Ok(Zeroizing::new(hex_string(raw_key)));
         }
-        let derived_account;
-        let account = if let Some(account) = self.account_key() {
-            account
-        } else {
-            derived_account = bip32::derive_account_key(self.seed_bytes()?)?;
-            &derived_account
-        };
-        let mut child = bip32::derive_address_key(account, u32::from(address_index))?;
+        let mut child = self.receive_child(u32::from(address_index))?;
         let mut key = *child.private_key_bytes();
         child.zeroize();
         let text = hex_string(&key);
@@ -257,8 +267,21 @@ impl HotWallet {
         Ok(Zeroizing::new(text))
     }
 
-    /// Export the public account (KPUB) used by Companion's watch-only runtime.
+    fn receive_child(&self, index: u32) -> Result<bip32::ExtendedPrivKey, HotWalletError> {
+        if self.address_scheme.is_hidden_key() {
+            return self.hidden_key_child(false, index);
+        }
+        self.with_account_key(|account| Ok(bip32::derive_address_key(account, index)?))
+    }
+
+    /// Export the watch key Companion watches this wallet from: `kpub1:` text
+    /// for a standard wallet, `hkpub1:` text for a hidden-key one. A
+    /// hidden-key watch key reveals every key the wallet's addresses hide, so
+    /// callers show it only behind a warning.
     pub fn export_kpub(&self) -> Result<String, HotWalletError> {
+        if self.address_scheme.is_hidden_key() {
+            return self.export_hidden_key_kpub();
+        }
         let mut output = [0u8; offline_signer::derivation::xpub::KPUB_MAX_LEN];
         let len = if let Some(account) = self.account_key() {
             offline_signer::derivation::xpub::serialize_account_kpub(
@@ -274,6 +297,38 @@ impl HotWallet {
             .to_owned();
         output.zeroize();
         Ok(text)
+    }
+
+    fn export_hidden_key_kpub(&self) -> Result<String, HotWalletError> {
+        let mut payload = [0u8; offline_signer::derivation::xpub::XPUB_PAYLOAD_LEN];
+        let seed = self.seed_bytes()?;
+        offline_signer::derivation::xpub::derive_kip22_raw_kpub_payload(seed, &mut payload)?;
+        let mut output = [0u8; WATCH_KEY_TEXT_MAX_LEN];
+        let len = encode_watch_key_text(AddressScheme::HiddenKey, &payload, &mut output)
+            .ok_or(HotWalletError::InvalidKpubEncoding);
+        payload.zeroize();
+        let text = core::str::from_utf8(&output[..len?])
+            .map_err(|_| HotWalletError::InvalidKpubEncoding)?
+            .to_owned();
+        output.zeroize();
+        Ok(text)
+    }
+
+    /// The kind of address this wallet receives at.
+    #[must_use]
+    pub const fn address_scheme(&self) -> AddressScheme {
+        self.address_scheme
+    }
+
+    /// Choose the kind of address this wallet receives at. Only a recovery
+    /// phrase reaches the hidden-key account, so a raw-key or account-key
+    /// wallet stays standard.
+    pub fn set_address_scheme(&mut self, scheme: AddressScheme) -> Result<(), HotWalletError> {
+        if scheme.is_hidden_key() && self.wallet_kind() != WalletKind::Mnemonic {
+            return Err(HotWalletError::UnsupportedForWalletType);
+        }
+        self.address_scheme = scheme;
+        Ok(())
     }
 }
 

@@ -410,6 +410,8 @@ run_fuzz_targets() {
     require_command cargo || return
     require_command python3 || return
     ensure_fuzz_toolchain || return
+    # cargo-fuzz has no --locked; check the committed graph before it builds.
+    run_cargo_metadata_check "${ROOT_DIR}/qa/fuzz" "Cargo.toml" || return $?
     local -a targets=()
     if [[ -n "$FUZZ_TARGET" ]]; then
         targets=("$FUZZ_TARGET")

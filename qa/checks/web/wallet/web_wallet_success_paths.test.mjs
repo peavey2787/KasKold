@@ -26,6 +26,8 @@ try {
   walletState.usedReceiveIndices = new Set();
   walletState.usedChangeIndices = new Set();
   walletState.standardChangeReservations = new Map();
+  walletState.spentAddresses = new Set();
+  walletState.exposureChecks = new Map();
   walletState.historyEntries = [];
   walletState.addressHistoryEnabled = false;
   networkState.network = 'mainnet';

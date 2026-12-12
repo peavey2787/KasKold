@@ -41,7 +41,6 @@ pub(crate) struct TopupRequest<'a> {
     pub redeem_script_hex: &'a str,
     pub covenant_id_hex: &'a str,
     pub thread_utxo_json: &'a str,
-    pub fee: u64,
     #[cfg(target_arch = "wasm32")]
     pub utxo_indices_csv: &'a str,
     #[cfg(target_arch = "wasm32")]
@@ -64,13 +63,12 @@ pub(crate) async fn build_topup(request: TopupRequest<'_>) -> Result<PreparedTop
         let selected =
             fetch_selected_wallet_utxos(request.websocket_url, &wallet, request.utxo_indices_csv)
                 .await?;
-        build_topup_core(material, selected, request.fee)
+        build_topup_core(material, &wallet, selected)
     }
     #[cfg(not(target_arch = "wasm32"))]
     {
         let _wallet = wallet;
         let _material = material;
-        let _fee = request.fee;
         Err("Wallet UTXO lookup requires a wasm32 browser target".to_string())
     }
 }
@@ -85,7 +83,7 @@ async fn fetch_selected_wallet_utxos(
     {
         let mut utxos = network::queries::utxos::fetch_all(websocket_url, wallet).await?;
         crate::transaction_builder::selection::sort_for_display(&mut utxos);
-        select_wallet_utxos(&utxos, indices_csv)
+        select_wallet_utxos(wallet, &utxos, indices_csv)
     }
     #[cfg(not(target_arch = "wasm32"))]
     {

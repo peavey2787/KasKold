@@ -4,7 +4,11 @@
 
 use serde::Deserialize;
 
+#[cfg(any(test, target_arch = "wasm32"))]
+use crate::account::bip32::WalletData;
 use crate::account::utxo::UtxoEntry;
+#[cfg(any(test, target_arch = "wasm32"))]
+use kaspa_portal::transaction::builder::planning::wallet_coins::with_address_siblings;
 
 #[derive(Deserialize)]
 struct ThreadUtxoJson {
@@ -52,8 +56,11 @@ pub(crate) fn parse_thread_utxo(value: &str) -> Result<UtxoEntry, String> {
         .into_entry()
 }
 
+/// The wallet coins at `indices_csv`, plus every other coin at a hidden-key
+/// address they spend from: the first spend reveals that address's key.
 #[cfg(any(test, target_arch = "wasm32"))]
 pub(crate) fn select_wallet_utxos(
+    wallet: &WalletData,
     utxos: &[UtxoEntry],
     indices_csv: &str,
 ) -> Result<Vec<UtxoEntry>, String> {
@@ -70,7 +77,7 @@ pub(crate) fn select_wallet_utxos(
     if indices.is_empty() {
         return Err("Select at least one wallet UTXO to fold into the thread".to_string());
     }
-    indices
+    let chosen = indices
         .into_iter()
         .map(|index| {
             utxos.get(index).cloned().ok_or(format!(
@@ -78,7 +85,8 @@ pub(crate) fn select_wallet_utxos(
                 utxos.len()
             ))
         })
-        .collect()
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(with_address_siblings(wallet, chosen, utxos))
 }
 
 #[cfg(test)]

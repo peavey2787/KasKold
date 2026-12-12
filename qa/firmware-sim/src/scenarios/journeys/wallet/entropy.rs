@@ -62,6 +62,7 @@ fn make_a_wallet_with_dice_and_touch() {
     device.tap("No Passphrase");
     let words = walk::write_down_words(&device, 12);
     device.tap("I BACKED UP MY WORDS");
+    walk::choose_new_addresses(&device, walk::STANDARD_ADDRESSES);
     walk::protect_with_pin(&device, PIN);
     note("words", &words.join(" "));
 }
@@ -87,6 +88,7 @@ fn make_a_wallet_with_a_passphrase() {
     walk::press_full_ok(&device);
     let words = walk::write_down_words(&device, 12);
     device.tap("I BACKED UP MY WORDS");
+    walk::choose_new_addresses(&device, walk::STANDARD_ADDRESSES);
     walk::protect_with_pin(&device, PIN);
     note("words", &words.join(" "));
 }

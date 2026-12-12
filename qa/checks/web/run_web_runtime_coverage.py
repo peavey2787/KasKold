@@ -37,6 +37,7 @@ TEST_COMMANDS = (
     ("device_frames", ["node", "--test", "qa/checks/web/transactions/web_device_frame_scanning.test.mjs"]),
     ("valid_boundary", ["node", "--test", "qa/checks/web/runtime/web_runtime_valid_boundary.test.mjs"]),
     ("kpub_deep", ["node", "--test", "qa/checks/web/wallet/web_kpub_manager_deep_paths.test.mjs"]),
+    ("hidden_key_wallets", ["node", "--test", "qa/checks/web/wallet/web_hidden_key_wallets.test.mjs"]),
     ("scanning_deep", ["node", "--test", "qa/checks/web/transactions/web_scanning_deep_paths.test.mjs"]),
     ("transaction_deep", ["node", "--test", "qa/checks/web/transactions/web_transaction_deep_paths.test.mjs"]),
     ("transaction_ui_deep", ["node", "--test", "qa/checks/web/transactions/web_transaction_ui_deep_paths.test.mjs"]),

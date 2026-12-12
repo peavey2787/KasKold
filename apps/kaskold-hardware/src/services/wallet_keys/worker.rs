@@ -6,6 +6,7 @@
 //! production watchdog. Cross-core secret material is zeroized on every exit.
 
 use kaskold_hardware_core::runtime::worker::{CrossCoreMailbox, ReserveError};
+use shared_signer::address_scheme::AddressScheme;
 
 use crate::wallet::seed_manager::SeedSlot;
 
@@ -19,7 +20,9 @@ pub(crate) enum WorkerResultKind {
 enum KpubSource {
     AccountKpubSeed([u8; 64]),
     MultisigKpubSeed([u8; 64]),
+    HiddenKeyKpubSeed([u8; 64]),
     AddressSeed([u8; 64]),
+    HiddenKeyAddressSeed([u8; 64]),
     AccountKpub { raw: [u8; 65], parent_fingerprint: [u8; 4] },
     AddressAccount([u8; 65]),
     AddressRawKey([u8; 32]),
@@ -33,9 +36,11 @@ struct KpubJob {
 impl Drop for KpubJob {
     fn drop(&mut self) {
         match &mut self.source {
-            KpubSource::AccountKpubSeed(seed) | KpubSource::MultisigKpubSeed(seed) | KpubSource::AddressSeed(seed) => {
-                shared_signer::bytes::zeroize_bytes(seed)
-            }
+            KpubSource::AccountKpubSeed(seed)
+            | KpubSource::MultisigKpubSeed(seed)
+            | KpubSource::HiddenKeyKpubSeed(seed)
+            | KpubSource::AddressSeed(seed)
+            | KpubSource::HiddenKeyAddressSeed(seed) => shared_signer::bytes::zeroize_bytes(seed),
             KpubSource::AccountKpub { raw, parent_fingerprint } => {
                 shared_signer::bytes::zeroize_bytes(raw);
                 shared_signer::bytes::zeroize_bytes(parent_fingerprint);
@@ -113,16 +118,27 @@ pub(crate) fn is_idle() -> bool {
     MAILBOX.is_idle()
 }
 
-pub(crate) fn submit_seed(seed: &mut offline_signer::derivation::bip39::Seed) -> Result<u8, &'static str> {
-    submit_seed_job(seed, KpubSource::AccountKpubSeed, 90)
+/// Submit the watch key of `scheme`'s account: the BIP44 kpub, or the KIP-22
+/// kpub of a hidden-key wallet.
+pub(crate) fn submit_seed(
+    seed: &mut offline_signer::derivation::bip39::Seed,
+    scheme: AddressScheme,
+) -> Result<u8, &'static str> {
+    let wrap = if scheme.is_hidden_key() { KpubSource::HiddenKeyKpubSeed } else { KpubSource::AccountKpubSeed };
+    submit_seed_job(seed, wrap, 90)
 }
 
 pub(crate) fn submit_multisig_seed(seed: &mut offline_signer::derivation::bip39::Seed) -> Result<u8, &'static str> {
     submit_seed_job(seed, KpubSource::MultisigKpubSeed, 90)
 }
 
-pub(crate) fn submit_address_seed(seed: &mut offline_signer::derivation::bip39::Seed) -> Result<u8, &'static str> {
-    submit_seed_job(seed, KpubSource::AddressSeed, 86)
+/// Submit the address cache of `scheme`'s account.
+pub(crate) fn submit_address_seed(
+    seed: &mut offline_signer::derivation::bip39::Seed,
+    scheme: AddressScheme,
+) -> Result<u8, &'static str> {
+    let wrap = if scheme.is_hidden_key() { KpubSource::HiddenKeyAddressSeed } else { KpubSource::AddressSeed };
+    submit_seed_job(seed, wrap, 86)
 }
 
 fn submit_seed_job(
@@ -259,8 +275,9 @@ fn empty_result(generation: u8, kind: WorkerResultKind) -> KpubWorkerResult {
 fn process(job: KpubJob) -> KpubWorkerResult {
     let generation = job.generation;
     match &job.source {
-        KpubSource::AccountKpubSeed(seed) => process_kpub_seed(generation, seed, false),
-        KpubSource::MultisigKpubSeed(seed) => process_kpub_seed(generation, seed, true),
+        KpubSource::AccountKpubSeed(seed) => process_kpub_seed(generation, seed, SeedKpub::Account),
+        KpubSource::MultisigKpubSeed(seed) => process_kpub_seed(generation, seed, SeedKpub::Multisig),
+        KpubSource::HiddenKeyKpubSeed(seed) => process_kpub_seed(generation, seed, SeedKpub::HiddenKey),
         KpubSource::AccountKpub { raw, parent_fingerprint } => {
             let mut out = empty_result(generation, WorkerResultKind::AccountKpub);
             MAILBOX.set_progress(98);
@@ -279,12 +296,10 @@ fn process(job: KpubJob) -> KpubWorkerResult {
             out
         }
         KpubSource::AddressSeed(seed) => {
-            let mut out = empty_result(generation, WorkerResultKind::AddressCache);
-            match offline_signer::derivation::bip32::derive_account_key(seed) {
-                Ok(account) => fill_address_cache(&account, &mut out),
-                Err(_) => out.error = Some("Account key derivation failed"),
-            }
-            out
+            process_address_seed(generation, offline_signer::derivation::bip32::derive_account_key(seed))
+        }
+        KpubSource::HiddenKeyAddressSeed(seed) => {
+            process_address_seed(generation, offline_signer::derivation::kip22::derive_account_key(seed, 0))
         }
         KpubSource::AddressAccount(raw) => {
             let mut out = empty_result(generation, WorkerResultKind::AddressCache);
@@ -310,21 +325,50 @@ fn process(job: KpubJob) -> KpubWorkerResult {
     }
 }
 
-fn process_kpub_seed(generation: u8, seed: &[u8; 64], multisig: bool) -> KpubWorkerResult {
-    let kind = if multisig { WorkerResultKind::MultisigKpub } else { WorkerResultKind::AccountKpub };
+/// The account a seed's watch key comes from.
+#[derive(Clone, Copy)]
+enum SeedKpub {
+    Account,
+    Multisig,
+    HiddenKey,
+}
+
+fn process_kpub_seed(generation: u8, seed: &[u8; 64], account: SeedKpub) -> KpubWorkerResult {
+    use offline_signer::derivation::xpub;
+    let kind = if matches!(account, SeedKpub::Multisig) {
+        WorkerResultKind::MultisigKpub
+    } else {
+        WorkerResultKind::AccountKpub
+    };
     let mut out = empty_result(generation, kind);
     MAILBOX.set_progress(92);
-    let result = if multisig {
-        offline_signer::derivation::xpub::derive_and_serialize_multisig_kpub(seed, &mut out.encoded)
-    } else {
-        offline_signer::derivation::xpub::derive_and_serialize_kpub(seed, &mut out.encoded)
+    let (result, failure) = match account {
+        SeedKpub::Account => (xpub::derive_and_serialize_kpub(seed, &mut out.encoded), "kpub derivation failed"),
+        SeedKpub::Multisig => {
+            (xpub::derive_and_serialize_multisig_kpub(seed, &mut out.encoded), "45' kpub derivation failed")
+        }
+        SeedKpub::HiddenKey => {
+            (xpub::derive_and_serialize_kip22_kpub(seed, &mut out.encoded), "Hidden-key kpub derivation failed")
+        }
     };
     match result {
         Ok(length) => {
             out.length = length;
             MAILBOX.set_progress(100);
         }
-        Err(_) => out.error = Some(if multisig { "45' kpub derivation failed" } else { "kpub derivation failed" }),
+        Err(_) => out.error = Some(failure),
+    }
+    out
+}
+
+fn process_address_seed(
+    generation: u8,
+    account: Result<offline_signer::derivation::bip32::ExtendedPrivKey, offline_signer::derivation::bip32::Bip32Error>,
+) -> KpubWorkerResult {
+    let mut out = empty_result(generation, WorkerResultKind::AddressCache);
+    match account {
+        Ok(account) => fill_address_cache(&account, &mut out),
+        Err(_) => out.error = Some("Account key derivation failed"),
     }
     out
 }

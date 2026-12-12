@@ -107,9 +107,10 @@ def _mobile_test_entrypoints() -> set[str]:
     found: set[str] = set()
     for path in (ROOT / "apps/kaskold-companion-ios/Tests").rglob("*.swift"):
         found.add(_relative(path))
-    android_app = ROOT / "apps/kaskold-companion-android/app/src"
-    for branch in ("test", "androidTest"):
-        found.update(_relative(path) for path in (android_app / branch).rglob("*.kt"))
+    for app in ("kaskold-companion-android", "kaskold-vault-android"):
+        sources = ROOT / "apps" / app / "app/src"
+        for branch in ("test", "androidTest"):
+            found.update(_relative(path) for path in (sources / branch).rglob("*.kt"))
     found.update(
         _relative(path) for path in (ROOT / "apps/kaskold-companion-android/portable-tests").rglob("*.kt")
     )

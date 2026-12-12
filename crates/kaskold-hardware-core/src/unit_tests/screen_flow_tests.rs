@@ -149,6 +149,19 @@ fn a_restored_stego_wallet_with_a_hint_moves_on_to_being_named() {
 }
 
 #[test]
+fn the_address_type_question_sits_between_recovery_and_storage() {
+    for next in [
+        StorageRecoveryAcknowledgement,
+        WalletNameEntry { purpose: 3 },
+        StorageFinalizeChoice,
+        StorageProtectionChoice,
+    ] {
+        assert!(transition_allowed(AddressTypeChoice, next), "{next:?}");
+    }
+    assert!(!transition_allowed(AddressTypeChoice, MainMenu));
+}
+
+#[test]
 fn onboarding_can_only_leave_into_the_main_menu() {
     let reached = reachable_from(StorageModeChoice);
     let escaped: Vec<_> = reached

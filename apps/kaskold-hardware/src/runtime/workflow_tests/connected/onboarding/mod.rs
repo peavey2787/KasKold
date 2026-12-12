@@ -175,6 +175,24 @@ fn welcome_restore_back(ctx: &mut OnboardingContext<'_, '_, '_>) -> bool {
     true
 }
 
+/// Tap Hidden Key or Standard on the Address Type screen, which hands over
+/// to `next`.
+pub(super) fn choose_address_type(ctx: &mut OnboardingContext<'_, '_, '_>, hidden_key: bool, next: AppState) -> bool {
+    let y = if hidden_key { 59 } else { 142 };
+    crate::runtime::interactions::persistence::workflow_handle_address_type_choice(
+        TouchInput::new(160, y, false),
+        ctx.ad,
+        ctx.display,
+        ctx.delay,
+    ) == Some(true)
+        && ctx.ad.navigation.app.state == next
+}
+
+/// Whether the active wallet uses hidden-key (KIP-22) addresses.
+pub(super) fn active_wallet_is_hidden_key(ad: &AppData) -> bool {
+    ad.wallet.seeds.seed_mgr.active_address_scheme().is_hidden_key()
+}
+
 fn finish_session_only(ctx: &mut OnboardingContext<'_, '_, '_>) -> bool {
     if ctx.ad.navigation.app.state != AppState::StorageFinalizeChoice {
         return false;
@@ -182,6 +200,8 @@ fn finish_session_only(ctx: &mut OnboardingContext<'_, '_, '_>) -> bool {
     if crate::runtime::interactions::persistence::workflow_handle_finalize_choice(
         TouchInput::new(160, 142, false),
         ctx.ad,
+        ctx.display,
+        ctx.delay,
     ) != Some(true)
         || !super::root::home_ok(ctx.ad)
     {

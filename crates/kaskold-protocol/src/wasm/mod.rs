@@ -65,6 +65,7 @@ pub fn kaskold_protocol_decode_account(
 #[wasm_bindgen]
 pub fn kaskold_protocol_create_privacy_pairing_request(
     nonce_hex: &str,
+    address_format: &str,
     receive_start: u32,
     receive_count: u8,
     change_start: u32,
@@ -72,6 +73,7 @@ pub fn kaskold_protocol_create_privacy_pairing_request(
 ) -> Result<String, JsValue> {
     create_privacy_pairing_request_hex(
         nonce_hex,
+        address_format,
         receive_start,
         receive_count,
         change_start,

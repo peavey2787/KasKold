@@ -100,7 +100,8 @@ impl AppState {
             // variants are intercepted by the authoritative onboarding facade
             // before this generic group is consulted.
             StorageModeChoice | StorageSeedSourceChoice | AdvancedRestoreMenu | RestoreWord12Detected
-            | StorageRecoveryAcknowledgement | StorageFinalizeChoice | StorageProtectionChoice | StorageCredentialType
+            | StorageRecoveryAcknowledgement | AddressTypeChoice | StorageFinalizeChoice | StorageProtectionChoice
+            | StorageCredentialType
             | StoragePinEntry | StoragePinConfirm
             | StoragePasswordEntry | StoragePasswordConfirm | StorageUnlockPin | StorageUnlockPassword
             | StorageSdFailure => HandlerGroup::Persistence,

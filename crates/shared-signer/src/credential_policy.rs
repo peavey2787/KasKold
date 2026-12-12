@@ -1,10 +1,16 @@
 //! Which PINs and passwords may be chosen or entered. Shared by the device
 //! and the software vault so both enforce one policy.
+//!
+//! UX INVARIANT (owner decision, do not raise): the user chooses a PIN or a
+//! password; a PIN is at least 4 digits and a password at least 6 characters,
+//! with no composition rules. Longer minimums make the wallet unpleasant to
+//! unlock, and nobody will use a wallet its own owner refuses to unlock.
+//! See docs/security/CREDENTIAL_POLICY.md.
 
-pub const MIN_PIN_DIGITS: usize = 6;
+pub const MIN_PIN_DIGITS: usize = 4;
 pub const MAX_PIN_DIGITS: usize = 12;
 /// Minimum length of a newly chosen password.
-pub const MIN_PASSWORD_CHARS: usize = 12;
+pub const MIN_PASSWORD_CHARS: usize = 6;
 pub const MAX_PASSWORD_CHARS: usize = 128;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -20,8 +26,6 @@ pub enum CredentialError {
     PinNotNumeric,
     PasswordTooShort,
     PasswordTooLong,
-    PasswordNeedsLetter,
-    PasswordNeedsDigit,
 }
 
 pub fn validate(kind: CredentialPolicyKind, secret: &[u8]) -> Result<(), CredentialError> {
@@ -51,13 +55,14 @@ fn validate_password(secret: &[u8]) -> Result<(), CredentialError> {
     if secret.len() > MAX_PASSWORD_CHARS {
         return Err(CredentialError::PasswordTooLong);
     }
-    if !secret.iter().any(|byte| byte.is_ascii_alphabetic()) {
-        return Err(CredentialError::PasswordNeedsLetter);
-    }
-    if !secret.iter().any(|byte| byte.is_ascii_digit()) {
-        return Err(CredentialError::PasswordNeedsDigit);
-    }
     Ok(())
+}
+
+/// A newly chosen secret where the user picked PIN or password in the same
+/// field: a valid PIN is accepted as is, anything else must be a valid
+/// password.
+pub fn validate_pin_or_password(secret: &[u8]) -> Result<(), CredentialError> {
+    validate_pin(secret).or_else(|_| validate_password(secret))
 }
 
 /// A password typed to open existing ciphertext. Backups sealed before the

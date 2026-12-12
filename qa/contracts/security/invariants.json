@@ -882,6 +882,305 @@
       ]
     },
     {
+      "id": "saved-wallets-are-replaced-whole-and-confirmed-durable",
+      "description": "Every Vault replaces its saved wallets in one atomic step and reports a save only once it is durable, so a crash, a power loss, or a full disk never tears or silently drops them; the iOS file keeps complete data protection and the Web Vault asks the browser to exempt saved wallets from automatic storage clearing.",
+      "evidence": [
+        {
+          "path": "apps/kaskold-vault-android/app/src/main/java/com/kaskold/vault/security/AtomicPrivateFile.kt",
+          "contains": [
+            "output.fd.sync()",
+            "StandardCopyOption.ATOMIC_MOVE"
+          ]
+        },
+        {
+          "paths": [
+            "apps/kaskold-vault-android/app/src/main/java/com/kaskold/vault/security/VaultBlobStore.kt",
+            "apps/kaskold-vault-android/app/src/main/java/com/kaskold/vault/security/VaultWrappingKeyStore.kt"
+          ],
+          "contains": [
+            "AtomicPrivateFile("
+          ]
+        },
+        {
+          "path": "apps/kaskold-vault-ios/KasKoldVault/Infrastructure/Security/VaultBlobStore.swift",
+          "contains": [
+            "options: [.atomic, .completeFileProtection]"
+          ]
+        },
+        {
+          "path": "apps/kaskold-vault-web/web/js/vault_storage.js",
+          "contains": [
+            "durability: 'strict'",
+            "tx.oncomplete = () => resolve(",
+            "tx.onabort = () => reject(",
+            "storageManager.persist().catch("
+          ]
+        }
+      ],
+      "forbidden": [
+        {
+          "paths": [
+            "apps/kaskold-vault-android/app/src/main/java/com/kaskold/vault/security/VaultBlobStore.kt",
+            "apps/kaskold-vault-android/app/src/main/java/com/kaskold/vault/security/VaultWrappingKeyStore.kt"
+          ],
+          "terms": [
+            "openFileOutput"
+          ]
+        },
+        {
+          "path": "apps/kaskold-vault-ios/KasKoldVault/Infrastructure/Security/VaultBlobStore.swift",
+          "terms": [
+            "completeFileProtectionUnlessOpen"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vaults-refuse-contradicting-input-amounts",
+      "description": "A Kaspa signature commits only to the amount of the input it signs, so every Vault records the amount each signed request stated for each input and refuses a request that contradicts it; each software Vault starts every approval from its saved record and shows a signed response only once the updated record is saved, withdrawing it otherwise.",
+      "evidence": [
+        {
+          "path": "crates/vault-runtime/src/signing_session.rs",
+          "contains": [
+            "let request = self.take_pending_request()?;\n        self.admit_input_claims(request_transaction(&request))?;\n        let response = self.sign_approved_request(&request)?;"
+          ]
+        },
+        {
+          "path": "crates/hot-wallet/src/transaction_signing/input_claims.rs",
+          "contains": [
+            ".admit(&key, &parsed.transaction)"
+          ]
+        },
+        {
+          "path": "apps/kaskold-vault-web/web/js/workflows/vault_input_claims.js",
+          "contains": [
+            "await restoreSavedClaims(api);",
+            "await saveInputClaims(api('kaskold_vault_input_claims')());",
+            "api('kaskold_vault_reject')();"
+          ]
+        },
+        {
+          "path": "apps/kaskold-vault-web/web/js/vault_transaction_workflows.js",
+          "contains": [
+            "await approveRecordingInputClaims(api, nowUnix)"
+          ]
+        },
+        {
+          "path": "apps/kaskold-vault-android/app/src/main/java/com/kaskold/vault/security/InputClaimRecord.kt",
+          "contains": [
+            "keepingRecord(runtime) { file.readOrNull() }",
+            "keepingRecord(runtime) { file.write(runtime.inputClaims()) }",
+            "runtime.reject()"
+          ]
+        },
+        {
+          "path": "apps/kaskold-vault-android/app/src/main/java/com/kaskold/vault/runtime/VaultController.kt",
+          "contains": [
+            "inputClaims.approve(runtime)"
+          ]
+        },
+        {
+          "path": "apps/kaskold-vault-ios/KasKoldVault/Infrastructure/Security/InputClaimRecord.swift",
+          "contains": [
+            "try keepingRecord(runtime, { try read() })",
+            "try keepingRecord(runtime, { try save(runtime) })",
+            "options: [.atomic, .completeFileProtection]",
+            "runtime.reject()"
+          ]
+        },
+        {
+          "path": "apps/kaskold-vault-ios/KasKoldVault/Features/VaultViewModel.swift",
+          "contains": [
+            "try inputClaims.approve(runtime)"
+          ]
+        }
+      ],
+      "forbidden": [
+        {
+          "paths": [
+            "apps/kaskold-vault-android/app/src/main/java/com/kaskold/vault/runtime/VaultController.kt",
+            "apps/kaskold-vault-ios/KasKoldVault/Features/VaultViewModel.swift"
+          ],
+          "terms": [
+            "runtime.approve()"
+          ]
+        },
+        {
+          "path": "apps/kaskold-vault-web/web/js/vault_transaction_workflows.js",
+          "terms": [
+            "kaskold_vault_approve"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "erasing-saved-wallets-needs-a-second-confirmation",
+      "description": "Erasing saved wallets cannot be undone and loses every wallet without a separate recovery backup, so every Vault asks for a second, explicit confirmation that says so before it erases them.",
+      "evidence": [
+        {
+          "path": "apps/kaskold-vault-android/app/src/main/java/com/kaskold/vault/WorkflowScreens.kt",
+          "contains": [
+            "OutlinedButton(onClick = { confirmingErase = true }",
+            "EraseSavedWalletsDialog(",
+            "TextButton(onClick = onErase) { Text(\"Erase All Saved Wallets\") }",
+            "Wallets without a separate recovery backup cannot be restored."
+          ]
+        },
+        {
+          "path": "apps/kaskold-vault-ios/KasKoldVault/Features/VaultHomeView.swift",
+          "contains": [
+            "Button(\"Delete Saved Wallets\", role: .destructive) { confirmingErase = true }",
+            ".confirmationDialog(\"Erase all saved wallets?\", isPresented: $confirmingErase",
+            "Button(\"Erase All Saved Wallets\", role: .destructive) { model.deleteWallet() }",
+            "Wallets without a separate recovery backup cannot be restored."
+          ]
+        },
+        {
+          "path": "apps/kaskold-vault-web/web/index.html",
+          "contains": [
+            "id=\"setting-storage-delete-confirmation\" class=\"stack hidden\"",
+            "Wallets without a separate recovery backup cannot be restored.",
+            "Confirm that you have a valid recovery backup before continuing."
+          ]
+        },
+        {
+          "path": "apps/kaskold-vault-web/web/js/vault_settings.js",
+          "contains": [
+            "$('setting-storage-delete').onclick = () => confirmation.classList.remove('hidden');"
+          ]
+        }
+      ],
+      "forbidden": [
+        {
+          "path": "apps/kaskold-vault-android/app/src/main/java/com/kaskold/vault/WorkflowScreens.kt",
+          "terms": [
+            "OutlinedButton(onClick = onDelete"
+          ]
+        },
+        {
+          "path": "apps/kaskold-vault-ios/KasKoldVault/Features/VaultHomeView.swift",
+          "terms": [
+            "{ model.deleteWallet() }.buttonStyle"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "restored-recovery-words-ask-their-address-type",
+      "description": "Recovery words carry no address type, and the same words hold different coins under each type, so every Vault and the KasKold device ask which type restored words used, including words read from a recovery-material file, a SeedQR or a hidden-image backup; a wallet backup keeps its own type. On the device, words decoded outside a restore, such as a SeedQR scanned from Home or a seed backup opened from Wallet > Recovery, start the same Add Wallet restore, so no import stores words before the type is chosen. Each app compares the labels its own runtime reports, so the question cannot silently stop appearing.",
+      "evidence": [
+        {
+          "path": "crates/vault-runtime/src/native_ffi/workflows.rs",
+          "contains": [
+            "WalletKind::Mnemonic => \"mnemonic\","
+          ]
+        },
+        {
+          "path": "crates/vault-runtime/src/wallet_tools.rs",
+          "contains": [
+            "AddressScheme::HiddenKey => \"hiddenKey\","
+          ]
+        },
+        {
+          "path": "apps/kaskold-vault-android/app/src/main/java/com/kaskold/vault/runtime/VaultController.kt",
+          "contains": [
+            "const val HIDDEN_KEY_ADDRESS_TYPE = \"hiddenKey\"",
+            "const val MNEMONIC_KIND = \"mnemonic\"",
+            "setOf(NativeFileWorkflow.RecoveryMaterial, NativeFileWorkflow.StegoBackup)",
+            "if (workflow in RESTORES_RECOVERY_WORDS) addressTypeThen(next) else next",
+            "if (activeWallet().kind == MNEMONIC_KIND) VaultScreenState.AddressType(next) else next"
+          ]
+        },
+        {
+          "path": "apps/kaskold-vault-ios/KasKoldVault/Features/VaultViewModel.swift",
+          "contains": [
+            "static let mnemonicKind = \"mnemonic\"",
+            "static let hiddenKeyAddressType = \"hiddenKey\"",
+            "return .addressType(destination)"
+          ]
+        },
+        {
+          "path": "apps/kaskold-vault-ios/KasKoldVault/Features/VaultViewModel+Workflows.swift",
+          "contains": [
+            "try activeWallet().kind == NativeWalletSummary.mnemonicKind ? .addressType(next) : next",
+            "return try addressTypeThen(.walletMenu)"
+          ]
+        },
+        {
+          "path": "apps/kaskold-vault-web/src/workflows.rs",
+          "contains": [
+            "vault_runtime::WalletKind::Mnemonic => \"Mnemonic\","
+          ]
+        },
+        {
+          "path": "apps/kaskold-vault-web/web/js/vault_onboarding.js",
+          "contains": [
+            "if (active?.kind !== 'Mnemonic') return next();"
+          ]
+        },
+        {
+          "path": "apps/kaskold-vault-web/web/js/vault_wallet_workflows.js",
+          "contains": [
+            "chooseRestoredAddressType(() => { renderHome(); status('Recovery words restored and selected.'); });",
+            "chooseRestoredAddressType(() => { renderHome(); status('Steganographic backup authenticated, restored, and selected.'); });"
+          ]
+        },
+        {
+          "path": "apps/kaskold-hardware/src/runtime/navigation/mod.rs",
+          "contains": [
+            "pub(crate) fn adopt_imported_words(ad: &mut AppData) -> bool {",
+            "if !ad.wallet.seeds.reserve_pending_add_wallet(true) {"
+          ]
+        },
+        {
+          "path": "apps/kaskold-hardware/src/runtime/interactions/camera_loop/dispatch/seed.rs",
+          "contains": [
+            "if !crate::runtime::navigation::adopt_imported_words(ad) {"
+          ]
+        },
+        {
+          "path": "apps/kaskold-hardware/src/runtime/interactions/sd/backup/import.rs",
+          "contains": [
+            "if !crate::runtime::navigation::adopt_imported_words(ad) {"
+          ]
+        },
+        {
+          "path": "apps/kaskold-hardware/src/runtime/interactions/stego/import_decrypt.rs",
+          "contains": [
+            "if !crate::runtime::navigation::adopt_imported_words(ad) {"
+          ]
+        },
+        {
+          "path": "apps/kaskold-hardware/src/runtime/interactions/persistence/onboarding/address_type.rs",
+          "contains": [
+            "ad.wallet.seeds.pending_add_wallet_is_restore() || super::finalize::staged_onboarding_mnemonic(ad)"
+          ]
+        }
+      ],
+      "forbidden": [
+        {
+          "paths": [
+            "apps/kaskold-vault-android/app/src/main/java/com/kaskold/vault/runtime/VaultController.kt",
+            "apps/kaskold-vault-ios/KasKoldVault/Features/VaultViewModel+Workflows.swift"
+          ],
+          "terms": [
+            "\"Mnemonic\""
+          ]
+        },
+        {
+          "paths": [
+            "apps/kaskold-hardware/src/runtime/interactions/camera_loop/dispatch/seed.rs",
+            "apps/kaskold-hardware/src/runtime/interactions/sd/backup/import.rs",
+            "apps/kaskold-hardware/src/runtime/interactions/stego/import_decrypt.rs",
+            "apps/kaskold-hardware/src/runtime/interactions/stego/import_finish.rs"
+          ],
+          "terms": [
+            "seed_mgr.store("
+          ]
+        }
+      ]
+    },
+    {
       "id": "irreversible-security-policy-has-no-undo-api",
       "description": "Duress and signing-time policy, once set, have no disable or change call anywhere in firmware.",
       "forbidden": [

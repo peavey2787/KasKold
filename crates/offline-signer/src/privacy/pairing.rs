@@ -2,14 +2,19 @@
 //!
 //! The request/response wire format lives in `shared-signer::pairing`; this
 //! module owns the private BIP32 derivation needed by both M5 and software Vaults.
+//! The caller passes the account of its wallet's own address scheme, and a
+//! request for the other scheme is refused, so one wallet never hands out
+//! keys for addresses it does not use.
 
 use alloc::vec::Vec;
+use shared_signer::address_scheme::AddressScheme;
 
 use crate::derivation::bip32::{self, ExtendedPrivKey};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum PrivacyPairingError {
     InvalidRequest,
+    SchemeMismatch,
     Derivation,
     Encoding,
 }
@@ -19,23 +24,34 @@ impl PrivacyPairingError {
     pub const fn message(self) -> &'static str {
         match self {
             Self::InvalidRequest => "invalid pairing request",
+            Self::SchemeMismatch => "pairing request is for the other address type",
             Self::Derivation => "pairing derivation failed",
             Self::Encoding => "pairing response encoding failed",
         }
     }
 }
 
-pub fn respond(account: &ExtendedPrivKey, input: &[u8]) -> Result<Vec<u8>, PrivacyPairingError> {
-    respond_with_progress(account, input, |_, _| {})
+pub fn respond(
+    account: &ExtendedPrivKey,
+    scheme: AddressScheme,
+    input: &[u8],
+) -> Result<Vec<u8>, PrivacyPairingError> {
+    respond_with_progress(account, scheme, input, |_, _| {})
 }
 
+/// The response to `input` from `account`, the account of a wallet whose
+/// addresses use `scheme`.
 pub fn respond_with_progress(
     account: &ExtendedPrivKey,
+    scheme: AddressScheme,
     input: &[u8],
     mut progress: impl FnMut(usize, usize),
 ) -> Result<Vec<u8>, PrivacyPairingError> {
     let request = shared_signer::pairing::parse_request(input)
         .map_err(|_| PrivacyPairingError::InvalidRequest)?;
+    if request.scheme != scheme {
+        return Err(PrivacyPairingError::SchemeMismatch);
+    }
     let response_len = request.response_len();
     let mut output = Vec::new();
     output

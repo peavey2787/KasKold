@@ -23,6 +23,17 @@ impl<'a> BootDisplay<'a> {
         );
     }
 
+    /// A hidden-key wallet's watch key waits behind this warning: it reveals
+    /// the key behind every address, so pairing is offered first.
+    pub fn draw_hidden_key_watch_warning(&mut self) {
+        self.draw_two_button_popup(
+            "HIDDEN-KEY WALLET",
+            &["Its watch key reveals the key", "behind every address. Pair from", "Companion, then Scan its QR."],
+            "Pair Instead",
+            "Show Anyway",
+        );
+    }
+
     pub fn draw_kpub_scanned_popup(&mut self) {
         self.draw_two_button_popup(
             "KPUB SCANNED",

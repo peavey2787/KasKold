@@ -82,7 +82,15 @@ fn privacy_tools_answer_with_the_active_wallets_keys() {
     runtime.restore_wallet(MNEMONIC, "").unwrap();
     let wallet = hot_wallet::HotWallet::restore(MNEMONIC, "").unwrap();
 
-    let request = kaskold_protocol::create_privacy_pairing_request([0x5a; 16], 0, 2, 0, 1).unwrap();
+    let request = kaskold_protocol::create_privacy_pairing_request(
+        [0x5a; 16],
+        kaskold_protocol::AddressFormat::Standard,
+        0,
+        2,
+        0,
+        1,
+    )
+    .unwrap();
     let response = runtime.privacy_pairing_response(&request.payload).unwrap();
     let batch = kaskold_protocol::accept_privacy_pairing_response(
         &request,

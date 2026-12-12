@@ -11,6 +11,7 @@ import { showScreen } from '../../../../app/navigation.js';
 import { resolveNodeUrl } from '../../../../core/node/resolver.js';
 import { toast } from '../../../../core/ui/toast.js';
 import { fetchCoinControlUtxos } from '../../../wallet/core/coin_control_utxos.js';
+import { isHiddenKeyWallet } from '../../../wallet/core/paired_wallet.js';
 // KasKold Companion Web — features/transactions/send/compose/send_form
 import { byId, elementById, inputById } from '../../../../core/dom.js';
 
@@ -295,7 +296,11 @@ export function toggleSendUtxos() {
             : `0 manually selected / ${networkState.cachedUtxos.length} available · automatic selection will be used`;
         renderUtxoSelector(
             byId('send-utxo-list'), networkState.cachedUtxos, transactionState.selectedUtxoIds,
-            { limit: transactionState.utxoSelectionLimit, sort: transactionState.utxoSort },
+            {
+                limit: transactionState.utxoSelectionLimit,
+                sort: transactionState.utxoSort,
+                wholeAddresses: isHiddenKeyWallet(walletSession.current()),
+            },
             ids => { transactionState.selectedUtxoIds = ids; syncThreadDepositAmount(); refresh(); },
         );
     };

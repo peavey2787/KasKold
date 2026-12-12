@@ -6,14 +6,19 @@ import { visibleScreenName } from '../../../core/ui/screen_dom.js';
 import { showTokens } from '../../../features/assets/index.js';
 import { clearCustomNode, exitSettings, saveSettings, showSettings } from '../../../features/settings/screen.js';
 import {
+    cancelKasKoldPairing,
     closeKpubImport,
+    extendPairedWallet,
     openKpubImport,
     saveManagedKpub,
     showCurrentKpub,
+    scanKasKoldPairing,
     scanManagedKpub,
+    startKasKoldPairing,
     uploadManagedKpubImage,
     useKpubOnce,
 } from '../../../features/wallet/kpub_manager/index.js';
+import { togglePrivacyHelp } from '../../../features/wallet/privacy/indicator.js';
 import { clearHistory, handleConsolidate, handleConsolidateSelected, handleSendSelectedUtxos, showAddresses, showHistory, showUtxos } from '../../../features/wallet/tools.js';
 import { showPortfolio } from '../../../features/portfolio/index.js';
 // KasKold Companion Web — app/events/settings and wallet
@@ -32,6 +37,11 @@ export function bindWalletSettingsEvents() {
     bindClick('btn-kpub-manager-back-top', () => navigateBack());
     bindClick('btn-open-kpub-import', () => openKpubImport());
     bindClick('btn-close-kpub-import', () => closeKpubImport());
+    bindClick('btn-pair-kaskold', () => startKasKoldPairing());
+    bindClick('btn-extend-paired', () => extendPairedWallet());
+    bindClick('btn-scan-kaskold-pairing', () => scanKasKoldPairing());
+    bindClick('btn-cancel-kaskold-pairing', () => cancelKasKoldPairing());
+    bindClick('btn-privacy-help', () => togglePrivacyHelp());
     bindClick('btn-scan-managed-kpub', () => scanManagedKpub());
     const managedImageInput = byId('input-managed-kpub-image');
     bindClick('btn-upload-managed-kpub', () => managedImageInput?.click());

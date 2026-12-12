@@ -14,7 +14,6 @@ pub(crate) mod vault;
 pub(crate) use kaspa_portal::transaction::builder::{
     CovenantBuildRequest, CovenantEncoding, CovenantFundingPolicy,
 };
-pub(crate) use kaspa_portal::transaction::mass::CovenantFeeShape;
 
 /// How each family's manual deposit may differ from the amount asked for.
 /// A shipment escrow dispatches on its exact amount, so it is funded exactly

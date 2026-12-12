@@ -18,12 +18,25 @@ const HOME_TAP: (u16, u16) = (295, 15);
 const ADD_WALLET_ROW: (u16, u16) = (160, 70);
 const BACK_TAP: (u16, u16) = (20, 15);
 const FORMAT_HOLD: Duration = Duration::from_secs(5);
+pub(super) const STANDARD_ADDRESSES: &str = "Standard";
+pub(super) const HIDDEN_KEY_ADDRESSES: &str = "Hidden Key (Recommended)";
+pub(super) const RESTORED_STANDARD_ADDRESSES: &str = "Standard (kaspa:q...)";
+pub(super) const RESTORED_HIDDEN_KEY_ADDRESSES: &str = "Hidden Key (kaspa:p...)";
 
 /// Restores the wallet whose addresses `known` lists, behind its PIN.
 pub(super) fn restore_the_known_wallet() {
     let device = Device::boot();
     restore_words(&device, known::ABOUT_WORDS, "No Passphrase");
     save_with_pin(&device, known::PIN);
+}
+
+/// Restores the same words as a hidden-key (KIP-22) wallet, behind its PIN.
+pub(super) fn restore_the_known_hidden_key_wallet() {
+    let device = Device::boot();
+    restore_words(&device, known::ABOUT_WORDS, "No Passphrase");
+    name_wallet(&device);
+    choose_restored_addresses(&device, RESTORED_HIDDEN_KEY_ADDRESSES);
+    protect_with_pin(&device, known::PIN);
 }
 
 /// Erases the device through its own menus, from the unlock screen.
@@ -117,9 +130,27 @@ pub(super) fn name_wallet_as(device: &Device, name: &str) {
     press_full_ok(device);
 }
 
-/// Names the wallet and protects it with a new PIN.
+/// Answers Address Type after backed-up new words, which are recommended
+/// hidden keys.
+pub(super) fn choose_new_addresses(device: &Device, address_type: &str) {
+    device.expect_text("ADDRESS TYPE");
+    device.expect_text(HIDDEN_KEY_ADDRESSES);
+    device.tap(address_type);
+}
+
+/// Answers Address Type after a named restore, which asks the type the words
+/// already used by its address prefix and recommends neither.
+pub(super) fn choose_restored_addresses(device: &Device, address_type: &str) {
+    device.expect_text("ADDRESS TYPE");
+    device.expect_absent("Recommended");
+    device.tap(address_type);
+}
+
+/// Names a restored wallet, keeps standard addresses and protects it with a
+/// new PIN.
 pub(super) fn save_with_pin(device: &Device, pin: &str) {
     name_wallet(device);
+    choose_restored_addresses(device, RESTORED_STANDARD_ADDRESSES);
     protect_with_pin(device, pin);
 }
 

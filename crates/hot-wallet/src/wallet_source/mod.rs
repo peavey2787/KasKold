@@ -8,6 +8,7 @@ use offline_signer::{
     derivation::{bip32, bip39::Seed},
     transaction::model::MultisigStore,
 };
+use shared_signer::address_scheme::AddressScheme;
 use zeroize::{Zeroize, Zeroizing};
 
 use super::{HotWallet, HotWalletError, WalletKind};
@@ -43,6 +44,7 @@ impl HotWallet {
             raw_key: Some(Zeroizing::new(key)),
             recovery: None,
             multisig_store: MultisigStore::new(),
+            address_scheme: AddressScheme::Standard,
         })
     }
 
@@ -57,6 +59,7 @@ impl HotWallet {
             raw_key: None,
             recovery: None,
             multisig_store: MultisigStore::new(),
+            address_scheme: AddressScheme::Standard,
         })
     }
 
@@ -85,6 +88,19 @@ impl HotWallet {
 
     pub(crate) fn account_key(&self) -> Option<&bip32::ExtendedPrivKey> {
         self.account_key.as_ref()
+    }
+
+    /// Run `with` on this wallet's standard account key: the imported account,
+    /// or the one its recovery phrase derives, wiped as soon as `with` returns.
+    /// A raw private key has no account (`UnsupportedForWalletType`).
+    pub(crate) fn with_account_key<T>(
+        &self,
+        with: impl FnOnce(&bip32::ExtendedPrivKey) -> Result<T, HotWalletError>,
+    ) -> Result<T, HotWalletError> {
+        match self.account_key() {
+            Some(account) => with(account),
+            None => with(&bip32::derive_account_key(self.seed_bytes()?)?),
+        }
     }
 
     pub(crate) fn account_parent_fingerprint(&self) -> [u8; 4] {

@@ -94,6 +94,18 @@
       <button id="onboarding-passphrase-submit" class="primary">Continue</button><button data-back>Back</button>
     </section>
 
+    <section id="screen-address-type" class="card screen hidden" data-workflow-state="AddressTypeChoice">
+      <h2>Address Type</h2>
+      <p class="muted address-type-new">Hidden-key addresses keep each public key off the chain until you spend from that address. Write the type you choose down with your recovery words.</p>
+      <p class="muted address-type-restored hidden">Choose the type this wallet already used, because its coins are only at addresses of that type. Hidden-key addresses start with kaspa:p and standard ones with kaspa:q (kaspatest:p and kaspatest:q on testnet). Wallets from other apps, and KasKold wallets made before hidden keys, are standard.</p>
+      <div class="stack">
+        <button id="address-type-hidden" class="primary"><span class="address-type-new">Hidden Key (Recommended)</span><span class="address-type-restored hidden">Hidden Key (kaspa:p&hellip;)</span></button>
+        <button id="address-type-standard"><span class="address-type-new">Standard</span><span class="address-type-restored hidden">Standard (kaspa:q&hellip;)</span></button>
+        <button id="address-type-help">?</button>
+      </div>
+      <p id="address-type-explanation" class="muted hidden">A hidden-key address (kaspa:p&hellip;) commits only to a hash of a script that holds its key, so nobody sees the key until you first spend from that address. Every receive and change address of this wallet uses the type you choose, and all coins at one address are spent together. Companion watches a hidden-key wallet best from a batch of addresses it pairs for: its watch key reveals every hidden key. A standard address (kaspa:q&hellip;) shows its key as soon as coins arrive. The same words hold different coins under each type, so restore with the type you chose.</p>
+    </section>
+
     <section id="screen-storage-finalize" class="card screen hidden" data-workflow-state="StorageFinalizeChoice">
       <h2>Storage</h2>
       <div class="stack">
@@ -103,9 +115,9 @@
     </section>
 
     <section id="screen-storage-protection" class="card screen hidden" data-workflow-state="StorageProtectionChoice StorageCredentialType">
-      <h2>Wallet Password</h2>
-      <div class="stack"><button id="storage-use-password" class="primary">Use Password</button></div>
-      <p class="muted">Persistent Web Vault storage requires a password of at least 12 characters containing a letter and number. Legacy PIN-protected wallets remain unlockable for migration, but new PIN-only storage is disabled.</p>
+      <h2>PIN or Password</h2>
+      <div class="stack"><button id="storage-use-pin" class="primary">Use PIN</button><button id="storage-use-password">Use Password</button></div>
+      <p class="muted">PIN: at least 4 digits. Password: at least 6 characters.</p>
     </section>
 
 
@@ -168,14 +180,24 @@
 
     <section id="screen-connect" class="card screen hidden" data-workflow-state="ExportKpub ExportKpubPopup">
       <h2>Connect</h2>
-      <p class="muted">Scan this public account in KasKold Companion. It contains no private keys.</p>
-      <div id="kpub-qr" class="qr"></div>
-      <label>Public account (kpub)</label>
-      <div class="mono break selectable" id="home-kpub"></div>
-      <div class="stack">
-        <button id="copy-kpub">Copy kpub</button>
-        <button id="save-kpub">Save kpub</button>
-        <button data-back>Back</button>
+      <div id="connect-hidden-warning" class="hidden">
+        <p class="warning">This is a hidden-key wallet. Its watch key reveals the public key behind every one of its addresses, which takes away the privacy hidden keys give.</p>
+        <p class="muted">Instead, pair from Companion: it shows a pairing QR, you scan it here with Scan, and Companion watches only the addresses you pair.</p>
+        <div class="stack">
+          <button data-back class="primary">Pair from Companion Instead</button>
+          <button id="connect-show-anyway" class="danger">Show Watch Key Anyway</button>
+        </div>
+      </div>
+      <div id="connect-key-panel">
+        <p class="muted">Scan this public account in KasKold Companion. It contains no private keys.</p>
+        <div id="kpub-qr" class="qr"></div>
+        <label>Public account (kpub)</label>
+        <div class="mono break selectable" id="home-kpub"></div>
+        <div class="stack">
+          <button id="copy-kpub">Copy kpub</button>
+          <button id="save-kpub">Save kpub</button>
+          <button data-back>Back</button>
+        </div>
       </div>
     </section>
 
@@ -270,6 +292,7 @@
       <dl class="review">
         <div><dt>Wallet</dt><dd id="details-name"></dd></div>
         <div><dt>Source</dt><dd id="details-kind"></dd></div>
+        <div><dt>Addresses</dt><dd id="details-address-type"></dd></div>
         <div><dt>Fingerprint</dt><dd id="details-fingerprint"></dd></div>
       </dl>
       <label>Wallet name<input id="details-name-input" maxlength="64" autocomplete="off"></label>
@@ -295,7 +318,6 @@
         <button id="advanced-sign-message" data-workflow-action="wallet.advanced.sign_message">Sign Message</button>
         <button id="advanced-commit-secret" data-workflow-action="wallet.advanced.commit_secret">Commit Secret</button>
         <button id="advanced-decrypt-secret" data-workflow-action="wallet.advanced.decrypt_secret">Decrypt Secret</button>
-        <button id="advanced-kip22" data-workflow-action="wallet.advanced.kip22_address">Hidden Key Addr</button>
         <button id="advanced-kpub-file" data-workflow-action="wallet.advanced.kpub_sd">kpub to SD</button>
         <button data-back>Back</button>
       </div>
@@ -352,10 +374,9 @@
     <section id="screen-receive" class="card screen hidden" data-workflow-state="ShowAddress AddrIndexPicker">
       <h2>Receive</h2>
       <div class="row">
-        <label>Network<select id="receive-network"><option value="mainnet">Mainnet</option><option value="testnet">Testnet</option><option value="devnet">Devnet</option><option value="simnet">Simnet</option></select></label>
+        <label>Network<select id="receive-network"><option value="mainnet">Mainnet</option><option value="testnet-10">Testnet-10</option><option value="testnet-12">Testnet-12</option></select></label>
         <label>Chain<select id="receive-chain"><option value="0">Receive</option><option value="1">Change</option></select></label>
       </div>
-      <label>Format<select id="receive-format"><option value="standard">Standard</option><option value="kip22">Hidden key (KIP-22)</option></select></label>
       <label>Address index<input id="receive-index" inputmode="numeric" pattern="[0-9]*" value="0"></label>
       <div class="row"><button id="receive-prev">Previous</button><button id="receive-next">Next</button></div>
       <div class="mono break selectable" id="receive-address"></div>
@@ -427,7 +448,7 @@
     <section id="screen-sd-multisig-descriptor" class="card screen hidden" data-workflow-state="MultisigDescriptor SdMsDescEncryptAsk SdMsDescFilename">
       <h2>Multisig Descriptor</h2>
       <label>Descriptor file<input id="sd-multisig-descriptor-file" type="file" accept=".txt,.desc,text/plain"></label>
-      <div class="row"><label>Network<select id="sd-multisig-descriptor-network"><option value="mainnet">Mainnet</option><option value="testnet">Testnet</option><option value="devnet">Devnet</option><option value="simnet">Simnet</option></select></label><label>Chain<select id="sd-multisig-descriptor-chain"><option value="0">Receive</option><option value="1">Change</option></select></label></div>
+      <div class="row"><label>Network<select id="sd-multisig-descriptor-network"><option value="mainnet">Mainnet</option><option value="testnet-10">Testnet-10</option><option value="testnet-12">Testnet-12</option></select></label><label>Chain<select id="sd-multisig-descriptor-chain"><option value="0">Receive</option><option value="1">Change</option></select></label></div>
       <label>Index<input id="sd-multisig-descriptor-index" inputmode="numeric" value="0"></label>
       <button id="sd-multisig-descriptor-submit" class="primary">Import Descriptor</button>
       <button data-back>Back</button>
@@ -542,7 +563,7 @@
       <hr>
       <h3>Import Descriptor</h3>
       <label>Descriptor<textarea id="multisig-import-descriptor" rows="4" autocomplete="off" spellcheck="false"></textarea></label>
-      <div class="row"><label>Network<select id="multisig-import-network"><option value="mainnet">Mainnet</option><option value="testnet">Testnet</option><option value="devnet">Devnet</option><option value="simnet">Simnet</option></select></label><label>Chain<select id="multisig-import-chain"><option value="0">Receive</option><option value="1">Change</option></select></label></div>
+      <div class="row"><label>Network<select id="multisig-import-network"><option value="mainnet">Mainnet</option><option value="testnet-10">Testnet-10</option><option value="testnet-12">Testnet-12</option></select></label><label>Chain<select id="multisig-import-chain"><option value="0">Receive</option><option value="1">Change</option></select></label></div>
       <label>Index<input id="multisig-import-index" inputmode="numeric" value="0"></label>
       <div class="row"><button id="multisig-import-submit">Import Descriptor</button><button id="multisig-import-scan">Scan Descriptor</button></div>
       <button data-back>Back</button>
@@ -564,7 +585,7 @@
     <section id="screen-multisig-create" class="card screen hidden" data-workflow-state="MultisigChooseMN MultisigPickSeed">
       <h2>Create Multisig</h2>
       <p class="muted">This Vault is included automatically. Add each other participant's dedicated multisig kpub on a separate line.</p>
-      <div class="row"><label>Required signatures<input id="multisig-threshold" inputmode="numeric" value="2"></label><label>Network<select id="multisig-network"><option value="mainnet">Mainnet</option><option value="testnet">Testnet</option><option value="devnet">Devnet</option><option value="simnet">Simnet</option></select></label></div>
+      <div class="row"><label>Required signatures<input id="multisig-threshold" inputmode="numeric" value="2"></label><label>Network<select id="multisig-network"><option value="mainnet">Mainnet</option><option value="testnet-10">Testnet-10</option><option value="testnet-12">Testnet-12</option></select></label></div>
       <label>Other cosigner kpubs<textarea id="multisig-cosigners" rows="5" autocomplete="off" spellcheck="false"></textarea></label><button id="multisig-cosigner-scan">Scan Cosigner kpub</button>
       <div class="row"><label>Chain<select id="multisig-chain"><option value="0">Receive</option><option value="1">Change</option></select></label><label>Index<input id="multisig-index" inputmode="numeric" value="0"></label></div>
       <button id="multisig-create-submit" class="primary">Create</button>

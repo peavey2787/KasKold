@@ -16,13 +16,22 @@
 
 // runtime/data/export.rs — ExportState
 
+use shared_signer::address_scheme::WATCH_KEY_TEXT_MAX_LEN;
+
+mod watch_key;
+
 pub struct ExportState {
     pub export_key_hex: [u8; 64],
-    pub kpub_data: [u8; offline_signer::derivation::xpub::KPUB_MAX_LEN],
+    /// Watch-key text: `kpub1:` for a standard account, `hkpub1:` for a
+    /// hidden-key (KIP-22) one.
+    pub kpub_data: [u8; WATCH_KEY_TEXT_MAX_LEN],
     pub kpub_len: usize,
+    /// Whether the user chose to show a hidden-key watch key after its
+    /// warning. Every new watch key asks again.
+    watch_key_warning_accepted: bool,
     /// Volatile public Connect-Companion cache. Never persisted; invalidated when
     /// the active wallet context changes and naturally disappears at power-off.
-    connect_kpub_cache: [u8; offline_signer::derivation::xpub::KPUB_MAX_LEN],
+    connect_kpub_cache: [u8; WATCH_KEY_TEXT_MAX_LEN],
     connect_kpub_cache_len: usize,
     pub kpub_progress: u8,
     #[cfg(feature = "m5stack")]
@@ -59,6 +68,7 @@ impl ExportState {
         let length = self.connect_kpub_cache_len;
         self.kpub_data[..length].copy_from_slice(&self.connect_kpub_cache[..length]);
         self.kpub_len = length;
+        self.watch_key_warning_accepted = false;
         self.reset_kpub_work();
         true
     }
@@ -93,6 +103,7 @@ impl ExportState {
         shared_signer::bytes::zeroize_bytes(&mut self.kpub_data);
         shared_signer::bytes::zeroize_bytes(&mut self.xprv_data);
         self.kpub_len = 0;
+        self.watch_key_warning_accepted = false;
         self.clear_connect_kpub_cache();
         self.xprv_len = 0;
         self.reset_kpub_work();
@@ -102,9 +113,10 @@ impl ExportState {
     pub(super) fn new() -> Self {
         Self {
             export_key_hex: [0u8; 64],
-            kpub_data: [0u8; offline_signer::derivation::xpub::KPUB_MAX_LEN],
+            kpub_data: [0u8; WATCH_KEY_TEXT_MAX_LEN],
             kpub_len: 0,
-            connect_kpub_cache: [0u8; offline_signer::derivation::xpub::KPUB_MAX_LEN],
+            watch_key_warning_accepted: false,
+            connect_kpub_cache: [0u8; WATCH_KEY_TEXT_MAX_LEN],
             connect_kpub_cache_len: 0,
             kpub_progress: 0,
             #[cfg(feature = "m5stack")]

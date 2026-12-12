@@ -361,6 +361,45 @@ h2 {
     margin-top: 10px;
 }
 
+.privacy-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 10px;
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.privacy-indicator[data-privacy="private"] .privacy-indicator-label {
+    color: var(--teal);
+}
+
+.privacy-help-button {
+    width: 26px;
+    height: 26px;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.privacy-help-panel {
+    margin-top: 10px;
+    font-size: 14px;
+    line-height: 1.45;
+    text-align: left;
+    color: var(--text-muted);
+}
+
+.privacy-help-panel .btn {
+    margin-top: 8px;
+}
+
 .balance-refresh-button {
     position: absolute;
     top: 12px;
@@ -1767,6 +1806,21 @@ h2 {
 .kpub-manager-load-button {
     width: 100%;
     margin-top: 16px;
+}
+
+.kpub-pairing-help {
+    margin: 8px 0 0;
+    font-size: 14px;
+}
+
+.kpub-pairing-panel {
+    margin-top: 16px;
+    text-align: center;
+}
+
+.kpub-pairing-qr {
+    margin: 12px auto;
+    max-width: 280px;
 }
 
 @media (max-width: 420px) {

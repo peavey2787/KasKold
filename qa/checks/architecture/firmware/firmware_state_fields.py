@@ -13,7 +13,7 @@ def nested_struct_expectations(data_root: Path) -> dict[Path, dict[str, tuple[st
         data_root / "qr.rs": {
             "OutgoingQrState": ("purpose", "manual_frames", "buffer", "length", "frame", "frame_count", "covenant_backup_length", "close_state"),
             "QrPresentationState": ("large", "mode", "via_density"),
-            "QrScanState": ("address", "address_length", "address_valid", "address_hidden_key"),
+            "QrScanState": ("address", "address_length", "address_valid"),
         },
         data_root / "storage.rs": {
             "FileBrowserState": ("file_list", "file_count", "file_scroll", "selected_file", "text_import_kind"),
@@ -23,9 +23,11 @@ def nested_struct_expectations(data_root: Path) -> dict[Path, dict[str, tuple[st
         },
         data_root / "signing.rs": {
             "TransactionSigningState": ("active", "signatures_present", "signatures_required", "input_format", "pskt_parsed", "output_ownership", "initial_signature_counts"),
-            "MultisigState": ("store", "creating", "draft", "threshold", "participant_count", "scroll", "descriptor_indices", "descriptor_count", "descriptor_persisted", "descriptor_save_prompted", "picking_key"),
             "MessageSigningState": ("payload", "payload_len", "signature", "hash"),
             "CommitRevealState": ("plaintext", "plaintext_len", "hash", "ciphertext"),
+        },
+        data_root / "signing/multisig.rs": {
+            "MultisigState": ("store", "creating", "draft", "threshold", "participant_count", "scroll", "descriptor_indices", "descriptor_count", "descriptor_persisted", "descriptor_save_prompted", "picking_key"),
         },
         data_root / "signing/anti_klepto.rs": {
             "AntiKleptoSigningState": (),

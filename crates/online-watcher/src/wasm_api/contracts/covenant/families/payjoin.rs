@@ -28,26 +28,29 @@ pub fn covenant_payjoin(
 
 /// Create a PSKB for a PayJoin covenant claim (beneficiary spend).
 ///
-/// The transaction mixes at least one caller-owned input with the covenant
-/// inputs so the covenant can verify that distinct script owners participate.
+/// The transaction mixes coins of the caller's wallet, at `mixing_address`,
+/// with the covenant inputs so the covenant can verify that distinct script
+/// owners participate. A hidden-key wallet spends every coin at that address
+/// and takes its change at a fresh change address.
 #[cfg_attr(target_arch = "wasm32", wasm_bindgen::prelude::wasm_bindgen)]
 pub async fn create_covenant_payjoin_claim(
     covenant_address: &str,
     dest_address: &str,
     redeem_script_hex: &str,
-    extra_utxo_address: &str,
+    wallet_json: &str,
+    mixing_address: &str,
     fee: u64,
     ws_url: &str,
 ) -> Result<String, JsValue> {
-    claim::create(
+    let request = claim::ClaimRequest {
         covenant_address,
-        dest_address,
+        destination_address: dest_address,
         redeem_script_hex,
-        extra_utxo_address,
-        fee,
-        ws_url,
-    )
-    .await
+        wallet_json,
+        mixing_address,
+        requested_fee: fee,
+    };
+    claim::create(&request, ws_url).await
 }
 
 mod claim;

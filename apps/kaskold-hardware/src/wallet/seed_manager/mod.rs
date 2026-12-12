@@ -18,6 +18,7 @@
 // editing remain independently owned.
 
 mod account_key_store;
+mod address_type;
 mod manager;
 mod matching;
 mod mnemonic_store;

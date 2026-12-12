@@ -29,8 +29,6 @@ mod passphrase_choice;
 mod seed_list;
 mod wallet_name;
 
-#[cfg(feature = "workflow-test-auto")]
-pub(crate) use passphrase::workflow_commit_staged_onboarding_import;
 pub(crate) use passphrase::{commit_staged_add_wallet, commit_staged_onboarding_import, commit_staged_session_wallet};
 
 pub fn handle_inventory_touch(

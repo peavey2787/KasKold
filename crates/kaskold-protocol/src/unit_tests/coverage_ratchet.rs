@@ -168,7 +168,7 @@ fn a_watched_account_imports_either_way_and_extends_where_it_stopped() {
     );
 }
 
-fn canonical_account_key() -> (
+pub(super) fn canonical_account_key() -> (
     String,
     [u8; shared_signer::account_key::ACCOUNT_KEY_PAYLOAD_LEN],
 ) {

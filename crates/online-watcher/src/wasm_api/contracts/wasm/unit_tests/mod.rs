@@ -51,6 +51,7 @@ fn covenant_pskb_valid_requests_reach_native_transport() {
         )],
         next_receive_index: 0,
         next_change_index: 0,
+        ..crate::account::bip32::WalletData::default()
     };
     let covenant_address = crate::account::address::encode_p2pk_address(&[0x33; 32], "kaspa");
     let change_address = wallet.change_addresses[0].clone();

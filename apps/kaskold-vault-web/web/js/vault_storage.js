@@ -3,6 +3,7 @@ const VERSION = 2;
 const STORE = 'wallets';
 const DESCRIPTOR_STORE = 'multisigDescriptors';
 const ACTIVE = 'active';
+const INPUT_CLAIMS = 'inputClaims';
 
 function database() {
   return new Promise((resolve, reject) => {
@@ -16,15 +17,18 @@ function database() {
   });
 }
 
+// A write counts only once its transaction commits, flushed to disk first
+// (strict durability). A failed request, or a quota or disk error at commit,
+// aborts the transaction and rejects, so a wallet is never reported saved
+// when it was not.
 async function transaction(mode, operation, storeName = STORE) {
   const db = await database();
   try {
     return await new Promise((resolve, reject) => {
-      const tx = db.transaction(storeName, mode);
-      const store = tx.objectStore(storeName);
-      const request = operation(store);
-      request.onsuccess = () => resolve(request.result);
-      request.onerror = () => reject(request.error || new Error('Encrypted browser storage operation failed.'));
+      const tx = db.transaction(storeName, mode, { durability: 'strict' });
+      const request = operation(tx.objectStore(storeName));
+      tx.oncomplete = () => resolve(request.result);
+      tx.onabort = () => reject(tx.error || request.error || new Error('Encrypted browser storage operation failed.'));
     });
   } finally { db.close(); }
 }
@@ -100,7 +104,19 @@ export async function saveEncryptedWallet(wallet) {
   const entry = buildSavedWalletEntry(wallet, previous, identity, savedAt);
   upsertWalletEntry(wallets, entry, matchingIndex);
   await writeRecord({ schema: 3, wallets, savedAt });
+  requestPersistentStorage();
   return entry.id;
+}
+
+// A browser may clear a site's storage on its own, when the disk runs low for
+// example, unless the site holds persistent storage, so ask for it once a
+// wallet is saved. The browser may grant it, refuse, or ask the user first;
+// the save neither waits on nor depends on the answer, and the recovery words
+// remain the backup either way.
+function requestPersistentStorage() {
+  const storageManager = globalThis.navigator?.storage;
+  if (typeof storageManager?.persist !== 'function') return;
+  storageManager.persist().catch(() => false);
 }
 
 export async function loadEncryptedWallet() {
@@ -136,6 +152,21 @@ export async function deleteSavedWalletIdentity(identity) {
 
 export async function deleteEncryptedWallet() {
   await transaction('readwrite', store => store.delete(ACTIVE));
+}
+
+// The Vault's record of the input amounts it signed under (see
+// workflows/vault_input_claims.js) shares the wallet store under its own key,
+// so adding it needed no schema upgrade that could lock an older Vault build
+// out of saved wallets. It holds only tags keyed by each wallet's secret, and
+// erasing saved wallets keeps it: a wallet restored later still refuses an
+// amount that contradicts one it signed.
+export async function loadInputClaims() {
+  const saved = await transaction('readonly', store => store.get(INPUT_CLAIMS));
+  return saved instanceof Uint8Array ? saved : null;
+}
+
+export async function saveInputClaims(encoded) {
+  await transaction('readwrite', store => store.put(new Uint8Array(encoded), INPUT_CLAIMS));
 }
 
 export async function saveMultisigDescriptor(ownerKpub, record) {

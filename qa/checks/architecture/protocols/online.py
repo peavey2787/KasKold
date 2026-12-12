@@ -261,9 +261,11 @@ def _check_wasm_exports(root: Path) -> list[str]:
     # their JavaScript script parsers; covenant_script_terms verifies invite
     # and loaded-covenant terms against the redeem script;
     # pskt_finalize_and_replace submits a send in place of the unconfirmed
-    # transaction it double-spends.
-    expected_count = 119
-    expected_digest = "8ed5ede7cedd8487c231dace3e09535ab7cc9d27fc7924106a8a441c4d4e605a"
+    # transaction it double-spends; covenant fees are priced inside the
+    # covenant builder from each input's own signing shape, so no separate
+    # browser fee estimate remains.
+    expected_count = 118
+    expected_digest = "a56ad3d5ed9eacd58075bb4cbeac47a1746717cb2c4f418580fed0d72f56d42d"
     export_digest = hashlib.sha256("\n".join(sorted(wasm_exports)).encode()).hexdigest()
     if (
         len(wasm_exports) != expected_count

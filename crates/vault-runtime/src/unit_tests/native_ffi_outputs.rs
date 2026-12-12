@@ -266,30 +266,59 @@ fn tool_workflows_return_derived_signed_and_decrypted_values() {
 }
 
 #[test]
-fn a_kip22_address_hides_its_key_and_stays_the_same_on_every_ask() {
+fn a_hidden_key_wallet_receives_at_kip22_addresses_and_keeps_its_watch_key_out_of_summaries() {
     let handle = restored();
-    let address = |operation: &str, network: &str, change: bool, index: u32| {
+    let address = |network: &str, change: bool, index: u32| {
         let input = serde_json::json!({"network": network, "change": change, "index": index});
-        text(handle, operation, &input.to_string())["address"]
+        text(handle, "receive_address", &input.to_string())["address"]
             .as_str()
             .expect("address")
             .to_owned()
     };
-    let hidden = address("kip22_address", "mainnet", false, 0);
-    assert!(hidden.starts_with("kaspa:p"), "{hidden}");
-    assert_eq!(address("kip22_address", "mainnet", false, 0), hidden);
-    assert_ne!(address("kip22_address", "mainnet", true, 0), hidden);
-    assert_ne!(address("kip22_address", "mainnet", false, 1), hidden);
-    assert!(address("kip22_address", "testnet-10", false, 0).starts_with("kaspatest:p"));
-    assert!(address("receive_address", "mainnet", false, 0).starts_with("kaspa:q"));
+    let wallet = |field: &str| text(handle, "wallets", "{}")["wallets"][0][field].clone();
+    assert!(address("mainnet", false, 0).starts_with("kaspa:q"));
+    assert_eq!(wallet("addressType"), "standard");
+    assert!(wallet("kpub").as_str().is_some());
 
     assert_eq!(
-        text_error(
-            handle,
-            "kip22_address",
-            r#"{"network":"nowhere","change":false,"index":0}"#,
-        ),
-        r#""InvalidNetwork""#
+        text(handle, "set_address_type", r#"{"hiddenKey":true}"#),
+        serde_json::json!({"addressType": "hiddenKey"})
+    );
+    let hidden = address("mainnet", false, 0);
+    assert!(hidden.starts_with("kaspa:p"), "{hidden}");
+    assert_eq!(address("mainnet", false, 0), hidden);
+    assert_ne!(address("mainnet", true, 0), hidden);
+    assert!(address("mainnet", true, 0).starts_with("kaspa:p"));
+    assert_ne!(address("mainnet", false, 1), hidden);
+    assert!(address("testnet-10", false, 0).starts_with("kaspatest:p"));
+    assert_eq!(wallet("addressType"), "hiddenKey");
+    assert!(wallet("kpub").is_null());
+
+    assert_eq!(
+        text_error(handle, "set_address_type", "{}"),
+        text_error(handle, "set_address_type", r#"{"hiddenKey":"yes"}"#)
+    );
+    assert_eq!(
+        text(handle, "set_address_type", r#"{"hiddenKey":false}"#),
+        serde_json::json!({"addressType": "standard"})
+    );
+    assert!(address("mainnet", false, 0).starts_with("kaspa:q"));
+    // SAFETY: the handle is live (or null, which every export rejects) and each
+    // pointer/length pair borrows a buffer that outlives the call.
+    unsafe { kaskold_vault_destroy(handle) };
+}
+
+#[test]
+fn a_raw_key_wallet_cannot_become_hidden_key() {
+    let handle = restored();
+    text(
+        handle,
+        "import_raw_key",
+        &serde_json::json!({"privateKey": format!("{:064x}", 1u8)}).to_string(),
+    );
+    assert_eq!(
+        text_error(handle, "set_address_type", r#"{"hiddenKey":true}"#),
+        r#""Custody(UnsupportedForWalletType)""#
     );
     // SAFETY: the handle is live (or null, which every export rejects) and each
     // pointer/length pair borrows a buffer that outlives the call.

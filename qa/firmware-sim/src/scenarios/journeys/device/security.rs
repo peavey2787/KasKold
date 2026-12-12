@@ -64,6 +64,7 @@ fn restore_without_a_pin_then_add_one() {
     let device = Device::boot();
     walk::restore_words(&device, ABOUT_WORDS, "No Passphrase");
     walk::name_wallet(&device);
+    walk::choose_restored_addresses(&device, walk::RESTORED_STANDARD_ADDRESSES);
     device.tap("Save Securely on Device");
     device.tap("No PIN / Password");
     device.tap("Wallet");

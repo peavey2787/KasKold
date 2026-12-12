@@ -182,6 +182,7 @@ D	apps/kaskold-companion-web/web/js/features/transactions/shared
 D	apps/kaskold-companion-web/web/js/features/wallet
 D	apps/kaskold-companion-web/web/js/features/wallet/core
 D	apps/kaskold-companion-web/web/js/features/wallet/kpub_manager
+D	apps/kaskold-companion-web/web/js/features/wallet/privacy
 D	apps/kaskold-companion-web/web/js/features/wallet/tools
 D	apps/kaskold-companion-web/web/js/mobile
 D	apps/kaskold-companion-web/web/js/wasm
@@ -231,6 +232,7 @@ D	apps/kaskold-hardware/src/qr/encoder/modes
 D	apps/kaskold-hardware/src/qr/unit_tests
 D	apps/kaskold-hardware/src/runtime
 D	apps/kaskold-hardware/src/runtime/data
+D	apps/kaskold-hardware/src/runtime/data/export
 D	apps/kaskold-hardware/src/runtime/data/navigation
 D	apps/kaskold-hardware/src/runtime/data/placement
 D	apps/kaskold-hardware/src/runtime/data/presentation
@@ -393,6 +395,12 @@ D	apps/kaskold-vault-android/app/src/main/java/com/kaskold/vault/security
 D	apps/kaskold-vault-android/app/src/main/res
 D	apps/kaskold-vault-android/app/src/main/res/drawable-nodpi
 D	apps/kaskold-vault-android/app/src/main/res/values
+D	apps/kaskold-vault-android/app/src/test
+D	apps/kaskold-vault-android/app/src/test/java
+D	apps/kaskold-vault-android/app/src/test/java/com
+D	apps/kaskold-vault-android/app/src/test/java/com/kaskold
+D	apps/kaskold-vault-android/app/src/test/java/com/kaskold/vault
+D	apps/kaskold-vault-android/app/src/test/java/com/kaskold/vault/security
 D	apps/kaskold-vault-android/gradle
 D	apps/kaskold-vault-android/gradle/wrapper
 D	apps/kaskold-vault-ios
@@ -445,6 +453,7 @@ D	crates/hot-wallet/src/transaction_anti_klepto
 D	crates/hot-wallet/src/transaction_anti_klepto/unit_tests
 D	crates/hot-wallet/src/transaction_review
 D	crates/hot-wallet/src/transaction_review/unit_tests
+D	crates/hot-wallet/src/transaction_signing
 D	crates/hot-wallet/src/unit_tests
 D	crates/hot-wallet/src/wallet_creation
 D	crates/hot-wallet/src/wallet_multisig
@@ -926,7 +935,9 @@ F	apps/kaskold-companion-web/build.ps1
 F	apps/kaskold-companion-web/build.sh
 F	apps/kaskold-companion-web/rustfmt.toml
 F	apps/kaskold-companion-web/src/lib.rs
+F	apps/kaskold-companion-web/src/pairing.rs
 F	apps/kaskold-companion-web/src/unit_tests/mod.rs
+F	apps/kaskold-companion-web/src/unit_tests/pairing.rs
 F	apps/kaskold-companion-web/web/css/app.css
 F	apps/kaskold-companion-web/web/css/app/components/buttons.css
 F	apps/kaskold-companion-web/web/css/app/components/cards.css
@@ -1312,10 +1323,16 @@ F	apps/kaskold-companion-web/web/js/features/wallet/core/history.js
 F	apps/kaskold-companion-web/web/js/features/wallet/core/kpub_image_import.js
 F	apps/kaskold-companion-web/web/js/features/wallet/core/kpub_import.js
 F	apps/kaskold-companion-web/web/js/features/wallet/core/kpub_qr_payload.js
+F	apps/kaskold-companion-web/web/js/features/wallet/core/paired_wallet.js
 F	apps/kaskold-companion-web/web/js/features/wallet/core/refresh.js
+F	apps/kaskold-companion-web/web/js/features/wallet/core/utxo_address.js
 F	apps/kaskold-companion-web/web/js/features/wallet/kpub_manager/controller.js
 F	apps/kaskold-companion-web/web/js/features/wallet/kpub_manager/index.js
+F	apps/kaskold-companion-web/web/js/features/wallet/kpub_manager/pairing.js
 F	apps/kaskold-companion-web/web/js/features/wallet/kpub_manager/repository.js
+F	apps/kaskold-companion-web/web/js/features/wallet/privacy/exposure.js
+F	apps/kaskold-companion-web/web/js/features/wallet/privacy/indicator.js
+F	apps/kaskold-companion-web/web/js/features/wallet/privacy/state.js
 F	apps/kaskold-companion-web/web/js/features/wallet/reset.js
 F	apps/kaskold-companion-web/web/js/features/wallet/state_reset.js
 F	apps/kaskold-companion-web/web/js/features/wallet/tools.js
@@ -1544,6 +1561,7 @@ F	apps/kaskold-hardware/src/release_policy.rs
 F	apps/kaskold-hardware/src/runtime/core_s3.rs
 F	apps/kaskold-hardware/src/runtime/data.rs
 F	apps/kaskold-hardware/src/runtime/data/export.rs
+F	apps/kaskold-hardware/src/runtime/data/export/watch_key.rs
 F	apps/kaskold-hardware/src/runtime/data/navigation.rs
 F	apps/kaskold-hardware/src/runtime/data/navigation/history.rs
 F	apps/kaskold-hardware/src/runtime/data/navigation/production.rs
@@ -1562,6 +1580,7 @@ F	apps/kaskold-hardware/src/runtime/data/settings/persistent_display.rs
 F	apps/kaskold-hardware/src/runtime/data/signing.rs
 F	apps/kaskold-hardware/src/runtime/data/signing/anti_klepto.rs
 F	apps/kaskold-hardware/src/runtime/data/signing/covenant.rs
+F	apps/kaskold-hardware/src/runtime/data/signing/multisig.rs
 F	apps/kaskold-hardware/src/runtime/data/signing/placement.rs
 F	apps/kaskold-hardware/src/runtime/data/signing/private_swap.rs
 F	apps/kaskold-hardware/src/runtime/data/signing/security.rs
@@ -1673,6 +1692,7 @@ F	apps/kaskold-hardware/src/runtime/interactions/onboarding/dice.rs
 F	apps/kaskold-hardware/src/runtime/interactions/persistence.rs
 F	apps/kaskold-hardware/src/runtime/interactions/persistence/credential.rs
 F	apps/kaskold-hardware/src/runtime/interactions/persistence/onboarding.rs
+F	apps/kaskold-hardware/src/runtime/interactions/persistence/onboarding/address_type.rs
 F	apps/kaskold-hardware/src/runtime/interactions/persistence/onboarding/finalize.rs
 F	apps/kaskold-hardware/src/runtime/interactions/persistence/onboarding/recovery.rs
 F	apps/kaskold-hardware/src/runtime/interactions/sd/backup/import.rs
@@ -1820,6 +1840,7 @@ F	apps/kaskold-hardware/src/runtime/qr_presentation.rs
 F	apps/kaskold-hardware/src/runtime/secret_state.rs
 F	apps/kaskold-hardware/src/runtime/signing.rs
 F	apps/kaskold-hardware/src/runtime/signing/derivation.rs
+F	apps/kaskold-hardware/src/runtime/signing/derivation/address_account.rs
 F	apps/kaskold-hardware/src/runtime/signing/derivation/address_cache.rs
 F	apps/kaskold-hardware/src/runtime/signing/derivation/checkpoint.rs
 F	apps/kaskold-hardware/src/runtime/signing/kspt.rs
@@ -1866,6 +1887,7 @@ F	apps/kaskold-hardware/src/runtime/workflow_tests/connected/multisig/configurat
 F	apps/kaskold-hardware/src/runtime/workflow_tests/connected/multisig/cosigners.rs
 F	apps/kaskold-hardware/src/runtime/workflow_tests/connected/multisig/mod.rs
 F	apps/kaskold-hardware/src/runtime/workflow_tests/connected/multisig/output.rs
+F	apps/kaskold-hardware/src/runtime/workflow_tests/connected/multisig/seed_restore.rs
 F	apps/kaskold-hardware/src/runtime/workflow_tests/connected/multisig/signing.rs
 F	apps/kaskold-hardware/src/runtime/workflow_tests/connected/onboarding/creation.rs
 F	apps/kaskold-hardware/src/runtime/workflow_tests/connected/onboarding/credentials.rs
@@ -2142,7 +2164,9 @@ F	apps/kaskold-hardware/src/wallet/mnemonic/touch.rs
 F	apps/kaskold-hardware/src/wallet/mnemonic/validation.rs
 F	apps/kaskold-hardware/src/wallet/mnemonic/word_input.rs
 F	apps/kaskold-hardware/src/wallet/mod.rs
+F	apps/kaskold-hardware/src/wallet/receive_address.rs
 F	apps/kaskold-hardware/src/wallet/seed_manager/account_key_store.rs
+F	apps/kaskold-hardware/src/wallet/seed_manager/address_type.rs
 F	apps/kaskold-hardware/src/wallet/seed_manager/manager.rs
 F	apps/kaskold-hardware/src/wallet/seed_manager/matching.rs
 F	apps/kaskold-hardware/src/wallet/seed_manager/mnemonic_store.rs
@@ -2174,6 +2198,8 @@ F	apps/kaskold-vault-android/app/src/main/java/com/kaskold/vault/runtime/Runtime
 F	apps/kaskold-vault-android/app/src/main/java/com/kaskold/vault/runtime/VaultController.kt
 F	apps/kaskold-vault-android/app/src/main/java/com/kaskold/vault/runtime/VaultScreenState.kt
 F	apps/kaskold-vault-android/app/src/main/java/com/kaskold/vault/runtime/WalletCreationFlow.kt
+F	apps/kaskold-vault-android/app/src/main/java/com/kaskold/vault/security/AtomicPrivateFile.kt
+F	apps/kaskold-vault-android/app/src/main/java/com/kaskold/vault/security/InputClaimRecord.kt
 F	apps/kaskold-vault-android/app/src/main/java/com/kaskold/vault/security/VaultBlobStore.kt
 F	apps/kaskold-vault-android/app/src/main/java/com/kaskold/vault/security/VaultWrappingKeyStore.kt
 F	apps/kaskold-vault-android/app/src/main/res/drawable-nodpi/icon_connect_companion_56.png
@@ -2184,6 +2210,8 @@ F	apps/kaskold-vault-android/app/src/main/res/drawable-nodpi/icon_wallet_56.png
 F	apps/kaskold-vault-android/app/src/main/res/drawable-nodpi/kaskold_vault_icon.png
 F	apps/kaskold-vault-android/app/src/main/res/drawable-nodpi/kaskold_wordmark.png
 F	apps/kaskold-vault-android/app/src/main/res/values/styles.xml
+F	apps/kaskold-vault-android/app/src/test/java/com/kaskold/vault/security/AtomicPrivateFileTest.kt
+F	apps/kaskold-vault-android/app/src/test/java/com/kaskold/vault/security/InputClaimRecordTest.kt
 F	apps/kaskold-vault-android/build.gradle.kts
 F	apps/kaskold-vault-android/gradle.properties
 F	apps/kaskold-vault-android/gradle/gradle-daemon-jvm.properties
@@ -2218,6 +2246,7 @@ F	apps/kaskold-vault-ios/KasKoldVault/Features/VaultViewModel+Workflows.swift
 F	apps/kaskold-vault-ios/KasKoldVault/Features/VaultViewModel.swift
 F	apps/kaskold-vault-ios/KasKoldVault/Features/VaultWorkflowSupport.swift
 F	apps/kaskold-vault-ios/KasKoldVault/Infrastructure/Runtime/VaultRuntimeBridge.swift
+F	apps/kaskold-vault-ios/KasKoldVault/Infrastructure/Security/InputClaimRecord.swift
 F	apps/kaskold-vault-ios/KasKoldVault/Infrastructure/Security/VaultBlobStore.swift
 F	apps/kaskold-vault-ios/KasKoldVault/PrivacyInfo.xcprivacy
 F	apps/kaskold-vault-ios/README.md
@@ -2228,6 +2257,7 @@ F	apps/kaskold-vault-web/build.ps1
 F	apps/kaskold-vault-web/build.sh
 F	apps/kaskold-vault-web/src/backups.rs
 F	apps/kaskold-vault-web/src/covenant.rs
+F	apps/kaskold-vault-web/src/input_claims.rs
 F	apps/kaskold-vault-web/src/lib.rs
 F	apps/kaskold-vault-web/src/onboarding.rs
 F	apps/kaskold-vault-web/src/private_swap.rs
@@ -2247,6 +2277,7 @@ F	apps/kaskold-vault-web/web/index.html
 F	apps/kaskold-vault-web/web/js/ui/amounts.js
 F	apps/kaskold-vault-web/web/js/ui/qr.js
 F	apps/kaskold-vault-web/web/js/ui/vault_frame_guard.js
+F	apps/kaskold-vault-web/web/js/ui/vault_qr_images.js
 F	apps/kaskold-vault-web/web/js/vault_advanced_workflows.js
 F	apps/kaskold-vault-web/web/js/vault_bytes.js
 F	apps/kaskold-vault-web/web/js/vault_covenant_workflows.js
@@ -2258,7 +2289,9 @@ F	apps/kaskold-vault-web/web/js/vault_settings.js
 F	apps/kaskold-vault-web/web/js/vault_storage.js
 F	apps/kaskold-vault-web/web/js/vault_transaction_workflows.js
 F	apps/kaskold-vault-web/web/js/vault_wallet_workflows.js
+F	apps/kaskold-vault-web/web/js/workflows/vault_connect.js
 F	apps/kaskold-vault-web/web/js/workflows/vault_frame_hex_input.js
+F	apps/kaskold-vault-web/web/js/workflows/vault_input_claims.js
 F	apps/kaskold-vault-web/web/js/workflows/vault_multisig_workflows.js
 F	apps/kaskold-vault-web/web/js/workflows/vault_recovery_words.js
 F	apps/web-common/lib/jsQR.js
@@ -2294,6 +2327,8 @@ F	crates/hot-wallet/src/transaction_codec.rs
 F	crates/hot-wallet/src/transaction_review.rs
 F	crates/hot-wallet/src/transaction_review/unit_tests/mod.rs
 F	crates/hot-wallet/src/transaction_signing.rs
+F	crates/hot-wallet/src/transaction_signing/input_claims.rs
+F	crates/hot-wallet/src/unit_tests/input_claims.rs
 F	crates/hot-wallet/src/unit_tests/kip22.rs
 F	crates/hot-wallet/src/unit_tests/mod.rs
 F	crates/hot-wallet/src/unit_tests/sdk_signing_flow.rs
@@ -2420,6 +2455,7 @@ F	crates/kaskold-protocol/src/pairing/mod.rs
 F	crates/kaskold-protocol/src/portal_pipeline/mod.rs
 F	crates/kaskold-protocol/src/qr/mod.rs
 F	crates/kaskold-protocol/src/unit_tests/coverage_ratchet.rs
+F	crates/kaskold-protocol/src/unit_tests/hidden_key_pairing.rs
 F	crates/kaskold-protocol/src/unit_tests/mod.rs
 F	crates/kaskold-protocol/src/unit_tests/multisig_descriptor.rs
 F	crates/kaskold-protocol/src/unit_tests/qr_payload.rs
@@ -2462,6 +2498,7 @@ F	crates/online-watcher/Cargo.toml
 F	crates/online-watcher/src/account/address.rs
 F	crates/online-watcher/src/account/bip32.rs
 F	crates/online-watcher/src/account/mod.rs
+F	crates/online-watcher/src/account/paired.rs
 F	crates/online-watcher/src/account/unit_tests/mod.rs
 F	crates/online-watcher/src/account/utxo.rs
 F	crates/online-watcher/src/contracts/commit_reveal/application.rs
@@ -2676,6 +2713,7 @@ F	crates/online-watcher/src/wasm_api/wallet/mod.rs
 F	crates/online-watcher/src/wasm_api/wallet/unit_tests/mod.rs
 F	crates/online-watcher/src/wasm_api/wallet/watcher.rs
 F	crates/shared-signer/Cargo.toml
+F	crates/shared-signer/src/address_scheme.rs
 F	crates/shared-signer/src/covenant_backup.rs
 F	crates/shared-signer/src/creation_flow.rs
 F	crates/shared-signer/src/credential_policy.rs
@@ -2691,6 +2729,7 @@ F	crates/shared-signer/src/stego_picture/huffman.rs
 F	crates/shared-signer/src/stego_picture/mod.rs
 F	crates/shared-signer/src/stego_picture/permutation.rs
 F	crates/shared-signer/src/stego_picture/unit_tests/mod.rs
+F	crates/shared-signer/src/unit_tests/address_scheme_tests.rs
 F	crates/shared-signer/src/unit_tests/creation_flow_tests.rs
 F	crates/shared-signer/src/unit_tests/credential_policy_tests.rs
 F	crates/shared-signer/src/unit_tests/external_input_hardening_tests.rs
@@ -2702,6 +2741,7 @@ F	crates/vault-runtime/Cargo.toml
 F	crates/vault-runtime/src/anti_klepto.rs
 F	crates/vault-runtime/src/covenant_signing.rs
 F	crates/vault-runtime/src/creation_flow.rs
+F	crates/vault-runtime/src/input_claims.rs
 F	crates/vault-runtime/src/inventory_seal.rs
 F	crates/vault-runtime/src/inventory_seal/unit_tests/mod.rs
 F	crates/vault-runtime/src/lib.rs
@@ -2715,6 +2755,7 @@ F	crates/vault-runtime/src/private_swap.rs
 F	crates/vault-runtime/src/signing_policy.rs
 F	crates/vault-runtime/src/signing_session.rs
 F	crates/vault-runtime/src/unit_tests/covenant_guards.rs
+F	crates/vault-runtime/src/unit_tests/input_claims.rs
 F	crates/vault-runtime/src/unit_tests/lifecycle_release.rs
 F	crates/vault-runtime/src/unit_tests/mod.rs
 F	crates/vault-runtime/src/unit_tests/native_ffi.rs
@@ -2757,6 +2798,7 @@ F	docs/integration/vectors/kaskold_sdk_v2.json
 F	docs/legal/PRIVACY_NOTICE.md
 F	docs/legal/UPSTREAM_ATTRIBUTION.md
 F	docs/protocol/COVENANT_SIGN.md
+F	docs/security/CREDENTIAL_POLICY.md
 F	docs/security/EFUSE_RUNBOOK.md
 F	docs/security/ENTROPY_SOURCES.md
 F	docs/security/POP_IT_SECURE_BOOT.md
@@ -3080,6 +3122,7 @@ F	qa/checks/web/vault_web_architecture_rules.py
 F	qa/checks/web/vault_web_menu_rules.py
 F	qa/checks/web/wallet/vault_saved_wallets.test.mjs
 F	qa/checks/web/wallet/web_generation_vault_deep_paths.test.mjs
+F	qa/checks/web/wallet/web_hidden_key_wallets.test.mjs
 F	qa/checks/web/wallet/web_kpub_manager_deep_paths.test.mjs
 F	qa/checks/web/wallet/web_portfolio_paths.test.mjs
 F	qa/checks/web/wallet/web_wallet_deep_paths.test.mjs
@@ -3204,6 +3247,7 @@ F	qa/firmware-sim/src/scenarios/journeys/wallet/first_wallet.rs
 F	qa/firmware-sim/src/scenarios/journeys/wallet/phrases.rs
 F	qa/firmware-sim/src/scenarios/journeys/wallet/wallets.rs
 F	qa/firmware-sim/src/scenarios/workflow_gate.rs
+F	qa/fuzz/Cargo.lock
 F	qa/fuzz/Cargo.toml
 F	qa/fuzz/account_key_canonical.rs
 F	qa/fuzz/bip32_derivation.rs

@@ -1,3 +1,5 @@
+mod pairing;
+
 use super::{kaskold_sdk_limits, parse_sdk_network};
 use kaskold_sdk::Network;
 

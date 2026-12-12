@@ -442,7 +442,7 @@
     },
     {
       "path": "apps/kaskold-hardware/src/runtime/data/qr.rs",
-      "line": 108,
+      "line": 107,
       "source": "pub(super) unsafe fn initialize_in_place(target: *mut Self) {",
       "fingerprint": "0ee777f1f8f7a58cccef10c1ce4cb7d4dcb956a4708a5cf65ef0294a4a302e23",
       "rationale": "Reviewed in-place QR-state initialization boundary: the raw pointer is supplied only from the exclusive uninitialized AppData slot, every QrState field is initialized before exposure, and the 16,320-byte outgoing secret buffer plus scan buffer are zeroed directly at their final internal-SRAM addresses without reading uninitialized storage.",
@@ -450,7 +450,7 @@
     },
     {
       "path": "apps/kaskold-hardware/src/runtime/data/signing.rs",
-      "line": 136,
+      "line": 90,
       "source": "pub(super) unsafe fn initialize_in_place(target: *mut Self, transaction: TransactionSigningState) {",
       "fingerprint": "c9285522dcf340ff0c21e787ee93672242e4a9e3c9c6c85358c3a307c868efe3",
       "rationale": "Reviewed signing-state placement boundary: the pointer targets an exclusively owned, uninitialized SigningState field inside the claimed AppData slot. Each child is written exactly once, the only fallible transaction allocation is completed before StaticCell claim, and no signing state is read until every child has been initialized. The no-inline boundary prevents aggregate stack temporaries.",

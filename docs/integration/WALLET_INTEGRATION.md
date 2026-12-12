@@ -157,12 +157,15 @@ Privacy pairing avoids exporting account-level public derivation capability. It 
 
 ```rust
 let request = signer.create_privacy_pairing_request(
+    AddressFormat::HiddenKey, // or AddressFormat::Standard
     500, // receive start
     20,  // receive count
     700, // change start
     20,  // change count
 )?;
 ```
+
+The address format must match the KasKold wallet's: a hidden-key (KIP-22) wallet answers only a hidden-key request and a standard wallet only a standard one. WASM callers pass `"standard"` or `"hidden_key"`.
 
 Each request contains a wallet-generated 16-byte nonce. The response echoes the nonce/ranges and includes a stable, non-secret account fingerprint. `pair_privacy` validates the response against the pending request and against any account fingerprint already associated with that `KasKold` instance. A successful response consumes the pending request, so replaying it is rejected unless the application intentionally starts a new pairing request.
 
@@ -173,8 +176,12 @@ pub struct DerivedAddress {
     pub address: String,
     pub branch: AddressBranch,
     pub index: u32,
+    /// The x-only key (hex) behind the address.
+    pub public_key: String,
 }
 ```
+
+A hidden-key batch's addresses are KIP-22 P2SH (`kaspa:p…`). Call `PrivacyAddressBatch::hidden_key_batch()` to check each address against its key and index and get the `HiddenKeyBatch` that Kaspa Portal imports (`import_hidden_key_batch`) or extends (`append_hidden_key_batch`) as a watch-only wallet. A hidden-key wallet can instead export a `hkpub1:` watch key, which `import_kpub` accepts; it lets anyone holding it link every address of the wallet, so prefer a pairing batch.
 
 The host therefore does not need to infer that `receive_addresses[0]` corresponds to a particular branch/index.
 

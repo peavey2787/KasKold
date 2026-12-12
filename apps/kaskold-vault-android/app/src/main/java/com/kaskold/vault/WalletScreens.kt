@@ -120,9 +120,22 @@ private fun HomeMenuButton(label: String, icon: Int, onClick: () -> Unit, modifi
     }
 }
 
+/** A null [kpub] is a hidden-key wallet: its warning comes before its watch key. */
 @Composable
-internal fun ConnectScreen(kpub: String, onBack: () -> Unit) {
+internal fun ConnectScreen(kpub: String?, onShowAnyway: () -> Unit, onBack: () -> Unit) {
     Text("Connect", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+    if (kpub == null) {
+        Text(
+            "This is a hidden-key wallet. Its watch key reveals the public key behind every one of its addresses, which takes away the privacy hidden keys give.",
+            color = MaterialTheme.colorScheme.error,
+        )
+        Text("Instead, pair from Companion: it shows a pairing QR, you scan it here with Scan, and Companion watches only the addresses you pair.")
+        Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Pair from Companion Instead") }
+        OutlinedButton(onClick = onShowAnyway, modifier = Modifier.fillMaxWidth()) {
+            Text("Show Watch Key Anyway", color = MaterialTheme.colorScheme.error)
+        }
+        return
+    }
     SelectionContainer { Text(kpub, style = MaterialTheme.typography.bodySmall) }
     QrCodeView(kpub.toByteArray(Charsets.UTF_8), Modifier.fillMaxWidth())
     Text("Scan this public account in KasKold Companion. It contains no private keys.")
@@ -198,9 +211,11 @@ internal fun ExportKeyScreen(onShow: (Int) -> Unit, onBack: () -> Unit) {
     OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Back") }
 }
 
+/** A hidden-key wallet's watch key is left to Connect, behind its warning. */
 @Composable
-internal fun WalletDetailsScreen(kpub: String, onBack: () -> Unit) {
+internal fun WalletDetailsScreen(kpub: String?, hiddenKey: Boolean, onBack: () -> Unit) {
     Text("Wallet Details", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-    SelectionContainer { Text(kpub, style = MaterialTheme.typography.bodySmall) }
+    Text("Addresses: " + if (hiddenKey) "Hidden key" else "Standard")
+    kpub?.let { SelectionContainer { Text(it, style = MaterialTheme.typography.bodySmall) } }
     OutlinedButton(onClick = onBack, modifier = Modifier.fillMaxWidth()) { Text("Back") }
 }

@@ -102,8 +102,9 @@ impl HotWallet {
         ))
     }
 
-    /// Derive a normal Kaspa receive/change address using the same BIP44 paths
-    /// as the hardware Receive workflow.
+    /// Derive a receive/change address of the wallet's own scheme, on the same
+    /// paths as the hardware Receive workflow: P2PK at `m/44'/111111'/0'`, or
+    /// hidden-key (KIP-22) at `m/22'/111111'/0'`.
     pub fn derive_address(
         &self,
         network: KaspaNetwork,
@@ -111,48 +112,49 @@ impl HotWallet {
         index: u32,
     ) -> Result<String, HotWalletError> {
         validate_address_request(network, index)?;
+        if self.address_scheme().is_hidden_key() {
+            return self.derive_hidden_key_address(network, change, index);
+        }
         let public_key = self.address_public_key(change, index)?;
         encode_p2pk_address(&public_key, network)
     }
 
-    /// Derive a KIP-22 address, which hides the public key until the coins are
-    /// spent. Only a seed reaches m/22'/111111'/0': raw-key and BIP44 account-key
-    /// wallets have no such path.
-    pub fn derive_kip22_address(
+    fn derive_hidden_key_address(
         &self,
         network: KaspaNetwork,
         change: bool,
         index: u32,
     ) -> Result<String, HotWalletError> {
-        validate_address_request(network, index)?;
-        let seed = self
-            .seed_bytes()
-            .map_err(|_| HotWalletError::UnsupportedForWalletType)?;
+        let mut child = self.hidden_key_child(change, index)?;
+        let public_key = child.public_key_x_only().map_err(HotWalletError::from);
+        child.zeroize();
+        let prefix = network.hrp().ok_or(HotWalletError::InvalidToolInput)?;
+        Ok(kip22::address(&public_key?, prefix))
+    }
+
+    /// The key behind hidden-key address `index` on the receive or change
+    /// chain of `m/22'/111111'/0'`.
+    pub(crate) fn hidden_key_child(
+        &self,
+        change: bool,
+        index: u32,
+    ) -> Result<bip32::ExtendedPrivKey, HotWalletError> {
         let chain = if change {
             kip22::Chain::Change
         } else {
             kip22::Chain::Receive
         };
-        let mut account = kip22::derive_account_key(seed, 0)?;
-        let mut child = kip22::derive_address_key(&account, chain, index)?;
-        let public_key = child.public_key_x_only().map_err(HotWalletError::from);
+        let mut account = kip22::derive_account_key(self.seed_bytes()?, 0)?;
+        let child = kip22::derive_address_key(&account, chain, index);
         account.zeroize();
-        child.zeroize();
-        let prefix = network.hrp().ok_or(HotWalletError::InvalidToolInput)?;
-        Ok(kip22::address(&public_key?, prefix))
+        Ok(child?)
     }
 
     fn address_public_key(&self, change: bool, index: u32) -> Result<[u8; 32], HotWalletError> {
         if let Some(raw_key) = self.raw_key_bytes() {
             return raw_address_public_key(raw_key, change, index);
         }
-        if let Some(account) = self.account_key() {
-            return account_address_public_key(account, change, index);
-        }
-        let mut account = bip32::derive_account_key(self.seed_bytes()?)?;
-        let result = account_address_public_key(&account, change, index);
-        account.zeroize();
-        result
+        self.with_account_key(|account| account_address_public_key(account, change, index))
     }
 
     /// Export the dedicated BIP45 cosigner kpub used by the M5 Multisig QR.
@@ -197,15 +199,9 @@ impl HotWallet {
         if payload.is_empty() {
             return Err(HotWalletError::InvalidToolInput);
         }
-        let mut private_key = if let Some(raw_key) = self.raw_key_bytes() {
-            *raw_key
-        } else if let Some(account) = self.account_key() {
-            *account.private_key_bytes()
-        } else {
-            let mut account = bip32::derive_account_key(self.seed_bytes()?)?;
-            let private_key = *account.private_key_bytes();
-            account.zeroize();
-            private_key
+        let mut private_key = match self.raw_key_bytes() {
+            Some(raw_key) => *raw_key,
+            None => self.with_account_key(|account| Ok(*account.private_key_bytes()))?,
         };
         let mut entropy = [0u8; 32];
         fill_random(&mut entropy)?;
@@ -234,13 +230,7 @@ impl HotWallet {
     }
 
     fn commit_recipient_public_key(&self) -> Result<[u8; 32], HotWalletError> {
-        if let Some(account) = self.account_key() {
-            return account.public_key_x_only().map_err(HotWalletError::from);
-        }
-        let mut account = bip32::derive_account_key(self.seed_bytes()?)?;
-        let result = account.public_key_x_only().map_err(HotWalletError::from);
-        account.zeroize();
-        result
+        self.with_account_key(|account| account.public_key_x_only().map_err(HotWalletError::from))
     }
 
     /// Decrypt and authenticate a commit/reveal payload produced for this wallet.
@@ -250,14 +240,7 @@ impl HotWallet {
         }
         let mut expected = [0u8; 32];
         expected.copy_from_slice(&payload[..32]);
-        let mut private_key = if let Some(account) = self.account_key() {
-            *account.private_key_bytes()
-        } else {
-            let mut account = bip32::derive_account_key(self.seed_bytes()?)?;
-            let private_key = *account.private_key_bytes();
-            account.zeroize();
-            private_key
-        };
+        let mut private_key = self.with_account_key(|account| Ok(*account.private_key_bytes()))?;
         let decrypted = ecies::decrypt(&private_key, &payload[32..])
             .map_err(|_| HotWalletError::CryptoOperationFailed);
         private_key.zeroize();

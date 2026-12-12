@@ -132,6 +132,9 @@ internal fun KasKoldVaultApp(activity: MainActivity) {
                 VaultScreenState.CreationRecoveryAcknowledgement -> CreationRecoveryAcknowledgementScreen(
                     onDone = { state = controller.acknowledgeCreationBackup() },
                 )
+                is VaultScreenState.AddressType -> AddressTypeScreen(restoring = controller.restoringWallet) { hiddenKey ->
+                    state = controller.chooseAddressType(hiddenKey, current.next)
+                }
                 VaultScreenState.CreationStorageFinalize -> CreationStorageFinalizeScreen(
                     onSave = { state = controller.creationStorageChoice(true) },
                     onSession = { state = controller.creationStorageChoice(false) },
@@ -146,7 +149,11 @@ internal fun KasKoldVaultApp(activity: MainActivity) {
                     onWallet = { state = controller.walletMenu() },
                     onSettings = { state = controller.settings() },
                 )
-                is VaultScreenState.Connect -> ConnectScreen(current.kpub) { state = controller.mainMenu() }
+                is VaultScreenState.Connect -> ConnectScreen(
+                    current.kpub,
+                    onShowAnyway = { state = controller.showWatchKey() },
+                    onBack = { state = controller.mainMenu() },
+                )
                 VaultScreenState.WalletMenu -> WalletMenuScreen(
                     onReceive = { state = controller.receive() },
                     onBackup = { state = controller.backupMethods() },
@@ -189,7 +196,9 @@ internal fun KasKoldVaultApp(activity: MainActivity) {
                     onShow = { index -> state = controller.exportReceiveKey(index) },
                     onBack = { state = controller.setState(current.previous) },
                 )
-                is VaultScreenState.WalletDetails -> WalletDetailsScreen(current.kpub) { state = controller.walletMenu() }
+                is VaultScreenState.WalletDetails -> WalletDetailsScreen(current.kpub, current.hiddenKey) {
+                    state = controller.walletMenu()
+                }
                 VaultScreenState.WalletAdvanced -> AdvancedToolsMenuScreen(
                     onBip85 = { state = controller.tool(NativeTool.Bip85, VaultScreenState.WalletAdvanced) },
                     onSignMessage = { state = controller.tool(NativeTool.SignMessage, VaultScreenState.WalletAdvanced) },

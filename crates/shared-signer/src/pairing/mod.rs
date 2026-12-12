@@ -1,23 +1,34 @@
 //! KasKold privacy-pairing wire protocol shared by firmware and wallet SDKs.
 //!
-//! Requests are stateless and carry explicit receive/change ranges plus a
-//! wallet-generated nonce. Responses echo that nonce and include a stable,
-//! non-secret account fingerprint so a host cannot accidentally combine
-//! address batches from different KasKold accounts.
+//! Requests are stateless and carry an address scheme, explicit
+//! receive/change ranges and a wallet-generated nonce. Responses echo all of
+//! them and include a stable, non-secret account fingerprint so a host cannot
+//! accidentally combine address batches from different KasKold accounts.
+//!
+//! The scheme names the account the keys come from: standard P2PK addresses
+//! at `m/44'/111111'/0'`, or hidden-key (KIP-22) addresses at
+//! `m/22'/111111'/0'`. Both derive each key at `account/chain/index`.
 
 use sha2::{Digest, Sha256};
 
+use crate::address_scheme::AddressScheme;
+
 pub const REQUEST_MAGIC: [u8; 4] = *b"KSPR";
 pub const RESPONSE_MAGIC: [u8; 4] = *b"KSPB";
-pub const VERSION: u8 = 2;
+pub const VERSION: u8 = 3;
 pub const NONCE_LEN: usize = 16;
 pub const ACCOUNT_FINGERPRINT_LEN: usize = 16;
-pub const REQUEST_LEN: usize = 4 + 1 + NONCE_LEN + 4 + 1 + 4 + 1;
+const RANGES_LEN: usize = 4 + 1 + 4 + 1;
+const NONCE_START: usize = 4 + 1 + 1;
+pub const REQUEST_LEN: usize = NONCE_START + NONCE_LEN + RANGES_LEN;
 pub const RESPONSE_HEADER_LEN: usize = REQUEST_LEN + ACCOUNT_FINGERPRINT_LEN;
 pub const PUBLIC_KEY_LEN: usize = 32;
 pub const MAX_BATCH_PER_CHAIN: u8 = 50;
 pub const SOFT_INDEX_LIMIT: u32 = 0x8000_0000;
 
+const REQUEST_RANGES_START: usize = NONCE_START + NONCE_LEN;
+const FINGERPRINT_START: usize = NONCE_START + NONCE_LEN;
+const RESPONSE_RANGES_START: usize = FINGERPRINT_START + ACCOUNT_FINGERPRINT_LEN;
 const ACCOUNT_FINGERPRINT_DOMAIN: &[u8] = b"KasSigner privacy account fingerprint v1\0";
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -25,6 +36,7 @@ pub enum PairingError {
     InvalidLength,
     InvalidMagic,
     UnsupportedVersion,
+    UnknownScheme,
     EmptyBatch,
     BatchTooLarge,
     RangeOutsideSoftDerivation,
@@ -33,6 +45,7 @@ pub enum PairingError {
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct AddressBatchRequest {
+    pub scheme: AddressScheme,
     pub nonce: [u8; NONCE_LEN],
     pub receive_start: u32,
     pub receive_count: u8,
@@ -41,6 +54,7 @@ pub struct AddressBatchRequest {
 }
 
 impl AddressBatchRequest {
+    /// A request for standard-address keys; see [`Self::with_scheme`].
     pub const fn new(
         nonce: [u8; NONCE_LEN],
         receive_start: u32,
@@ -49,12 +63,19 @@ impl AddressBatchRequest {
         change_count: u8,
     ) -> Self {
         Self {
+            scheme: AddressScheme::Standard,
             nonce,
             receive_start,
             receive_count,
             change_start,
             change_count,
         }
+    }
+
+    #[must_use]
+    pub const fn with_scheme(mut self, scheme: AddressScheme) -> Self {
+        self.scheme = scheme;
+        self
     }
 
     pub fn validate(self) -> Result<Self, PairingError> {
@@ -93,6 +114,58 @@ fn validate_range(start: u32, count: u8) -> Result<(), PairingError> {
     Ok(())
 }
 
+/// Magic, version, scheme and nonce: the prefix requests and responses share.
+fn write_prefix(magic: [u8; 4], request: AddressBatchRequest, output: &mut [u8]) {
+    output[..4].copy_from_slice(&magic);
+    output[4] = VERSION;
+    output[5] = request.scheme.code();
+    output[NONCE_START..NONCE_START + NONCE_LEN].copy_from_slice(&request.nonce);
+}
+
+fn write_ranges(request: AddressBatchRequest, output: &mut [u8]) {
+    output[..4].copy_from_slice(&request.receive_start.to_le_bytes());
+    output[4] = request.receive_count;
+    output[5..9].copy_from_slice(&request.change_start.to_le_bytes());
+    output[9] = request.change_count;
+}
+
+/// The scheme and nonce, after checking `magic` and the version.
+fn read_prefix(
+    magic: [u8; 4],
+    input: &[u8],
+) -> Result<(AddressScheme, [u8; NONCE_LEN]), PairingError> {
+    if input[..4] != magic {
+        return Err(PairingError::InvalidMagic);
+    }
+    if input[4] != VERSION {
+        return Err(PairingError::UnsupportedVersion);
+    }
+    let scheme = AddressScheme::from_code(input[5]).ok_or(PairingError::UnknownScheme)?;
+    let mut nonce = [0u8; NONCE_LEN];
+    nonce.copy_from_slice(&input[NONCE_START..NONCE_START + NONCE_LEN]);
+    Ok((scheme, nonce))
+}
+
+fn read_request(
+    scheme: AddressScheme,
+    nonce: [u8; NONCE_LEN],
+    ranges: &[u8; RANGES_LEN],
+) -> Result<AddressBatchRequest, PairingError> {
+    let word = |at: usize| {
+        u32::from_le_bytes([ranges[at], ranges[at + 1], ranges[at + 2], ranges[at + 3]])
+    };
+    AddressBatchRequest::new(nonce, word(0), ranges[4], word(5), ranges[9])
+        .with_scheme(scheme)
+        .validate()
+}
+
+fn ranges_at(input: &[u8], start: usize) -> Result<&[u8; RANGES_LEN], PairingError> {
+    input
+        .get(start..start + RANGES_LEN)
+        .and_then(|ranges| ranges.try_into().ok())
+        .ok_or(PairingError::InvalidLength)
+}
+
 pub fn encode_request(
     request: AddressBatchRequest,
     output: &mut [u8],
@@ -101,17 +174,8 @@ pub fn encode_request(
     if output.len() < REQUEST_LEN {
         return Err(PairingError::OutputTooSmall);
     }
-    output[..4].copy_from_slice(&REQUEST_MAGIC);
-    output[4] = VERSION;
-    output[5..5 + NONCE_LEN].copy_from_slice(&request.nonce);
-    let mut cursor = 5 + NONCE_LEN;
-    output[cursor..cursor + 4].copy_from_slice(&request.receive_start.to_le_bytes());
-    cursor += 4;
-    output[cursor] = request.receive_count;
-    cursor += 1;
-    output[cursor..cursor + 4].copy_from_slice(&request.change_start.to_le_bytes());
-    cursor += 4;
-    output[cursor] = request.change_count;
+    write_prefix(REQUEST_MAGIC, request, output);
+    write_ranges(request, &mut output[REQUEST_RANGES_START..REQUEST_LEN]);
     Ok(REQUEST_LEN)
 }
 
@@ -119,31 +183,8 @@ pub fn parse_request(input: &[u8]) -> Result<AddressBatchRequest, PairingError> 
     if input.len() != REQUEST_LEN {
         return Err(PairingError::InvalidLength);
     }
-    if input[..4] != REQUEST_MAGIC {
-        return Err(PairingError::InvalidMagic);
-    }
-    if input[4] != VERSION {
-        return Err(PairingError::UnsupportedVersion);
-    }
-    let mut nonce = [0u8; NONCE_LEN];
-    nonce.copy_from_slice(&input[5..5 + NONCE_LEN]);
-    let cursor = 5 + NONCE_LEN;
-    AddressBatchRequest::new(
-        nonce,
-        u32::from_le_bytes(
-            input[cursor..cursor + 4]
-                .try_into()
-                .map_err(|_| PairingError::InvalidLength)?,
-        ),
-        input[cursor + 4],
-        u32::from_le_bytes(
-            input[cursor + 5..cursor + 9]
-                .try_into()
-                .map_err(|_| PairingError::InvalidLength)?,
-        ),
-        input[cursor + 9],
-    )
-    .validate()
+    let (scheme, nonce) = read_prefix(REQUEST_MAGIC, input)?;
+    read_request(scheme, nonce, ranges_at(input, REQUEST_RANGES_START)?)
 }
 
 pub fn account_fingerprint(
@@ -169,17 +210,12 @@ pub fn encode_response_header(
     if output.len() < request.response_len() {
         return Err(PairingError::OutputTooSmall);
     }
-    output[..4].copy_from_slice(&RESPONSE_MAGIC);
-    output[4] = VERSION;
-    output[5..5 + NONCE_LEN].copy_from_slice(&request.nonce);
-    let fingerprint_start = 5 + NONCE_LEN;
-    output[fingerprint_start..fingerprint_start + ACCOUNT_FINGERPRINT_LEN]
-        .copy_from_slice(&account_fingerprint);
-    let cursor = fingerprint_start + ACCOUNT_FINGERPRINT_LEN;
-    output[cursor..cursor + 4].copy_from_slice(&request.receive_start.to_le_bytes());
-    output[cursor + 4] = request.receive_count;
-    output[cursor + 5..cursor + 9].copy_from_slice(&request.change_start.to_le_bytes());
-    output[cursor + 9] = request.change_count;
+    write_prefix(RESPONSE_MAGIC, request, output);
+    output[FINGERPRINT_START..RESPONSE_RANGES_START].copy_from_slice(&account_fingerprint);
+    write_ranges(
+        request,
+        &mut output[RESPONSE_RANGES_START..RESPONSE_HEADER_LEN],
+    );
     Ok(RESPONSE_HEADER_LEN)
 }
 
@@ -226,35 +262,10 @@ pub fn parse_response(input: &[u8]) -> Result<AddressBatchResponse<'_>, PairingE
     if input.len() < RESPONSE_HEADER_LEN {
         return Err(PairingError::InvalidLength);
     }
-    if input[..4] != RESPONSE_MAGIC {
-        return Err(PairingError::InvalidMagic);
-    }
-    if input[4] != VERSION {
-        return Err(PairingError::UnsupportedVersion);
-    }
-    let mut nonce = [0u8; NONCE_LEN];
-    nonce.copy_from_slice(&input[5..5 + NONCE_LEN]);
-    let fingerprint_start = 5 + NONCE_LEN;
+    let (scheme, nonce) = read_prefix(RESPONSE_MAGIC, input)?;
     let mut account_fingerprint = [0u8; ACCOUNT_FINGERPRINT_LEN];
-    account_fingerprint
-        .copy_from_slice(&input[fingerprint_start..fingerprint_start + ACCOUNT_FINGERPRINT_LEN]);
-    let cursor = fingerprint_start + ACCOUNT_FINGERPRINT_LEN;
-    let request = AddressBatchRequest::new(
-        nonce,
-        u32::from_le_bytes(
-            input[cursor..cursor + 4]
-                .try_into()
-                .map_err(|_| PairingError::InvalidLength)?,
-        ),
-        input[cursor + 4],
-        u32::from_le_bytes(
-            input[cursor + 5..cursor + 9]
-                .try_into()
-                .map_err(|_| PairingError::InvalidLength)?,
-        ),
-        input[cursor + 9],
-    )
-    .validate()?;
+    account_fingerprint.copy_from_slice(&input[FINGERPRINT_START..RESPONSE_RANGES_START]);
+    let request = read_request(scheme, nonce, ranges_at(input, RESPONSE_RANGES_START)?)?;
     if input.len() != request.response_len() {
         return Err(PairingError::InvalidLength);
     }

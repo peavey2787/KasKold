@@ -45,6 +45,12 @@ WORKSPACES = {
         "local": {"firmware-tools", "kaskold-protocol", "kaskold-qa", "kaskold-sdk", "offline-signer", "shared-signer", "kaskold-hardware-core"},
         "forbidden": {"kaskold-companion-web", "kaskold-hardware", "online-watcher", "rqrr"},
     },
+    # Committed so fuzz builds resolve the vetted graph instead of whatever the
+    # registry and Kaspa Portal's default branch serve on the day of the run.
+    ROOT / "qa/fuzz/Cargo.lock": {
+        "local": {"kaskold-fuzz", "kaskold-hardware-core", "kaskold-protocol", "offline-signer", "online-watcher", "rqrr", "shared-signer"},
+        "forbidden": {"firmware-tools", "kaskold-companion-web", "kaskold-hardware", "kaskold-qa", "kaskold-vault-web", "minifb"},
+    },
 }
 
 
@@ -164,7 +170,7 @@ BASE_SIGNER_FEATURE_SCOPE = {
     ("k256", "0.14.0"): {
         "cpubits", "ecdsa", "elliptic-curve", "primeorder", "sha2", "signature", "wnaf",
     },
-    ("ecdsa", "0.17.0"): {"der", "digest", "elliptic-curve", "rfc6979", "signature", "zeroize"},
+    ("ecdsa", "0.17.1"): {"der", "digest", "elliptic-curve", "rfc6979", "signature", "zeroize"},
     ("elliptic-curve", "0.14.3"): {
         "base16ct", "crypto-bigint", "crypto-common", "digest", "ff", "group",
         "hybrid-array", "rand_core", "sec1", "subtle", "zeroize",
@@ -297,6 +303,14 @@ MANIFEST_LOCK_PAIRS = (
     (ROOT / "qa/Cargo.lock", ROOT / "crates/offline-signer/Cargo.toml", False),
     (ROOT / "qa/Cargo.lock", ROOT / "crates/shared-signer/Cargo.toml", False),
     (ROOT / "qa/Cargo.lock", ROOT / "crates/kaskold-hardware-core/Cargo.toml", False),
+    (ROOT / "qa/fuzz/Cargo.lock", ROOT / "qa/fuzz/Cargo.toml", True),
+    # The fuzz harness links these crates as path dependencies.
+    (ROOT / "qa/fuzz/Cargo.lock", ROOT / "crates/shared-signer/Cargo.toml", False),
+    (ROOT / "qa/fuzz/Cargo.lock", ROOT / "crates/kaskold-hardware-core/Cargo.toml", False),
+    (ROOT / "qa/fuzz/Cargo.lock", ROOT / "crates/kaskold-protocol/Cargo.toml", False),
+    (ROOT / "qa/fuzz/Cargo.lock", ROOT / "crates/offline-signer/Cargo.toml", False),
+    (ROOT / "qa/fuzz/Cargo.lock", ROOT / "crates/online-watcher/Cargo.toml", False),
+    (ROOT / "qa/fuzz/Cargo.lock", ROOT / "external/rqrr-nostd/Cargo.toml", False),
 )
 
 
@@ -455,16 +469,33 @@ def validate_workspace_manifests() -> list[str]:
     return errors
 
 
+def validate_portal_commit_alignment(locks: dict[Path, dict]) -> list[str]:
+    """Require every workspace that links Kaspa Portal to lock the same commit.
+
+    The signer firmware, the host tools and the web apps all sign or verify
+    through Portal, so a workspace left on an older commit would disagree with
+    the rest about the transaction and wire formats.
+    """
+    sources = {
+        path: sorted({p["source"] for p in lock.get("package", []) if p["name"] == "kaspa-portal"})
+        for path, lock in locks.items()
+    }
+    if len({source for found in sources.values() for source in found}) <= 1:
+        return []
+    detail = "; ".join(f"{path.relative_to(ROOT)}: {found}" for path, found in sources.items() if found)
+    return [f"kaspa-portal is locked at more than one source or commit: {detail}"]
+
+
 def main() -> int:
     errors = [*validate_workspace_manifests(), *validate_manifest_lock_alignment()]
     package_counts: list[str] = []
+    locks: dict[Path, dict] = {}
     for lock, policy in WORKSPACES.items():
         errors.extend(validate_lock(lock, policy))
         if lock.is_file():
-            package_counts.append(
-                f"{lock.relative_to(ROOT)}="
-                f"{len(tomllib.loads(lock.read_text()).get('package', []))}"
-            )
+            locks[lock] = tomllib.loads(lock.read_text())
+            package_counts.append(f"{lock.relative_to(ROOT)}={len(locks[lock].get('package', []))}")
+    errors.extend(validate_portal_commit_alignment(locks))
 
     if errors:
         for error in errors:

@@ -6,11 +6,12 @@
 use std::cell::RefCell;
 
 use serde::Serialize;
-use vault_runtime::{ScanResult, VaultReview, VaultRuntime};
+use vault_runtime::{ScanResult, VaultCreation, VaultReview, VaultRuntime};
 use wasm_bindgen::prelude::*;
 
 mod backups;
 mod covenant;
+mod input_claims;
 mod onboarding;
 mod private_swap;
 mod public_io;
@@ -20,6 +21,7 @@ mod workflows;
 
 pub use backups::*;
 pub use covenant::*;
+pub use input_claims::*;
 pub use onboarding::*;
 pub use private_swap::*;
 pub use public_io::*;
@@ -32,10 +34,13 @@ thread_local! {
     static VAULT: RefCell<VaultRuntime> = RefCell::new(VaultRuntime::new());
 }
 
+/// Secrets reach the page as JSON text. These responses borrow the runtime's
+/// zeroizing buffers rather than copying a secret into a plain `String`, which
+/// would be freed without being wiped.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
-struct CreationResponse {
-    recovery_phrase: String,
+struct CreationResponse<'a> {
+    recovery_phrase: &'a str,
 }
 
 #[derive(Serialize)]
@@ -45,9 +50,8 @@ struct KpubResponse {
 }
 
 #[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct SecretTextResponse {
-    value: String,
+struct SecretTextResponse<'a> {
+    value: &'a str,
 }
 
 #[derive(Serialize)]
@@ -103,9 +107,7 @@ pub fn initialize_application() {
 pub fn kaskold_vault_create_12() -> Result<String, JsValue> {
     VAULT.with(|vault| {
         let created = vault.borrow_mut().create_wallet_12().map_err(vault_error)?;
-        json(&CreationResponse {
-            recovery_phrase: created.recovery_phrase.to_string(),
-        })
+        creation_response(&created)
     })
 }
 
@@ -113,9 +115,7 @@ pub fn kaskold_vault_create_12() -> Result<String, JsValue> {
 pub fn kaskold_vault_create_24() -> Result<String, JsValue> {
     VAULT.with(|vault| {
         let created = vault.borrow_mut().create_wallet_24().map_err(vault_error)?;
-        json(&CreationResponse {
-            recovery_phrase: created.recovery_phrase.to_string(),
-        })
+        creation_response(&created)
     })
 }
 
@@ -297,9 +297,7 @@ pub fn kaskold_vault_backup_words() -> Result<String, JsValue> {
             .borrow()
             .backup_recovery_phrase()
             .map_err(vault_error)?;
-        json(&SecretTextResponse {
-            value: phrase.to_string(),
-        })
+        secret_text(&phrase)
     })
 }
 
@@ -342,9 +340,7 @@ pub fn kaskold_vault_plain_seedqr_svg() -> Result<String, JsValue> {
 pub fn kaskold_vault_backup_xprv() -> Result<String, JsValue> {
     VAULT.with(|vault| {
         let xprv = vault.borrow().backup_account_xprv().map_err(vault_error)?;
-        json(&SecretTextResponse {
-            value: xprv.to_string(),
-        })
+        secret_text(&xprv)
     })
 }
 
@@ -357,9 +353,7 @@ pub fn kaskold_vault_export_receive_key(address_index: u32) -> Result<String, Js
             .borrow()
             .backup_receive_private_key_hex(address_index)
             .map_err(vault_error)?;
-        json(&SecretTextResponse {
-            value: key.to_string(),
-        })
+        secret_text(&key)
     })
 }
 
@@ -401,6 +395,16 @@ fn review_response(review: VaultReview) -> ReviewResponse {
 
 fn json<T: Serialize>(value: &T) -> Result<String, JsValue> {
     serde_json::to_string(value).map_err(|error| JsValue::from_str(&error.to_string()))
+}
+
+fn creation_response(created: &VaultCreation) -> Result<String, JsValue> {
+    json(&CreationResponse {
+        recovery_phrase: &created.recovery_phrase,
+    })
+}
+
+fn secret_text(value: &str) -> Result<String, JsValue> {
+    json(&SecretTextResponse { value })
 }
 
 fn vault_error(error: impl core::fmt::Debug) -> JsValue {

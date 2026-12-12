@@ -2,6 +2,7 @@ package com.kaskold.vault
 
 import android.content.Context
 import android.security.keystore.UserNotAuthenticatedException
+import com.kaskold.vault.security.InputClaimRecord
 import com.kaskold.vault.security.VaultBlobStore
 import com.kaskold.vault.security.VaultWrappingKeyStore
 import org.json.JSONObject
@@ -10,6 +11,7 @@ internal class VaultController(context: Context) : AutoCloseable {
     private val runtime = RuntimeBridge()
     private val blobStore = VaultBlobStore(context.applicationContext)
     private val keyStore = VaultWrappingKeyStore(context.applicationContext)
+    private val inputClaims = InputClaimRecord(context.applicationContext)
     private val creation = WalletCreationFlow(runtime)
     private val tools = NativeToolRunner(runtime)
     private val files = NativeFileWorkflows(runtime) { persistUnlocked() }
@@ -58,7 +60,19 @@ internal class VaultController(context: Context) : AutoCloseable {
         set(VaultScreenState.MainMenu)
     }
 
-    fun acknowledgeCreationBackup(): VaultScreenState = set(VaultScreenState.CreationStorageFinalize)
+    fun acknowledgeCreationBackup(): VaultScreenState =
+        set(VaultScreenState.AddressType(VaultScreenState.CreationStorageFinalize))
+
+    /** Restored words are asked the address type they already used; new words are recommended one. */
+    val restoringWallet: Boolean get() = !creation.active
+
+    /** A new wallet is saved only once its storage is chosen, so only a restored one is saved here. */
+    fun chooseAddressType(hiddenKey: Boolean, next: VaultScreenState): VaultScreenState =
+        guarded(VaultScreenState.AddressType(next)) {
+            runtime.workflowText("set_address_type", JSONObject().put("hiddenKey", hiddenKey))
+            if (restoringWallet) persistUnlocked()
+            next
+        }
 
     fun creationStorageChoice(save: Boolean): VaultScreenState = if (save) {
         set(VaultScreenState.CreationStorageProtection)
@@ -92,12 +106,18 @@ internal class VaultController(context: Context) : AutoCloseable {
     fun settings(): VaultScreenState = set(VaultScreenState.Settings)
     fun homeShortcutVisible(value: VaultScreenState): Boolean = homeReached && value != VaultScreenState.MainMenu && value != VaultScreenState.Locked
 
+    /** A hidden-key wallet's watch key is shown only after its warning, through [showWatchKey]. */
     fun connect(): VaultScreenState = guarded(state) {
+        if (activeWallet().hiddenKey) VaultScreenState.Connect(null) else VaultScreenState.Connect(runtime.exportPublicAccount())
+    }
+
+    fun showWatchKey(): VaultScreenState = guarded(state) {
         VaultScreenState.Connect(runtime.exportPublicAccount())
     }
 
     fun walletDetails(): VaultScreenState = guarded(state) {
-        VaultScreenState.WalletDetails(runtime.exportPublicAccount())
+        val wallet = activeWallet()
+        VaultScreenState.WalletDetails(wallet.kpub, wallet.hiddenKey)
     }
 
     fun revealWords(): VaultScreenState = guarded(state) {
@@ -175,7 +195,10 @@ internal class VaultController(context: Context) : AutoCloseable {
     }
 
     fun importFile(workflow: NativeFileWorkflow, data: ByteArray, password: String, previous: VaultScreenState): VaultScreenState =
-        guarded(previous) { files.process(workflow, data, password, previous) }
+        guarded(previous) {
+            val next = files.process(workflow, data, password, previous)
+            if (workflow in RESTORES_RECOVERY_WORDS) addressTypeThen(next) else next
+        }
 
     fun showRestore(addToInventory: Boolean = false, previous: VaultScreenState = VaultScreenState.Locked): VaultScreenState =
         set(VaultScreenState.Restore(addToInventory = addToInventory, previous = previous))
@@ -195,7 +218,7 @@ internal class VaultController(context: Context) : AutoCloseable {
             runtime.restoreWallet(words, passphrase)
         }
         persistUnlocked()
-        if (addToInventory) walletInventoryValue() else VaultScreenState.MainMenu
+        VaultScreenState.AddressType(if (addToInventory) walletInventoryValue() else VaultScreenState.MainMenu)
     }
 
     fun beginScan(): VaultScreenState = guarded(state) {
@@ -210,8 +233,13 @@ internal class VaultController(context: Context) : AutoCloseable {
         }
     }
 
+    /** A request [InputClaimRecord] ended has no review to return to. */
     fun approve(): VaultScreenState = guarded(state) {
-        VaultScreenState.Response(runtime.approve())
+        try {
+            VaultScreenState.Response(inputClaims.approve(runtime))
+        } catch (ended: InputClaimRecord.RequestEnded) {
+            VaultScreenState.Error(ended.message, VaultScreenState.MainMenu)
+        }
     }
 
     fun reject(): VaultScreenState = guarded(state) {
@@ -259,24 +287,29 @@ internal class VaultController(context: Context) : AutoCloseable {
         return if (addToInventory) walletInventoryValue() else VaultScreenState.MainMenu
     }
 
-    private fun walletInventoryValue(): VaultScreenState {
+    private fun walletInventoryValue(): VaultScreenState = VaultScreenState.WalletInventory(walletSummaries())
+
+    private fun walletSummaries(): List<NativeWalletSummary> {
         val array = runtime.workflowText("wallets").getJSONArray("wallets")
-        val wallets = buildList {
-            for (index in 0 until array.length()) {
-                val item = array.getJSONObject(index)
-                add(
-                    NativeWalletSummary(
-                        index = item.getInt("index"),
-                        name = item.getString("name"),
-                        active = item.getBoolean("active"),
-                        kind = item.getString("kind"),
-                        kpub = if (item.isNull("kpub")) null else item.getString("kpub"),
-                    ),
-                )
-            }
+        return List(array.length()) { index ->
+            val item = array.getJSONObject(index)
+            NativeWalletSummary(
+                index = item.getInt("index"),
+                name = item.getString("name"),
+                active = item.getBoolean("active"),
+                kind = item.getString("kind"),
+                kpub = if (item.isNull("kpub")) null else item.getString("kpub"),
+                hiddenKey = item.getString("addressType") == HIDDEN_KEY_ADDRESS_TYPE,
+            )
         }
-        return VaultScreenState.WalletInventory(wallets)
     }
+
+    private fun activeWallet(): NativeWalletSummary =
+        walletSummaries().firstOrNull { it.active } ?: error("No active wallet")
+
+    /** A restore that may have brought back recovery words asks their address type before [next]. */
+    private fun addressTypeThen(next: VaultScreenState): VaultScreenState =
+        if (activeWallet().kind == MNEMONIC_KIND) VaultScreenState.AddressType(next) else next
 
     private fun runtimeUnlocked(): Boolean = runCatching {
         runtime.workflowText("wallets").getJSONArray("wallets").length() > 0
@@ -316,4 +349,13 @@ internal class VaultController(context: Context) : AutoCloseable {
     }
 
     override fun close() = runtime.close()
+
+    private companion object {
+        /** The `addressType` and `kind` labels of vault-runtime's `wallets` workflow. */
+        const val HIDDEN_KEY_ADDRESS_TYPE = "hiddenKey"
+        const val MNEMONIC_KIND = "mnemonic"
+
+        /** Restores that read recovery words, which carry no address type of their own. */
+        val RESTORES_RECOVERY_WORDS = setOf(NativeFileWorkflow.RecoveryMaterial, NativeFileWorkflow.StegoBackup)
+    }
 }

@@ -31,14 +31,14 @@ pub use capabilities::{
 #[cfg(feature = "host")]
 pub use account::{
     encode_address, encode_p2pk_address, encode_p2sh_address, AccountDescriptor, AddressBranch,
-    DerivedAddress, WalletData,
+    AddressFormat, DerivedAddress, HiddenKeyBatch, WalletData,
 };
 #[cfg(feature = "host")]
 pub use error::{ProtocolError, ProtocolErrorKind, ProtocolResult};
 #[cfg(feature = "host")]
 pub use network::Network;
 #[cfg(feature = "host")]
-pub use pairing::{PairingRequest, PrivacyAddressBatch};
+pub use pairing::{hidden_key_batch, PairedAddresses, PairingRequest, PrivacyAddressBatch};
 #[cfg(feature = "host")]
 pub use qr::{QrDecoder, QrFrame, QrProgress};
 
@@ -50,6 +50,9 @@ pub mod companion {
     pub use crate::account::{
         address_to_script_pubkey, decode_address, decode_kpub_text, extend_addresses, import_kpub,
         import_kpub_raw,
+    };
+    pub use kaspa_portal::wallet::account::hidden_key::{
+        append_hidden_key_batch, import_hidden_key_batch,
     };
 
     pub use kaspa_portal::transaction::interchange::pskt::pipeline::{
@@ -125,6 +128,7 @@ pub fn decode_account(payload: &str, network: Network) -> ProtocolResult<Account
 #[cfg(feature = "host")]
 pub fn create_privacy_pairing_request(
     nonce: [u8; shared_signer::pairing::NONCE_LEN],
+    address_format: AddressFormat,
     receive_start: u32,
     receive_count: u8,
     change_start: u32,
@@ -132,6 +136,7 @@ pub fn create_privacy_pairing_request(
 ) -> ProtocolResult<PairingRequest> {
     pairing::create_request(
         nonce,
+        address_format,
         receive_start,
         receive_count,
         change_start,
@@ -152,6 +157,7 @@ pub fn accept_privacy_pairing_response(
 #[cfg(all(feature = "wasm", target_arch = "wasm32"))]
 pub(crate) fn create_privacy_pairing_request_hex(
     nonce_hex: &str,
+    address_format: &str,
     receive_start: u32,
     receive_count: u8,
     change_start: u32,
@@ -165,11 +171,22 @@ pub(crate) fn create_privacy_pairing_request_hex(
         .map_err(|_| ProtocolError::malformed("privacy pairing nonce must be 16 bytes"))?;
     create_privacy_pairing_request(
         nonce,
+        parse_address_format(address_format)?,
         receive_start,
         receive_count,
         change_start,
         change_count,
     )
+}
+
+/// Parse `standard` or `hidden_key`, the names an [`AddressFormat`] has in JSON.
+#[cfg(feature = "host")]
+pub fn parse_address_format(value: &str) -> ProtocolResult<AddressFormat> {
+    serde_json::from_value(serde_json::Value::String(value.to_owned())).map_err(|_| {
+        ProtocolError::malformed(format!(
+            "unknown address format {value:?}: expected standard or hidden_key"
+        ))
+    })
 }
 
 #[cfg(all(feature = "wasm", target_arch = "wasm32"))]

@@ -16,6 +16,8 @@
 
 // Volatile multi-seed slot manager.
 
+use shared_signer::address_scheme::AddressScheme;
+
 use super::{SeedSlot, WalletNetwork, MAX_SLOTS};
 
 /// Seed manager — authoritative in-RAM wallet slots; persistence is an external policy.
@@ -28,6 +30,9 @@ pub struct SeedManager {
     revision: u32,
     name_revision: u32,
     pub(super) selected_network: WalletNetwork,
+    /// The address type the next new recovery-phrase slot takes, chosen on
+    /// the Address Type screen. A slot stored without that choice is standard.
+    pub(super) pending_address_scheme: AddressScheme,
 }
 
 impl SeedManager {
@@ -57,6 +62,7 @@ impl SeedManager {
             revision: 0,
             name_revision: 0,
             selected_network: WalletNetwork::Mainnet,
+            pending_address_scheme: AddressScheme::Standard,
         }
     }
 
@@ -197,6 +203,7 @@ impl SeedManager {
         }
         self.active = 0xFF;
         self.persistent_active = 0xFF;
+        self.pending_address_scheme = AddressScheme::Standard;
         if changed {
             self.mark_changed();
         }

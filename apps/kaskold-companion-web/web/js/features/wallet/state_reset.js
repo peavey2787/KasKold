@@ -177,7 +177,11 @@ export function clearWalletSession() {
     walletState.fundedChangeIndices = [];
     walletState.usedReceiveIndices = new Set();
     walletState.usedChangeIndices = new Set();
+    walletState.spentAddresses = new Set();
+    walletState.exposureChecks = new Map();
     clearStandardChangeReservations();
+    byId('privacy-indicator')?.classList.add('hidden');
+    byId('privacy-help-panel')?.classList.add('hidden');
     const balanceKas = byId('balance-kas');
     if (balanceKas) {
         balanceKas.textContent = '—';

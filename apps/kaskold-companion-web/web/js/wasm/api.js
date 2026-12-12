@@ -43,6 +43,8 @@ const GENERATED_WASM_EXPORTS = Object.freeze([
     'kaskold_sdk_limits',
     'kaskold_sdk_prepare',
     'kaskold_sdk_complete',
+    'kaskold_pairing_request',
+    'kaskold_pairing_wallet',
     'anti_klepto_begin',
     'anti_klepto_accept_commitment',
     'anti_klepto_verify_signed',
@@ -120,7 +122,6 @@ const GENERATED_WASM_EXPORTS = Object.freeze([
     'split_vault_spend_pskb',
     'create_covenant_pskb',
     'create_covenant_pskb_with_payload',
-    'estimate_covenant_fee',
     'derive_covenant_payload_key',
     'build_covenant_payload',
     'parse_covenant_payload',
@@ -203,6 +204,8 @@ export function pskt_relay_to_kspt(/** @type {any[]} */ ...args) { return invoke
 export function kaskold_sdk_limits(/** @type {any[]} */ ...args) { return invoke('kaskold_sdk_limits', args); }
 export function kaskold_sdk_prepare(/** @type {any[]} */ ...args) { return invoke('kaskold_sdk_prepare', args); }
 export function kaskold_sdk_complete(/** @type {any[]} */ ...args) { return invoke('kaskold_sdk_complete', args); }
+export function kaskold_pairing_request(/** @type {any[]} */ ...args) { return invoke('kaskold_pairing_request', args); }
+export function kaskold_pairing_wallet(/** @type {any[]} */ ...args) { return invoke('kaskold_pairing_wallet', args); }
 export function anti_klepto_begin(/** @type {any[]} */ ...args) { return invoke('anti_klepto_begin', args); }
 export function anti_klepto_accept_commitment(/** @type {any[]} */ ...args) { return invoke('anti_klepto_accept_commitment', args); }
 export function anti_klepto_verify_signed(/** @type {any[]} */ ...args) { return invoke('anti_klepto_verify_signed', args); }
@@ -280,7 +283,6 @@ export function split_vault_genesis_pskb(/** @type {any[]} */ ...args) { return 
 export function split_vault_spend_pskb(/** @type {any[]} */ ...args) { return invoke('split_vault_spend_pskb', args); }
 export function create_covenant_pskb(/** @type {any[]} */ ...args) { return invoke('create_covenant_pskb', args); }
 export function create_covenant_pskb_with_payload(/** @type {any[]} */ ...args) { return invoke('create_covenant_pskb_with_payload', args); }
-export function estimate_covenant_fee(/** @type {any[]} */ ...args) { return invoke('estimate_covenant_fee', args); }
 export function derive_covenant_payload_key(/** @type {any[]} */ ...args) { return invoke('derive_covenant_payload_key', args); }
 export function build_covenant_payload(/** @type {any[]} */ ...args) { return invoke('build_covenant_payload', args); }
 export function parse_covenant_payload(/** @type {any[]} */ ...args) { return invoke('parse_covenant_payload', args); }
