@@ -482,5 +482,33 @@ class QaOrchestrationCatalogTests(unittest.TestCase):
                 )
         emulation.assert_called_once_with(dry=True)
 
+    def test_windows_runner_removes_cargo_fuzz_source_scratch_on_exit(self) -> None:
+        spec = importlib.util.spec_from_file_location(
+            "kaskold_windows_fuzz_scratch_test", ROOT / "qa/windows/runner/run_all.py"
+        )
+        assert spec and spec.loader
+        runner = importlib.util.module_from_spec(spec)
+        with mock.patch.dict(sys.modules, {spec.name: runner}):
+            spec.loader.exec_module(runner)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            scratch = [root / "qa/fuzz/artifacts/std_pskt_parser", root / "qa/fuzz/corpus/std_pskt_parser"]
+
+            def fuzz_leaves_scratch(*_args: object) -> int:
+                for directory in scratch:
+                    directory.mkdir(parents=True)
+                return 0
+
+            with (
+                mock.patch.object(runner, "ROOT", root),
+                mock.patch.object(runner, "load_toolchains"),
+                mock.patch.object(runner, "_run_steps", side_effect=fuzz_leaves_scratch) as steps,
+                mock.patch.dict(runner.os.environ, {}),
+            ):
+                self.assertEqual(runner.main(["--profile", "full", "--dry-run", "--category", "fuzz"]), 0)
+            steps.assert_called_once()
+            self.assertFalse((root / "qa/fuzz/artifacts").exists())
+            self.assertFalse((root / "qa/fuzz/corpus").exists())
+
 if __name__ == "__main__":
     unittest.main()

@@ -1029,6 +1029,9 @@ def main(argv: list[str]) -> int:
     try:
         return _run_steps(selected, ns)
     finally:
+        # cargo-fuzz recreates its default scratch beside the fuzz manifest
+        # even though artifacts go under target/; remove it on exit, as Linux does.
+        clean_cargo_fuzz_source_scratch()
         if lock: lock.close()
 
 

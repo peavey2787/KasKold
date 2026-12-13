@@ -1603,6 +1603,14 @@
     },
     {
       "commands": [
+        "make ios-qa"
+      ],
+      "path": "qa/tests/regression/mobile/test_ios_simulator_selection.py",
+      "role": "test",
+      "step": "ios-qa"
+    },
+    {
+      "commands": [
         "make qa"
       ],
       "path": "qa/tests/regression/release/test_entropy_characterization_gate.py",

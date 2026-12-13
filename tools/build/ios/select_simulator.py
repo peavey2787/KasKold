@@ -4,11 +4,16 @@
 GitHub's macOS runner image changes over time, so a hard-coded simulator name
 is intentionally avoided. An explicit KASKOLD_IOS_TEST_DESTINATION still
 wins in the caller; this helper only resolves the default case.
+
+The destination names the host architecture too: on Apple silicon a simulator
+id also matches its Rosetta (x86_64) variant, which makes xcodebuild warn and
+pick one of the two on its own.
 """
 
 from __future__ import annotations
 
 import json
+import platform
 import re
 import subprocess
 import sys
@@ -31,7 +36,11 @@ def _runtime_version(runtime: str) -> tuple[int, ...]:
     return tuple(values)
 
 
-def select_destination(payload: dict[str, Any]) -> str:
+def _destination(udid: str, arch: str) -> str:
+    return f"platform=iOS Simulator,id={udid},arch={arch}"
+
+
+def select_destination(payload: dict[str, Any], arch: str) -> str:
     candidates: list[tuple[str, str, tuple[int, ...]]] = []
     devices = payload.get("devices", {})
     if not isinstance(devices, dict):
@@ -57,10 +66,10 @@ def select_destination(payload: dict[str, Any]) -> str:
         matches = [candidate for candidate in candidates if candidate[0] == preferred]
         if matches:
             _, udid, _ = max(matches, key=lambda candidate: candidate[2])
-            return f"platform=iOS Simulator,id={udid}"
+            return _destination(udid, arch)
 
     _, udid, _ = max(candidates, key=lambda candidate: (candidate[2], candidate[0]))
-    return f"platform=iOS Simulator,id={udid}"
+    return _destination(udid, arch)
 
 
 def main() -> int:
@@ -72,7 +81,7 @@ def main() -> int:
             stdout=subprocess.PIPE,
         )
         payload = json.loads(result.stdout)
-        print(select_destination(payload))
+        print(select_destination(payload, platform.machine()))
     except (FileNotFoundError, subprocess.CalledProcessError, json.JSONDecodeError, ValueError) as error:
         print(f"ERROR: unable to select an iOS simulator: {error}", file=sys.stderr)
         return 2

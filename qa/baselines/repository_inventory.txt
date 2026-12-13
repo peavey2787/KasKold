@@ -3409,6 +3409,7 @@ F	qa/tests/regression/mobile/test_android_gradle_bootstrap.py
 F	qa/tests/regression/mobile/test_android_gradle_exec_recovery.py
 F	qa/tests/regression/mobile/test_android_mutation_toolchain.py
 F	qa/tests/regression/mobile/test_android_sdk.py
+F	qa/tests/regression/mobile/test_ios_simulator_selection.py
 F	qa/tests/regression/release/entropy_evidence_fixture.py
 F	qa/tests/regression/release/test_entropy_characterization_gate.py
 F	qa/tests/regression/release/test_fuzz_evidence.py
