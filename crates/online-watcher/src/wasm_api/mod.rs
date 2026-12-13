@@ -166,16 +166,38 @@ pub(crate) mod test_support {
 
     /// A mainnet hidden-key (KIP-22) wallet watched by its account key.
     pub(crate) fn hidden_key_wallet() -> crate::account::bip32::WalletData {
-        use kaspa_portal::wallet::{
-            account::hidden_key::import_hidden_key_kpub,
-            key::xpub::{derive_and_serialize_kip22_kpub, KPUB_MAX_LEN},
-        };
-        let mut kpub = [0u8; KPUB_MAX_LEN];
-        let len = derive_and_serialize_kip22_kpub(&[0x52; 64], &mut kpub).expect("KIP-22 kpub");
-        import_hidden_key_kpub(
+        watched_wallet(
+            kaspa_portal::wallet::key::xpub::derive_and_serialize_kip22_kpub,
+            kaspa_portal::wallet::account::hidden_key::import_hidden_key_kpub,
+        )
+    }
+
+    /// A mainnet standard (BIP44) wallet watched by its account key.
+    pub(crate) fn standard_wallet() -> crate::account::bip32::WalletData {
+        watched_wallet(
+            kaspa_portal::wallet::key::xpub::derive_and_serialize_kpub,
+            crate::account::bip32::import_kpub,
+        )
+    }
+
+    type SerializeKpub = fn(
+        &[u8; 64],
+        &mut [u8; kaspa_portal::wallet::key::xpub::KPUB_MAX_LEN],
+    )
+        -> Result<usize, kaspa_portal::wallet::derivation::bip32::Bip32Error>;
+    type ImportKpub = fn(&str, &str) -> Result<crate::account::bip32::WalletData, String>;
+
+    /// The wallet one fixed test seed's account key watches.
+    fn watched_wallet(
+        serialize: SerializeKpub,
+        import: ImportKpub,
+    ) -> crate::account::bip32::WalletData {
+        let mut kpub = [0u8; kaspa_portal::wallet::key::xpub::KPUB_MAX_LEN];
+        let len = serialize(&[0x52; 64], &mut kpub).expect("account kpub");
+        import(
             core::str::from_utf8(&kpub[..len]).expect("kpub text"),
             "kaspa",
         )
-        .expect("hidden-key wallet")
+        .expect("watched wallet")
     }
 }

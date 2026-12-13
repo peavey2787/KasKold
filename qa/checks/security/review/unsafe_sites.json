@@ -597,7 +597,7 @@
       "line": 47,
       "source": "unsafe {",
       "fingerprint": "9fca258016cc09585d91ed4a2a458cdb07cd96c20b1bbf02b124a32d953fab20",
-      "rationale": "Reviewed Argon2 workspace cast: PsramAllocation now validates the requested PasswordKdfBlock alignment and runtime PSRAM provenance and zero-initializes the complete raw allocation before any reference is exposed. All-zero bytes are a valid argon2::Block representation, and the exact block-count \u00d7 block-size length is checked before forming the exclusive typed slice.",
+      "rationale": "Reviewed Argon2 workspace cast: PsramAllocation now validates the requested PasswordKdfBlock alignment and runtime PSRAM provenance and zero-initializes the complete raw allocation before any reference is exposed. All-zero bytes are a valid argon2::Block representation, and the exact block-count × block-size length is checked before forming the exclusive typed slice.",
       "reviewed": true
     },
     {
@@ -778,26 +778,26 @@
     },
     {
       "path": "crates/kaskold-hardware-core/src/runtime/worker/mailbox.rs",
-      "line": 40,
+      "line": 42,
       "source": "unsafe { (*self.value.get()).write(value) };",
-      "fingerprint": "f7a8ab77859d370bfc8ffcd005a2e5e19e03bae288226de32f30b4de68e82d09",
-      "rationale": "Reviewed typed cross-core mailbox boundary: UnsafeCell/MaybeUninit are centralized here and access is serialized by WorkerLifecycle ownership plus acquire/release initialization state. Writes occur before publication, reads require initialized ownership, and retired slot storage is volatile-zeroized without reading uninitialized bytes.",
+      "fingerprint": "06bfacca1a489452f5744f0ad977fbc66c088dfba6d2f19790a145e3c6059afb",
+      "rationale": "Reviewed typed cross-core mailbox boundary: UnsafeCell/MaybeUninit are centralized here. Every slot access happens inside a WorkerLifecycle phase (WRITING, CLAIMING, PUBLISHING, TAKING) that the accessing call won by an AcqRel compare-exchange on one word packing generation and phase, so stale, repeated or concurrent calls fail before touching storage and cancellation only marks owned phases for their owner. Writes fill an empty slot before publication, reads require the initialized flag, and retired storage is volatile-cleared through a MaybeUninit<u8> view without reading uninitialized bytes.",
       "reviewed": true
     },
     {
       "path": "crates/kaskold-hardware-core/src/runtime/worker/mailbox.rs",
-      "line": 51,
+      "line": 54,
       "source": "let value = unsafe { (*self.value.get()).assume_init_read() };",
-      "fingerprint": "3df528d8be2036e5d9213b9007dc153812f0b939cd5463cb5b65ba484749364c",
-      "rationale": "Reviewed typed cross-core mailbox boundary: UnsafeCell/MaybeUninit are centralized here and access is serialized by WorkerLifecycle ownership plus acquire/release initialization state. Writes occur before publication, reads require initialized ownership, and retired slot storage is volatile-zeroized without reading uninitialized bytes.",
+      "fingerprint": "c71a4cf828d3bc4e27e75a636f490a301edf5476cad0391b8788fbdf9f3839f4",
+      "rationale": "Reviewed typed cross-core mailbox boundary: UnsafeCell/MaybeUninit are centralized here. Every slot access happens inside a WorkerLifecycle phase (WRITING, CLAIMING, PUBLISHING, TAKING) that the accessing call won by an AcqRel compare-exchange on one word packing generation and phase, so stale, repeated or concurrent calls fail before touching storage and cancellation only marks owned phases for their owner. Writes fill an empty slot before publication, reads require the initialized flag, and retired storage is volatile-cleared through a MaybeUninit<u8> view without reading uninitialized bytes.",
       "reviewed": true
     },
     {
       "path": "crates/kaskold-hardware-core/src/runtime/worker/mailbox.rs",
       "line": 67,
       "source": "let bytes = unsafe {",
-      "fingerprint": "c7dadaefa506ddcfcef25dec6a3ad66eb3cd0216dce099d15479578caf34bed5",
-      "rationale": "Reviewed typed cross-core mailbox boundary: UnsafeCell/MaybeUninit are centralized here and access is serialized by WorkerLifecycle ownership plus acquire/release initialization state. Writes occur before publication, reads require initialized ownership, and retired slot storage is volatile-zeroized without reading uninitialized bytes.",
+      "fingerprint": "95e783eeaf49f4204ba012506a3b56d8817a177c423952967f5f368e55048222",
+      "rationale": "Reviewed typed cross-core mailbox boundary: UnsafeCell/MaybeUninit are centralized here. Every slot access happens inside a WorkerLifecycle phase (WRITING, CLAIMING, PUBLISHING, TAKING) that the accessing call won by an AcqRel compare-exchange on one word packing generation and phase, so stale, repeated or concurrent calls fail before touching storage and cancellation only marks owned phases for their owner. Writes fill an empty slot before publication, reads require the initialized flag, and retired storage is volatile-cleared through a MaybeUninit<u8> view without reading uninitialized bytes.",
       "reviewed": true
     }
   ]

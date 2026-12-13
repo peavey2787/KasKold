@@ -13,7 +13,6 @@ verbose-boot = ["kaspa-portal/kdf-benchmark"]
 [dependencies]
 kaspa-portal = { git = "https://github.com/peavey2787/kaspa-portal.git", default-features = false, features = ["self-test"] }
 shared-signer = { path = "../shared-signer" }
-kaskold-protocol = { version = "=2.0.0", path = "../kaskold-protocol", default-features = false }
 sha2 = { version = "0.10", default-features = false }
 ripemd = { version = "0.1.3", default-features = false }
 k256 = { version = "0.14", default-features = false, features = ["arithmetic", "ecdsa", "schnorr"] }

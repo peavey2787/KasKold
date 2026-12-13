@@ -134,8 +134,8 @@ class LockfilePolicyTests(unittest.TestCase):
         dependency_names = {value.split()[0] for value in online.get("dependencies", [])}
         self.assertIn("shared-signer", dependency_names)
         self.assertTrue(dependency_names <= {
-            "blake2b_simd", "blake3", "getrandom",
-            "hex", "hmac", "js-sys", "k256", "kaskold-protocol", "kaspa-portal", "offline-signer",
+            "blake3", "getrandom",
+            "hex", "hmac", "k256", "kaskold-protocol", "kaspa-portal", "offline-signer",
             "qrcode",
             "serde", "serde_json", "sha2", "shared-signer", "wasm-bindgen",
             "wasm-bindgen-futures", "web-sys",

@@ -48,8 +48,8 @@ for name in shared-signer kaskold-protocol kaskold-sdk; do
     package_crate "${name}"
 done
 
-cargo_stable check --manifest-path "${ROOT_DIR}/Cargo.toml" --locked --package offline-signer
-printf 'PASS: offline-signer consumes the no_std kaskold-protocol wire core\n'
+cargo_stable check --manifest-path "${ROOT_DIR}/Cargo.toml" --locked --package kaskold-protocol --no-default-features
+printf 'PASS: kaskold-protocol builds as a no_std wire core without its host features\n'
 
 native_tree="$(cargo_stable tree --manifest-path "${ROOT_DIR}/Cargo.toml" --locked --package kaskold-sdk --edges normal --no-default-features --features native)"
 if grep -Eq '(^|[[:space:]])(wasm-bindgen|js-sys) v' <<<"${native_tree}"; then

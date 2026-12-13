@@ -18,7 +18,7 @@ apps/kaskold-hardware (GPL, ESP32-S3 application)
   └──> shared-signer (GPL-3.0, smallest shared primitives)
 
 kaskold-hardware-core ──> kaskold-protocol ──> shared-signer
-offline-signer       ──> kaskold-protocol ──> shared-signer
+offline-signer       ──> shared-signer
 
 apps/kaskold-companion-web (GPL, strictly watch-only browser/WASM application)
   ├──> online-watcher (GPL, watch-only wallet/domain/network logic)
@@ -55,18 +55,18 @@ apps/kaskold-vault-ios ────────┘
 
 ## Original path → current owner
 
-This table is intentionally about **ownership**, not a promise that files map one-for-one. Large original modules were decomposed by responsibility.
+This table is intentionally about **ownership**, not a promise that files map one-for-one. Large original modules were decomposed by responsibility. Paths that start with `kaspa-portal/` live in the [Kaspa Portal](https://github.com/peavey2787/kaspa-portal) library, which `offline-signer`, `shared-signer` and `online-watcher` re-export rather than reimplement.
 
 | Original repository area | Current owner(s) | What moved there |
 | --- | --- | --- |
-| `core/src/wallet/bip39.rs`, BIP39 word/seed logic | `crates/offline-signer/src/derivation/bip39/` | Mnemonic encoding, seed derivation, word handling. |
-| `core/src/wallet/bip32.rs`, private HD derivation | `crates/offline-signer/src/derivation/bip32/` | Private child derivation, paths, address-key lookup. |
+| `core/src/wallet/bip39.rs`, BIP39 word/seed logic | `kaspa-portal/src/wallet/mnemonic/bip39/`, re-exported by `crates/offline-signer` as `derivation::bip39` | Mnemonic encoding, seed derivation, word handling. |
+| `core/src/wallet/bip32.rs`, private HD derivation | `kaspa-portal/src/wallet/derivation/bip32/`, re-exported by `crates/offline-signer` as `derivation::bip32` | Private child derivation, paths, address-key lookup. |
 | Original watch-only/public BIP32/kpub handling | `crates/kaskold-protocol/src/account/` | Public account parsing/derivation needed by host integrations. |
-| `core/src/wallet/bip85.rs` | `crates/offline-signer/src/derivation/bip85.rs` | BIP85 child mnemonic derivation. |
+| `core/src/wallet/bip85.rs` | `kaspa-portal/src/wallet/derivation/bip85.rs`, re-exported by `crates/offline-signer` as `derivation::bip85` | BIP85 child mnemonic derivation. |
 | `core/src/wallet/schnorr.rs`, message/ECIES crypto | `crates/offline-signer/src/crypto/` | Secret-key cryptography and signing primitives. |
-| `core/src/wallet/transaction.rs`, sighash implementation | `crates/offline-signer/src/transaction/model/`, `transaction/sighash/` | Bounded signer transaction model and consensus signing digest. |
+| `core/src/wallet/transaction.rs`, sighash implementation | `kaspa-portal/src/transaction/model/`, `kaspa-portal/src/transaction/sighash/`, re-exported by `crates/offline-signer` as `transaction::{model, sighash}` | Bounded signer transaction model and consensus signing digest. |
 | `core/src/wallet/pskt.rs` compact KSPT grammar | `crates/kaskold-protocol/src/wire/kspt/` | **One canonical no-std KSPT wire codec** used by host and hardware. |
-| `core/src/wallet/pskt.rs` signer policy/validation | `crates/offline-signer/src/transaction/kspt/`, `transaction/std_pskt/` | Hardware-side adaptation, validation and signing behavior around canonical wire data. |
+| `core/src/wallet/pskt.rs` signer policy/validation | `kaspa-portal/src/transaction/interchange/kspt/`, `kaspa-portal/src/transaction/interchange/pskt/standard/`, re-exported by `crates/offline-signer` as `transaction::{kspt, std_pskt}` | Signer-side adaptation, validation and signing behavior around canonical wire data. |
 | Original multisig descriptor parsing | `crates/kaskold-protocol/src/wire/multisig_descriptor.rs` | One canonical descriptor parser for host and device. |
 | `core/src/fat32.rs` and pure storage decisions | `crates/kaskold-hardware-core/src/storage/` | Host-testable FAT/storage parsing and policy; physical card adapters remain in firmware. |
 | `core/src/entropy.rs` and pure entropy decisions | `crates/kaskold-hardware-core/src/entropy/` + `apps/kaskold-hardware/src/services/entropy/` | Pure health/mixing policy in firmware-core; hardware sampling/composition in the app. |
@@ -79,7 +79,7 @@ This table is intentionally about **ownership**, not a promise that files map on
 | `companion/src/address.rs`, `bip32.rs` | `crates/online-watcher/src/account/` + `crates/kaskold-protocol/src/account/` | Watch-only account state and reusable public-account protocol pieces. |
 | `companion/src/pskt.rs`, `kspt.rs`, `qr.rs` | `crates/online-watcher/src/protocol/` + `crates/kaskold-protocol/src/{pskt,qr,wire}/` + `crates/kaskold-sdk` | Companion-specific orchestration is a consumer; canonical public protocol/QR behavior lives below it. |
 | `companion/src/rpc.rs` | `crates/online-watcher/src/network/` | Resolver, wRPC queries, fees, UTXOs and submission. |
-| `companion/src/stealth.rs` | `crates/online-watcher/src/privacy/stealth/` | Stealth account/payment scanning and metadata. |
+| `companion/src/stealth.rs` | `kaspa-portal/src/privacy/stealth/` + `crates/online-watcher/src/wasm_api/privacy/stealth/` | Stealth account/payment scanning and metadata in Kaspa Portal; the watcher re-exports it and owns the WASM facade. |
 | `companion/src/*covenant*`, oracle, ZK and transaction builders | `crates/online-watcher/src/contracts/`, `transaction_builder/`, `wasm_api/contracts/` | Covenant/domain construction, validation, spending and WASM facade. |
 | `companion/web/**` | `apps/kaskold-companion-web/web/**` | Authored Companion browser UI/runtime. Android/iOS consume generated copies rather than maintaining divergent wallet logic. |
 | `rqrr_nostd/**` | `external/rqrr-nostd/**` | Vendored/controlled QR decoder dependency kept as an independent external Cargo workspace outside first-party crates. |

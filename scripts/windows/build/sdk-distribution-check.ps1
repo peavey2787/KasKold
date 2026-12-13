@@ -37,8 +37,8 @@ foreach ($name in @('shared-signer', 'kaskold-protocol', 'kaskold-sdk')) {
     if ($LASTEXITCODE) { throw "failed to unpack $archive" }
 }
 
-Invoke-StableCargo @('check', '--manifest-path', (Join-Path $Root 'Cargo.toml'), '--locked', '--package', 'offline-signer')
-Write-Host 'PASS: offline-signer consumes the no_std kaskold-protocol wire core'
+Invoke-StableCargo @('check', '--manifest-path', (Join-Path $Root 'Cargo.toml'), '--locked', '--package', 'kaskold-protocol', '--no-default-features')
+Write-Host 'PASS: kaskold-protocol builds as a no_std wire core without its host features'
 
 $nativeTree = (& rustup run $env:KASKOLD_STABLE_RUST cargo tree --manifest-path (Join-Path $Root 'Cargo.toml') --locked --package kaskold-sdk --edges normal --no-default-features --features native | Out-String)
 if ($LASTEXITCODE) { throw 'failed to inspect native kaskold-sdk dependency graph' }

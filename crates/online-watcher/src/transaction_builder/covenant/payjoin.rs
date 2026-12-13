@@ -115,15 +115,14 @@ struct ClaimPlan {
 impl ClaimPlan {
     fn new(request: &ClaimRequest<'_>, coins: ClaimCoins) -> Result<Self, String> {
         let covenant = CovenantSide::new(request, coins.covenant)?;
-        let wallet = WalletSide::new(request, coins.mixing)?;
+        let (wallet, change) = wallet_and_change(request)?;
         let destination = address::address_to_script_pubkey(request.destination_address)?;
-        let compute_fee = required_fee(covenant.coins.len(), wallet.inputs.len(), wallet.shape)?;
-        let amounts = settle_amounts(
-            &covenant,
-            &wallet,
-            &destination,
-            compute_fee.max(request.requested_fee),
-        )?;
+        let target = ClaimTarget {
+            destination: &destination,
+            change: &change,
+            requested_fee: request.requested_fee,
+        };
+        let (wallet, amounts) = cheapest_mixing(&covenant, &wallet, coins.mixing, &target)?;
         Ok(Self {
             covenant,
             wallet,
@@ -131,6 +130,65 @@ impl ClaimPlan {
             amounts,
         })
     }
+}
+
+/// Where a claim pays and returns change, and the fee its caller asked for.
+struct ClaimTarget<'a> {
+    destination: &'a [u8],
+    change: &'a [u8],
+    requested_fee: u64,
+}
+
+/// The watched wallet and the script its change returns to.
+fn wallet_and_change(request: &ClaimRequest<'_>) -> Result<(WalletData, Vec<u8>), String> {
+    let wallet: WalletData = parse_json(request.wallet_json, "Bad wallet JSON")?;
+    let change =
+        address::address_to_script_pubkey(change_address(&wallet, request.mixing_address)?)?;
+    Ok((wallet, change))
+}
+
+/// The wallet coins that join the claim: the smallest coin at the mixing
+/// address able to pay its share of the fee and leave a spendable change, so
+/// a dust coin there cannot block a claim a larger coin can pay for. When no
+/// coin can, the refusal is the largest coin's.
+fn cheapest_mixing(
+    covenant: &CovenantSide,
+    wallet: &WalletData,
+    at_address: Vec<UtxoEntry>,
+    target: &ClaimTarget<'_>,
+) -> Result<(WalletSide, ClaimAmounts), String> {
+    let mut priced = Err(NO_MIXING_COINS.to_string());
+    for coins in mixing_candidates(wallet, at_address) {
+        let side = WalletSide {
+            inputs: wallet_inputs(wallet, coins)?,
+            shape: wallet_input_shape(wallet),
+            change: target.change.to_vec(),
+        };
+        priced = price_claim(covenant, &side, target).map(|amounts| (side, amounts));
+        if priced.is_ok() {
+            break;
+        }
+    }
+    priced
+}
+
+const NO_MIXING_COINS: &str =
+    "No UTXOs at your address for mixing — PayJoin requires your own inputs";
+
+/// The fee that pays for the claim's compute mass, or the requested fee when
+/// higher, raised until it also pays for the claim's storage mass.
+fn price_claim(
+    covenant: &CovenantSide,
+    wallet: &WalletSide,
+    target: &ClaimTarget<'_>,
+) -> Result<ClaimAmounts, String> {
+    let compute_fee = required_fee(covenant.coins.len(), wallet.inputs.len(), wallet.shape)?;
+    settle_amounts(
+        covenant,
+        wallet,
+        target.destination,
+        compute_fee.max(target.requested_fee),
+    )
 }
 
 /// The covenant coins and the beneficiary path that unlocks them.
@@ -164,27 +222,22 @@ struct WalletSide {
     change: Vec<u8>,
 }
 
-impl WalletSide {
-    fn new(request: &ClaimRequest<'_>, at_address: Vec<UtxoEntry>) -> Result<Self, String> {
-        let wallet: WalletData = parse_json(request.wallet_json, "Bad wallet JSON")?;
-        let change = change_address(&wallet, request.mixing_address)?;
-        Ok(Self {
-            change: address::address_to_script_pubkey(change)?,
-            inputs: wallet_inputs(&wallet, mixing_coins(&wallet, at_address)?)?,
-            shape: wallet_input_shape(&wallet),
-        })
-    }
-}
-
-/// The smallest coin at the mixing address, plus every other coin there when
-/// the wallet is hidden-key: spending one reveals the address's key.
-fn mixing_coins(wallet: &WalletData, at_address: Vec<UtxoEntry>) -> Result<Vec<UtxoEntry>, String> {
-    let smallest = at_address
-        .iter()
-        .min_by_key(|utxo| utxo.amount)
-        .cloned()
-        .ok_or("No UTXOs at your address for mixing — PayJoin requires your own inputs")?;
-    Ok(with_address_siblings(wallet, vec![smallest], &at_address))
+/// Each coin at the mixing address, smallest first, plus every other coin
+/// there when the wallet is hidden-key: spending one reveals the address's
+/// key. The candidates end with the first that spends every coin at the
+/// address, since no later one can differ from it.
+fn mixing_candidates(
+    wallet: &WalletData,
+    mut at_address: Vec<UtxoEntry>,
+) -> impl Iterator<Item = Vec<UtxoEntry>> + '_ {
+    at_address.sort_by_key(|utxo| utxo.amount);
+    let pool = at_address.clone();
+    let mut exhausted = false;
+    at_address.into_iter().map_while(move |coin| {
+        let coins = (!exhausted).then(|| with_address_siblings(wallet, vec![coin], &pool))?;
+        exhausted = coins.len() == pool.len();
+        Some(coins)
+    })
 }
 
 /// Where the wallet's change goes: back to the mixing address for a standard

@@ -68,7 +68,6 @@ esp-hal = { version = "1.0", features = ["esp32s3", "unstable", "psram"] }
 esp-println = { version = "0.13", default-features = false, features = ["esp32s3"] }
 esp-alloc = "0.7"
 esp-bootloader-esp-idf = { version = "0.2", features = ["esp32s3"] }
-esp32s3 = { version = "0.30", features = ["rt"] }
 rqrr = { path = "../../external/rqrr-nostd", default-features = false }
 offline-signer = { path = "../../crates/offline-signer" }
 shared-signer = { path = "../../crates/shared-signer" }
@@ -87,7 +86,6 @@ embedded-iconoir = { version = "0.2", default-features = false, features = ["24p
 # Crypto
 sha2 = { version = "0.10", default-features = false }
 heapless = "0.9.4"
-k256 = { version = "0.14", default-features = false, features = ["arithmetic", "ecdsa", "schnorr"] }
 aes-gcm = { version = "0.10.3", default-features = false, features = ["aes"] }
 
 [patch.crates-io]

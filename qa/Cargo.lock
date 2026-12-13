@@ -957,7 +957,6 @@ dependencies = [
  "aes-gcm",
  "argon2",
  "k256",
- "kaskold-protocol",
  "kaspa-portal",
  "ripemd",
  "sha2 0.10.9",

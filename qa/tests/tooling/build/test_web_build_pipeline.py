@@ -245,6 +245,17 @@ class WebBuildPipelineTests(unittest.TestCase):
         self.assertIn("wasm-bindgen-cli", source)
         self.assertIn('"--root"', source)
         self.assertIn("XDG_CACHE_HOME", source)
+        self.assertIn("env=isolated_install_env(env, root)", source)
+
+    def test_the_isolated_install_puts_its_bin_first_on_path_without_touching_the_caller(self) -> None:
+        module = load_module(BUILDER, "wasm_runtime_install_env")
+        root = Path("cache") / "wasm-bindgen-cli-0.2.120"
+        caller = {"PATH": "inherited", "RUSTUP_TOOLCHAIN": "pinned"}
+        scoped = module.isolated_install_env(caller, root)
+        self.assertEqual(scoped["PATH"], f"{root / 'bin'}{os.pathsep}inherited")
+        self.assertEqual(scoped["RUSTUP_TOOLCHAIN"], "pinned")
+        self.assertEqual(caller["PATH"], "inherited")
+        self.assertEqual(module.isolated_install_env({}, root)["PATH"], str(root / "bin"))
 
 
     def test_builder_surfaces_captured_subprocess_diagnostics(self) -> None:

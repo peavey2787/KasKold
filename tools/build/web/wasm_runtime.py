@@ -178,6 +178,15 @@ def wasm_bindgen_binary(pin: str) -> Path:
     return cache_base / f"wasm-bindgen-cli-{pin}" / "bin" / f"wasm-bindgen{suffix}"
 
 
+def isolated_install_env(env: dict[str, str], root: Path) -> dict[str, str]:
+    """Return ``env`` with the isolated install's bin directory first on PATH.
+
+    cargo install warns unless the binaries it installs are reachable on PATH;
+    this scopes that to the install command instead of the caller's shell.
+    """
+    return {**env, "PATH": os.pathsep.join(filter(None, (str(root / "bin"), env.get("PATH", ""))))}
+
+
 def ensure_wasm_bindgen(runtime: WebRuntime, toolchain: str, pin: str, env: dict[str, str]) -> Path:
     binary = wasm_bindgen_binary(pin)
     expected = f"wasm-bindgen {pin}"
@@ -202,7 +211,7 @@ def ensure_wasm_bindgen(runtime: WebRuntime, toolchain: str, pin: str, env: dict
                 "--root",
                 str(root),
             ),
-            env=env,
+            env=isolated_install_env(env, root),
         )
     actual = run([str(binary), "--version"], env=env, capture=True).stdout.strip()
     if actual != expected:

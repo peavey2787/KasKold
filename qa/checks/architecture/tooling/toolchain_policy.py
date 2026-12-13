@@ -104,6 +104,9 @@ def _consumer_requirements() -> dict[str, tuple[str, ...]]:
             "load_toolchains", "KASKOLD_CARGO_AUDIT_VERSION", "KASKOLD_STABLE_RUST",
             '"--locked"',
         ),
+        "qa/checks/workspace/check_unused_dependencies.py": (
+            "load_toolchains", "KASKOLD_BRANCH_RUST", '"-Zcargo-lints"', '"--locked"',
+        ),
     }
 
 
@@ -128,6 +131,7 @@ def _pin_consumers() -> dict[str, tuple[str, ...]]:
         ),
         "scripts/linux/lib/qemu-common.sh": ("KASKOLD_ESP_IDF_VERSION",),
         "qa/checks/security/dependency_advisories.py": ("KASKOLD_STABLE_RUST", "KASKOLD_CARGO_AUDIT_VERSION"),
+        "qa/checks/workspace/check_unused_dependencies.py": ("KASKOLD_BRANCH_RUST",),
         "qa/checks/quality/language_lints.py": ("KASKOLD_RUFF_VERSION", "KASKOLD_MYPY_VERSION", "KASKOLD_NODE_VERSION"),
         ".github/workflows/qa.yml": ("KASKOLD_NODE_VERSION",),
         "scripts/linux/lib/qemu-rust.sh": ("KASKOLD_ESPUP_VERSION", "KASKOLD_ESP_RUST", "KASKOLD_ESPFLASH_VERSION"),

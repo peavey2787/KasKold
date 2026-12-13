@@ -837,7 +837,7 @@ dependencies = [
  "esp32c6",
  "esp32h2",
  "esp32s2",
- "esp32s3 0.34.0",
+ "esp32s3",
  "fugit",
  "instability",
  "nb 1.1.0",
@@ -1015,15 +1015,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "98574d4c577fbe888fe3e6df7fc80d25a05624d9998f7d7de1500ae21fcca78f"
 dependencies = [
  "critical-section",
- "vcell",
-]
-
-[[package]]
-name = "esp32s3"
-version = "0.30.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9f0ab39d5ae3b61b3a83f5616a03220a7dc9c4d6e4ed16d2da73d50bf8d798d7"
-dependencies = [
  "vcell",
 ]
 
@@ -1339,9 +1330,7 @@ dependencies = [
  "esp-bootloader-esp-idf",
  "esp-hal",
  "esp-println",
- "esp32s3 0.30.0",
  "heapless 0.9.4",
- "k256",
  "kaskold-hardware-core",
  "kaskold-protocol",
  "mipidsi",
@@ -1479,7 +1468,6 @@ dependencies = [
  "aes-gcm",
  "argon2",
  "k256",
- "kaskold-protocol",
  "kaspa-portal",
  "ripemd",
  "sha2 0.10.9",

@@ -22,19 +22,6 @@ crate-type = ["rlib"]
 kaspa-portal = { git = "https://github.com/peavey2787/kaspa-portal.git" }
 shared-signer = { version = "=2.0.0", path = "../shared-signer" }
 kaskold-protocol = { version = "=2.0.0", path = "../kaskold-protocol", features = ["companion"] }
-# WASM bindings
-wasm-bindgen = "=0.2.120"
-wasm-bindgen-futures = "=0.4.70"
-js-sys = "=0.3.97"
-web-sys = { version = "=0.3.97", features = [
-    "console",
-    "WebSocket",
-    "CloseEvent",
-    "MessageEvent",
-    "BinaryType",
-    "Event",
-    "Window",
-] }
 
 # Serialization
 serde = { version = "1", features = ["derive"] }
@@ -44,8 +31,6 @@ serde_json = "1"
 k256 = { version = "0.14", features = ["ecdsa", "arithmetic"] }
 sha2 = "0.10"
 hmac = "0.12"
-
-# Blake2b for Kaspa hashing
 
 # Blake3 for KCC20 oracle message hashing (matches engine OpBlake3). Pure Rust for wasm.
 blake3 = { version = "1", default-features = false }
@@ -63,6 +48,12 @@ hex = "0.4"
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 getrandom = { version = "0.2", features = ["js"] }
 kaspa-portal = { git = "https://github.com/peavey2787/kaspa-portal.git", features = ["browser"] }
+# WASM bindings and browser console logging. Host builds use the native
+# stand-ins in `wasm_api` and `infrastructure::browser_log` instead.
+wasm-bindgen = "=0.2.120"
+# `#[wasm_bindgen]` on an `async fn` expands to `wasm_bindgen_futures` calls.
+wasm-bindgen-futures = "=0.4.70"
+web-sys = { version = "=0.3.97", features = ["console"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 getrandom = "0.2"

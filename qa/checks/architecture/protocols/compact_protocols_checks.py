@@ -407,6 +407,11 @@ FIRMWARE_DUPLICATED_KNOWLEDGE = ('b"KSPT"', 'b"PSKB"', 'b"PSKT"', "input[4] == 0
 FIRMWARE_CORE_DEPENDENCY = (
     'kaskold-protocol = { version = "=2.0.0", path = "../kaskold-protocol", default-features = false }'
 )
+# The firmware takes its signing limits from kaskold-protocol. Its default `host`
+# feature would unify serde and JSON support into the no_std device build.
+FIRMWARE_APP_DEPENDENCY = (
+    'kaskold-protocol = { path = "../../crates/kaskold-protocol", default-features = false }'
+)
 ANTI_KLEPTO_BINDINGS = (
     "left.network",
     "right.network",
@@ -421,8 +426,9 @@ def manifest_errors(root: Path) -> list[str]:
     offline_manifest = (root / "crates/offline-signer/Cargo.toml").read_text(errors="ignore")
     if not PORTAL_BRANCH_PATTERN.search(offline_manifest):
         errors.append("offline signer must track kaspa-portal's default branch with std features disabled")
-    if 'default-features = false' not in offline_manifest or 'kaskold-protocol' not in offline_manifest:
-        errors.append("offline signer must consume kaskold-protocol with host features disabled")
+    firmware_manifest = (root / "apps/kaskold-hardware/Cargo.toml").read_text(errors="ignore")
+    if FIRMWARE_APP_DEPENDENCY not in firmware_manifest:
+        errors.append("firmware must consume kaskold-protocol with host features disabled")
     wire_facade = (root / "crates/kaskold-protocol/src/wire/kspt/mod.rs").read_text(errors="ignore")
     if "pub use kaspa_portal::transaction::interchange::kspt::wire::*;" not in wire_facade:
         errors.append("kaskold-protocol must take the canonical KSPT grammar from Kaspa Portal")

@@ -184,6 +184,8 @@ def check_project(errors):
     if disk != project_paths:
         add(errors, f"Xcode Swift source list drifted (missing={sorted(set(disk)-set(project_paths))}, stale={sorted(set(project_paths)-set(disk))})")
     if "MARKETING_VERSION = 2.0.0;" not in project: add(errors, "KasKold Companion iOS marketing version must remain pinned at 2.0.0")
+    if project.count("COPY_PHASE_STRIP = NO;") != 2:
+        add(errors, "Both Companion project configurations must set COPY_PHASE_STRIP = NO; stripping belongs to install, not to copying signed XCTest frameworks")
     if "Sync shared Companion runtime" not in project or "tools/build/web/build_companion_runtime.py" not in project or "tools/build/ios/sync_runtime.py" not in project:
         add(errors, "Xcode target must consume the canonical Companion runtime builder and synchronize generated iOS resources")
     if "../../target/companion-runtime/ios/CompanionUI" not in project:

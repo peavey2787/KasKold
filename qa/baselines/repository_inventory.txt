@@ -3133,6 +3133,7 @@ F	qa/checks/workspace/__init__.py
 F	qa/checks/workspace/check_lockfile.py
 F	qa/checks/workspace/check_qa_orchestration.py
 F	qa/checks/workspace/check_rust_format.py
+F	qa/checks/workspace/check_unused_dependencies.py
 F	qa/checks/workspace/run_repository_python_qa.py
 F	qa/config/run_all_steps.tsv
 F	qa/config/run_all_test_steps.txt
@@ -3453,6 +3454,7 @@ F	qa/tests/tooling/workspace/test_qa_test_layout.py
 F	qa/tests/tooling/workspace/test_repository_inventory.py
 F	qa/tests/tooling/workspace/test_repository_organization.py
 F	qa/tests/tooling/workspace/test_sdk_architecture.py
+F	qa/tests/tooling/workspace/test_unused_dependencies.py
 F	qa/windows/release/generate_software_assurance.ps1
 F	qa/windows/run-all.ps1
 F	qa/windows/run-funded-testnet-e2e.ps1

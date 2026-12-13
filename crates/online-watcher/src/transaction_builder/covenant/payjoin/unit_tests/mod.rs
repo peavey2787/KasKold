@@ -216,6 +216,59 @@ fn a_payjoin_refuses_a_change_too_small_to_spend() {
     );
 }
 
+fn standard_claim() -> HiddenKeyClaim {
+    let wallet = crate::wasm_api::test_support::standard_wallet();
+    HiddenKeyClaim {
+        wallet_json: serde_json::to_string(&wallet).expect("wallet JSON"),
+        wallet,
+        covenant_amount: 10_000_000_000,
+        ..HiddenKeyClaim::new()
+    }
+}
+
+#[test]
+fn a_dust_coin_at_the_mixing_address_gives_way_to_the_smallest_coin_that_can_pay() {
+    let fixture = standard_claim();
+    let mixing_address = fixture.wallet.receive_addresses[0].clone();
+    let coins = vec![
+        coin_at(&mixing_address, 4, 90_000_000),
+        coin_at(&mixing_address, 2, 200_000),
+        coin_at(&mixing_address, 3, 50_000_000),
+    ];
+    let claim = fixture
+        .claim(&mixing_address, coins)
+        .expect("a larger coin pays where the dust cannot");
+    assert_eq!(claim.wallet_input_count, 1);
+    assert_eq!(claim.total, fixture.covenant_amount + 50_000_000);
+    assert_eq!(claim.send + claim.change + claim.fee, claim.total);
+
+    let document = crate::wasm_api::test_support::decode_pskb_document(&claim.wire);
+    let outputs = document[0]["outputs"].as_array().expect("outputs");
+    let mixing_script = address::address_to_script_pubkey(&mixing_address).expect("script");
+    assert_eq!(
+        outputs[1]["scriptPublicKey"],
+        serde_json::json!(format!("0000{}", hex::encode(mixing_script)))
+    );
+}
+
+#[test]
+fn a_standard_payjoin_with_only_dust_reports_why_its_largest_coin_cannot_pay() {
+    let fixture = standard_claim();
+    let mixing_address = fixture.wallet.receive_addresses[0].clone();
+    let dust = vec![
+        coin_at(&mixing_address, 2, 1_000),
+        coin_at(&mixing_address, 3, 200_000),
+    ];
+    assert_eq!(
+        fixture.claim(&mixing_address, dust).err().as_deref(),
+        Some("PayJoin would leave an output too small to spend (storage mass)")
+    );
+    assert_eq!(
+        fixture.claim(&mixing_address, Vec::new()).err().as_deref(),
+        Some("No UTXOs at your address for mixing — PayJoin requires your own inputs")
+    );
+}
+
 #[test]
 fn a_hidden_key_payjoin_refuses_an_address_the_wallet_does_not_hold() {
     let fixture = HiddenKeyClaim::new();
