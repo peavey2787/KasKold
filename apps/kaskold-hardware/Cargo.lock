@@ -1361,7 +1361,7 @@ dependencies = [
 [[package]]
 name = "kaspa-portal"
 version = "1.4.0"
-source = "git+https://github.com/peavey2787/kaspa-portal.git#328d264b6ae5eee1f79cedc3fc4e586d5d3060b5"
+source = "git+https://github.com/peavey2787/kaspa-portal.git#c8d62234f0fa1add2594b63961620b6a496a9a01"
 dependencies = [
  "aes-gcm",
  "argon2",
